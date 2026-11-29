@@ -213,7 +213,7 @@ async function play(count = $('count').checked || ($('loop').checked && $('loopC
   if (position < lo || position >= hi - .001) position = lo;
   silenceClicks();
   segment = createSegment(position, ctx.currentTime + Math.max(.12, latency + .03), count);
-  upcoming = null; playing = true; $('play').textContent = 'Ⅱ 일시정지';
+  upcoming = null; playing = true; tick(); $('play').textContent = 'Ⅱ 일시정지';
   setStatus(archive.timing.reviewed ? '재생 중입니다.' : '재생 중 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(lock => {
     if (playing) wakeLock = lock; else lock.release();
@@ -260,7 +260,7 @@ function tick() {
     if (!upcoming && now >= segment.until) { pause(); position = segment?.end ?? position; }
   }
   ensemble?.arm();
-  const from = Math.max(now + .006, clickUntil), to = now + .18;
+  const from = Math.max(now, clickUntil), to = now + .18;
   if (playing) {
     const cutoff = ensemble?.pending?.at ?? Infinity;
     beatsBetween(segment, from, Math.min(to, cutoff));
@@ -740,6 +740,7 @@ $('metro').onclick = async () => {
   } catch (e) { fail(e); }
 };
 for (const id of ['bpm','beats','unit','origin','linked','countBars','loopCount']) $(id).onchange = () => {
+  if (id === 'bpm') $('bpm').value = number('bpm', 20, 400, 120).toFixed(1);
   silenceClicks(); if (ctx) independentOrigin = ctx.currentTime + .1; retime().catch(fail);
 };
 $('firstBeat').onclick = () => { $('origin').value = clamp(nowPosition(),0,1800).toFixed(3); retime().catch(fail); };

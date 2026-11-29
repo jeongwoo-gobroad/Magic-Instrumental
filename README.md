@@ -1,5 +1,8 @@
 # Magic Player · iPad / Android 연습 재생기
 
+Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor.
+
+
 **컴퓨터에서 준비한 반주와 악보를 태블릿에서 바로 연습하세요.**
 
 현재 버전: **3.0.5**
