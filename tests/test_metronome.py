@@ -333,3 +333,29 @@ def test_finished_track_replays_from_first_beat_and_track_bind_resets(tmp_path, 
         bar.shutdown()
         bar.close()
         app.processEvents()
+
+def test_score_seeds_meter_and_pickup_without_overwriting_edits(tmp_path):
+    from types import SimpleNamespace
+
+    app = QApplication.instance() or QApplication([])
+    bar = MetronomeBar(Transport())
+    path = tmp_path / "track.json"
+    score = SimpleNamespace(starts=[0.2, 0.8], data={
+        "pickup": True, "offset": 0.15, "score_bpm": 99.6,
+        "opening_meter": {"beats": 6, "unit": 8},
+    })
+    try:
+        bar.bind_track(path)
+        bar.apply_score(score)
+        assert (bar.bpm.value(), bar.origin.value()) == (99.6, 0.95)
+        assert (bar.beats.value(), bar.unit.currentData()) == (6, 8)
+        bar.bpm.stepUp()
+        bar.bind_track(tmp_path / "other.json")
+        bar.bind_track(path)
+        bar.apply_score(score)
+        assert bar.bpm.value() == 99.7
+        assert ClickScheduler().advance(0.012, 99.7) == (0, True)
+    finally:
+        bar.shutdown()
+        bar.close()
+        app.processEvents()

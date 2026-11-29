@@ -1,6 +1,8 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.0.5**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.0.6**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+v3.0.6 seeds track metronome defaults from aligned media time, opening meter and tempo. Fixed-tempo analysis uses the requested BPM. Track-specific manual fields win. Portable practice settings travel with the export. The linked clock uses original media seconds and scales only the interval between clicks.
 
 v3.0.5 makes one-file saving explicit without replacing the existing full-source-SHA cache union or multi-audio format. Normal GUI exports always send `include_original: true`: the worker prepares exactly one canonical `original` from the actual original request `audio`, without model inference, and combines it with the user's selected prepared variants. Verify the source identity and all selected payload identities before publication. An empty separated selection with default `original` is valid. The original is a playback copy at the same baked key, common gain, frame grid and selected MP3/WAV quality as every other entry; it is not a byte-for-byte source backup. Existing API requests that omit the additive flag retain their exact-selection behavior, including legacy exports without `audio_variants`. Keep format 4 for base entries and format 5 when a genuine combined removal is included; no pipeline/model signature changes.
 

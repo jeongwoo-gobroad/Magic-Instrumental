@@ -595,6 +595,18 @@ def test_mp3_gapless_markers_and_paused_seek(page, study_files, bitrate):
         assert page.evaluate("MagicPlayer.state().position") == seconds
 
 
+def test_fractional_tempo_after_import_keeps_song_anchor(page, study_files):
+    open_study(page, study_files["markers_256"])
+    page.locator(".metronome summary").click()
+    bpm = page.locator("#bpm")
+    origin = page.locator("#origin").input_value()
+    bpm.fill("103.7")
+    bpm.press("ArrowUp")
+    bpm.press("Tab")
+    assert float(bpm.input_value()) == 103.8
+    assert page.locator("#origin").input_value() == origin
+
+
 def test_mp3_marker_stays_at_cue_through_count_and_loop(page, study_files):
     open_study(page, study_files["markers_256"])
     page.locator(".metronome summary").click()

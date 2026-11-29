@@ -362,6 +362,8 @@ def parse_notation(
     originals = []
     page = 0
     default_bpm = 120.0
+    opening_meter = {}
+    pickup = False
     tempo_found = False
     for index, (measure, raw) in enumerate(zip(measures, xml_measures)):
         measure.editorial["source_index"] = index
@@ -403,8 +405,22 @@ def parse_notation(
             bpm = mark.getQuarterBPM()
             if bpm and not tempo_found:
                 default_bpm, tempo_found = float(bpm), True
+        if not tempo_found:
+            for sound in raw.iter("sound"):
+                try:
+                    bpm = float(sound.get("tempo", ""))
+                except ValueError:
+                    continue
+                if 20 <= bpm <= 400:
+                    default_bpm, tempo_found = bpm, True
+                    break
         length = float(measure.duration.quarterLength)
         nominal = float(measure.barDuration.quarterLength)
+        if index == 0:
+            signature = measure.timeSignature
+            if signature:
+                opening_meter = {"beats": signature.numerator, "unit": signature.denominator}
+            pickup = raw.get("implicit") == "yes" and 0 < length < nominal
         if length > nominal:
             warnings.append(
                 f"{index + 1}번 마디의 인식 음표가 박자를 초과해 박자표 길이로 보정했습니다."
@@ -469,6 +485,9 @@ def parse_notation(
         "notes": notes,
         "beats": beat,
         "bpm": default_bpm,
+        "score_bpm": default_bpm if tempo_found else None,
+        "opening_meter": opening_meter,
+        "pickup": pickup,
         "warnings": sorted(set(warnings)),
         "originals": originals,
     }
@@ -866,6 +885,7 @@ def _analyze_notation(
         "route": route_override,
         "music21": "10.5.2",
         "alignment": "chroma-dtw-v3-full-score",
+        "metronome_defaults": 1,
         "pdf_recognition": LAYOUT_VERSION,
         "pdf_symbols": PDF_SYMBOL_VERSION,
         "notation_policy": "omr" if allow_fallback and mode == "auto" else "preserve-source",
@@ -1023,6 +1043,9 @@ def _analyze_notation(
             "cues": cues,
             "end": end,
             "alignment": alignment,
+            "score_bpm": notation.get("score_bpm"),
+            "opening_meter": notation.get("opening_meter", {}),
+            "pickup": notation.get("pickup", False) and cues[0]["source_index"] == 0,
             "warnings": notation["warnings"],
             "originals": notation["originals"],
             "pdf_layout": layout,

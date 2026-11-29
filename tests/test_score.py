@@ -36,6 +36,11 @@ def xml_file(tmp_path, bodies):
     return path
 
 
+def test_sound_tempo_preserves_fractional_quarter_bpm(tmp_path):
+    path = xml_file(tmp_path, ['<direction><sound tempo="103.7"/></direction>'])
+    assert parse_notation(path, 1)["score_bpm"] == 103.7
+
+
 def test_open_volta_with_ds_coda_keeps_second_ending_and_page_returns(tmp_path):
     start = '<barline location="left"><repeat direction="forward"/></barline>'
     first = '<barline location="left"><ending number="1" type="start"/></barline>'
@@ -90,6 +95,8 @@ def test_underfilled_omr_measure_keeps_meter_but_explicit_pickup_does_not(tmp_pa
     path.write_text(data)
     result = parse_notation(path, 1)
     assert [c["beat"] for c in result["cues"]] == [0, 1, 5]
+    assert result["pickup"]
+    assert result["opening_meter"] == {"beats": 4, "unit": 4}
     assert result["beats"] == 9
     assert len(result["warnings"]) == 2
 

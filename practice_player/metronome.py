@@ -54,8 +54,9 @@ class ClickScheduler:
             return number, False
         if self.handled is None:
             # Starting/seeking mid-beat shows that beat, but waits for the next
-            # boundary. A 5 ms tolerance covers the first timer tick/seek rounding.
-            self.handled = number - 1 if lateness <= 0.005 else number
+            # boundary. Allow timer jitter at the downbeat and keep mid-song seeks strict.
+            tolerance = 0.035 if number == 0 else 0.005
+            self.handled = number - 1 if lateness <= tolerance else number
         crossed = number > self.handled
         self.handled = max(number, self.handled)
         # Transport corrections can move back across the same boundary. The
@@ -69,6 +70,7 @@ class MetronomeBar(QWidget):
         self.player = player
         self.preferences = preferences
         self.settings_path = None
+        self.manual = set()
         self.enabled = False
         self.last_beat = None
         self.scheduler = ClickScheduler()
@@ -143,6 +145,7 @@ class MetronomeBar(QWidget):
         self.bpm = QDoubleSpinBox()
         self.bpm.setRange(20, 400)
         self.bpm.setDecimals(1)
+        self.bpm.setSingleStep(0.1)
         self.bpm.setValue(120)
         self.bpm.setAccessibleName("BPM 또는 연동 시 원곡 BPM")
         row.addWidget(self.bpm)
@@ -203,6 +206,11 @@ class MetronomeBar(QWidget):
         for spin in (self.beats, self.bpm, self.origin):
             spin.valueChanged.connect(self.reset)
         self.unit.currentIndexChanged.connect(self.reset)
+        for field, signal in (
+            ("bpm", self.bpm.valueChanged), ("origin", self.origin.valueChanged),
+            ("beats", self.beats.valueChanged), ("unit", self.unit.currentIndexChanged),
+        ):
+            signal.connect(lambda _, field=field: self.manual.add(field))
         self.linked.toggled.connect(self.mode_changed)
         player.positionChanged.connect(self.anchor)
         player.playbackRateChanged.connect(self.rate_changed)
@@ -233,14 +241,43 @@ class MetronomeBar(QWidget):
         index = self.unit.findData(values.get("unit", 4))
         self.unit.setCurrentIndex(max(0, index))
         self.origin.setValue(origin)
+        # Older files have no edit history. Preserve their non-default calibration.
+        defaults = {"bpm": 120, "beats": 4, "unit": 4, "origin": 0}
+        legacy = [key for key, value in defaults.items() if values.get(key, value) != value]
+        fields = values.get("manual", legacy)
+        self.manual = set(defaults).intersection(fields if isinstance(fields, list) else legacy)
         self.reanchor(self.player.position())
         self.reset()
+
+    def apply_score(self, timeline, gp_bpm=None):
+        data = timeline.data if timeline else {}
+        alignment = data.get("alignment", {})
+        meter = data.get("opening_meter", {})
+        bpm = alignment.get("bpm") or data.get("score_bpm") or gp_bpm
+        values = {"bpm": bpm, "beats": meter.get("beats", alignment.get("meter_beats")),
+                  "unit": meter.get("unit", alignment.get("meter_unit"))}
+        if timeline:
+            index = 1 if data.get("pickup") and len(timeline.starts) > 1 else 0
+            values["origin"] = timeline.starts[index] + data.get("offset", 0)
+        manual = self.manual.copy()
+        for key, value in values.items():
+            if key in manual or type(value) not in (int, float) or not math.isfinite(value):
+                continue
+            control = getattr(self, key)
+            if key == "unit":
+                index = control.findData(value)
+                if index >= 0:
+                    control.setCurrentIndex(index)
+            elif control.minimum() <= value <= control.maximum():
+                control.setValue(value)
+        self.manual = manual
 
     def save_track(self):
         if self.settings_path:
             atomic_json(
                 self.settings_path,
                 {
+                    "manual": sorted(self.manual),
                     "bpm": self.bpm.value(),
                     "beats": self.beats.value(),
                     "unit": self.unit.currentData(),

@@ -1098,6 +1098,8 @@ class ScorePanel(QWidget):
             form.addRow("MusicXML (선택)", source_row)
         bpm = QDoubleSpinBox()
         bpm.setRange(20, 400)
+        bpm.setDecimals(1)
+        bpm.setSingleStep(0.1)
         bpm.setValue(saved.get("bpm", self.bpm_provider()))
         form.addRow("원곡 BPM ♩", bpm)
         meter_beats = QSpinBox()

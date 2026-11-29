@@ -775,6 +775,7 @@ class Window(QMainWindow):
             self.main_splitter.restoreState(saved)
         self._expanded_splitter_state = self.main_splitter.saveState()
         self.main_splitter.splitterMoved.connect(self.save_splitter_layout)
+        self.score_panel.timeline_changed.connect(self.sync_score_metronome)
         self.score_panel.bpm_provider = lambda: self.metronome.bpm.value()
         container = QWidget()
         outer = QVBoxLayout(container)
@@ -1309,10 +1310,17 @@ class Window(QMainWindow):
         self.export_button.setEnabled(True)
         if self.pending_source:
             self.source_path = self.pending_source
-            self.score_panel.bind_track(self.source_path, result["source_hash"])
             self.metronome.bind_track(
                 self.paths.processed / result["source_hash"] / "metronome.json"
             )
+            self.score_panel.bind_track(self.source_path, result["source_hash"])
+            self.sync_score_metronome()
+
+    def sync_score_metronome(self):
+        panel = self.score_panel
+        if panel.portable_bundle is None:
+            metadata = (panel.gp_info or {}).get("metadata", {})
+            self.metronome.apply_score(panel.timeline, metadata.get("bpm"))
 
     def load_imported(self, result):
         descriptor = Path(result["bundle_path"])

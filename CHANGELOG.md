@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.6 — 2026-11-29
+
+Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor. Desktop uses the aligned first full measure when available and preserves per-track edits. Web playback schedules the initial click window when arming the music.
+
 ## 3.0.5 — 2026-11-26
 
 - 데스크톱에서 `.magic`을 저장할 때 **원곡을 항상 포함**하고, 같은 원본 곡에서 준비한 분리 음원과 조합 음원을 여러 개 골라 **파일 하나**에 담습니다. 기존의 원본 전체 SHA-256 기준 캐시 탐색을 유지하므로, 서로 다른 때에 준비한 결과도 유효한 캐시가 남아 있으면 함께 저장할 수 있습니다.
