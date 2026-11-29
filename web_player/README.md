@@ -1,6 +1,6 @@
 # Magic Player · iPad / Android 연습 재생기
 
-Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor.
+악보에서 읽은 BPM은 메트로놈에서 0.1씩 조정할 수 있습니다. 반주 앞에 무음이 있으면 첫 박에 일시정지하고 ‘지금 첫 박’(웹에서는 ‘지금을 첫 박으로’)을 누르세요. BPM을 바꾸면 첫 박 위치는 유지됩니다.
 
 
 **컴퓨터에서 준비한 반주와 악보를 태블릿에서 바로 연습하세요.**

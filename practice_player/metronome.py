@@ -206,11 +206,6 @@ class MetronomeBar(QWidget):
         for spin in (self.beats, self.bpm, self.origin):
             spin.valueChanged.connect(self.reset)
         self.unit.currentIndexChanged.connect(self.reset)
-        for field, signal in (
-            ("bpm", self.bpm.valueChanged), ("origin", self.origin.valueChanged),
-            ("beats", self.beats.valueChanged), ("unit", self.unit.currentIndexChanged),
-        ):
-            signal.connect(lambda _, field=field: self.manual.add(field))
         self.linked.toggled.connect(self.mode_changed)
         player.positionChanged.connect(self.anchor)
         player.playbackRateChanged.connect(self.rate_changed)
@@ -285,7 +280,13 @@ class MetronomeBar(QWidget):
                 },
             )
 
-    def reset(self, *_):
+    def reset(self, *changed):
+        if changed:
+            sender = self.sender()
+            for field in ("bpm", "origin", "beats", "unit"):
+                if sender is getattr(self, field):
+                    self.manual.add(field)
+                    break
         self.epoch = time.monotonic()
         self.last_beat = None
         self.scheduler.reset()
