@@ -1,6 +1,8 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.0.6**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.0.7**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+v3.0.7 adds independent light/dark foreground and background preferences. Desktop uses `theme_colors/<mode>/<role>` in the existing `processed/ui.ini`; the modal color dialog keeps both mode drafts until Save, and Cancel discards them. Web uses guarded localStorage `magic-theme-colors` with light/dark objects and foreground/background keys. Accept only six-digit hex colors. Empty overrides preserve the original palettes; reset removes only the selected mode. Derive neutral surfaces and muted text from the selected pair. Keep score images, highlight colors, processing signatures, archives, transport and Session messages untouched. Theme preferences stay local to each installation/browser. Test persistence, mode isolation, reset/cancel, invalid storage and mobile layout in `test_theme.py` and `test_web_theme.py`.
 
 v3.0.6 seeds track metronome defaults from aligned media time, opening meter and tempo. Fixed-tempo analysis uses the requested BPM. Track-specific manual fields win. Portable practice settings travel with the export. The linked clock uses original media seconds and scales only the interval between clicks.
 

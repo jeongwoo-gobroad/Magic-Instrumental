@@ -810,9 +810,68 @@ let optionsVisible = true;
 try { optionsVisible = localStorage.getItem('magic-options-visible') !== 'false'; } catch (_) {}
 if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) optionsVisible = true;
 setOptionsVisible(optionsVisible, {persist: false});
-function theme(mode) { document.documentElement.dataset.theme = mode; try { localStorage.setItem('magic-theme',mode); } catch (_) {} }
+const themeDefaults = {
+  light: {foreground:'#1b302d',background:'#f0f2ef'},
+  dark: {foreground:'#e6f0e9',background:'#101d1b'}
+};
+const themeColors = {light:{},dark:{}};
+try {
+  const saved = JSON.parse(localStorage.getItem('magic-theme-colors'));
+  for (const mode of ['light','dark']) for (const role of ['foreground','background']) {
+    const value = saved?.[mode]?.[role];
+    if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) themeColors[mode][role] = value;
+  }
+} catch (_) {}
+function themeBlend(bg,fg,amount) {
+  return '#' + [1,3,5].map(i => Math.round(parseInt(bg.slice(i,i+2),16)*(1-amount)
+    + parseInt(fg.slice(i,i+2),16)*amount).toString(16).padStart(2,'0')).join('');
+}
+function applyThemeColors() {
+  const root = document.documentElement, mode = root.dataset.theme;
+  const colors = {...themeDefaults[mode],...themeColors[mode]};
+  const bg = colors.background, fg = colors.foreground;
+  const tokens = {bg,ink:fg,card:themeBlend(bg,fg,.04),muted:themeBlend(bg,fg,.75),
+    line:themeBlend(bg,fg,.3),button:themeBlend(bg,fg,.08),soft:themeBlend(bg,fg,.12),accent:fg};
+  for (const [key,value] of Object.entries(tokens)) {
+    if (Object.keys(themeColors[mode]).length) root.style.setProperty('--'+key,value);
+    else root.style.removeProperty('--'+key);
+  }
+  $('themeMode').value = mode;
+  $('themeForeground').value = fg;
+  $('themeBackground').value = bg;
+  $('themeForegroundValue').textContent = fg.toUpperCase();
+  $('themeBackgroundValue').textContent = bg.toUpperCase();
+  $('themePreview').style.cssText = `background:${bg};color:${fg}`;
+  $('theme').textContent = mode === 'dark' ? '라이트 모드로' : '다크 모드로';
+}
+function theme(mode) {
+  document.documentElement.dataset.theme = mode === 'dark' ? 'dark' : 'light';
+  applyThemeColors();
+  try { localStorage.setItem('magic-theme',document.documentElement.dataset.theme); } catch (_) {}
+}
 try { theme(localStorage.getItem('magic-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); } catch (_) { theme('light'); }
 $('theme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('themeMode').onchange = event => theme(event.target.value);
+function saveThemeColors() {
+  applyThemeColors();
+  try {
+    localStorage.setItem('magic-theme-colors',JSON.stringify(themeColors));
+    $('themeColorStatus').textContent = '이 브라우저에 저장했습니다.';
+  } catch (_) {
+    $('themeColorStatus').textContent = '현재 화면에 적용했습니다. 브라우저 설정으로 저장할 수 없어 다시 열면 초기화됩니다.';
+  }
+}
+for (const [id,role] of [['themeForeground','foreground'],['themeBackground','background']]) {
+  $(id).oninput = event => {
+    if (!/^#[0-9a-f]{6}$/i.test(event.target.value)) return;
+    themeColors[document.documentElement.dataset.theme][role] = event.target.value;
+    saveThemeColors();
+  };
+}
+$('themeReset').onclick = () => {
+  themeColors[document.documentElement.dataset.theme] = {};
+  saveThemeColors();
+};
 function suspendAudio() {
   audioGeneration++; ensemble?.unready(); pause(); metro = false; updateMetro();
   if (ctx && ctx.state !== 'closed') ctx.suspend().catch(() => {});

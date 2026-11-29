@@ -421,14 +421,18 @@ class Window(QMainWindow):
         layout.setSpacing(8)
         title = QLabel("Magic-Instrumental")
         title.setObjectName("title")
+        layout.addWidget(title)
         heading = QHBoxLayout()
-        heading.addWidget(title, 1)
         self.theme = QComboBox()
         self.theme.addItem("밝은 화면", "light")
         self.theme.addItem("어두운 화면", "dark")
         self.theme.setCurrentIndex(self.theme.findData(self.preferences.value("theme", "dark")))
         self.theme.currentIndexChanged.connect(self.apply_theme)
         heading.addWidget(self.theme)
+        self.theme_colors = QPushButton("화면 색상…")
+        self.theme_colors.clicked.connect(self.edit_theme_colors)
+        heading.addWidget(self.theme_colors)
+        heading.addStretch(1)
         layout.addLayout(heading)
         subtitle = QLabel("보컬·기타·드럼·베이스·키보드, 필요한 소리를 골라 연습하세요.")
         subtitle.setWordWrap(True)
@@ -1547,12 +1551,19 @@ class Window(QMainWindow):
         line.setObjectName("separator")
         return line
 
-    def apply_theme(self, *_):
-        from .theme import stylesheet
+    def edit_theme_colors(self):
+        from .theme_dialog import ThemeColorsDialog
 
-        mode = self.theme.currentData()
-        self.setStyleSheet(stylesheet(STYLE, mode))
-        link_color = "#12624e" if mode == "light" else "#87ddc4"
+        if ThemeColorsDialog(self).exec() == QDialog.DialogCode.Accepted:
+            self.apply_theme()
+
+    def apply_theme(self, *_):
+        from .theme import saved_colors, stylesheet
+
+        mode = self.theme.currentData() or "dark"
+        colors = saved_colors(self.preferences, mode)
+        self.setStyleSheet(stylesheet(STYLE, mode, colors))
+        link_color = colors.get("foreground", "#12624e" if mode == "light" else "#87ddc4")
         self.support.setText(
             '버그 및 개선 사항 제보: '
             f'<a style="color:{link_color}" href="mailto:pps.jeongwoo@gmail.com">'

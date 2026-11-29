@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.7 — 2026-11-29
+
+- 데스크톱·웹에서 라이트/다크 모드별 전경색(글자)과 배경색을 따로 선택하고 기억합니다.
+- PC 색상 미리 보기·저장·취소, 웹 즉시 적용, 선택한 모드만 기본 색상으로 복원을 지원합니다.
+- 사용자 지정 색상에 맞춰 일반 패널·입력란·보조 글자색을 조정하며 악보 원본 색상은 유지합니다.
+- 설치 안내와 랜딩 페이지를 3.0.7에 맞췄습니다.
+
 ## 3.0.6 — 2026-11-29
 
 Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor. Desktop uses the aligned first full measure when available and preserves per-track edits. Web playback schedules the initial click window when arming the music.

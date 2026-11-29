@@ -1,9 +1,52 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import re
 from pathlib import Path
 
+DEFAULT_COLORS = {
+    "light": {"foreground": "#202b3b", "background": "#f3f5f7"},
+    "dark": {"foreground": "#e7edf7", "background": "#11151d"},
+}
 
-def stylesheet(base, mode):
-    if mode == "light":
+
+def valid_color(value):
+    return isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) is not None
+
+
+def saved_colors(settings, mode):
+    return {
+        role: value.lower()
+        for role in DEFAULT_COLORS[mode]
+        if valid_color(value := settings.value(f"theme_colors/{mode}/{role}"))
+    }
+
+
+def blend(background, foreground, amount):
+    channels = [
+        round(int(background[i:i + 2], 16) * (1 - amount)
+              + int(foreground[i:i + 2], 16) * amount)
+        for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{channel:02x}" for channel in channels)
+
+
+def stylesheet(base, mode, colors=None):
+    mode = mode if mode in DEFAULT_COLORS else "dark"
+    colors = {key: value for key, value in (colors or {}).items()
+              if key in DEFAULT_COLORS[mode] and valid_color(value)}
+    if colors:
+        palette = DEFAULT_COLORS[mode] | colors
+        bg, fg = palette["background"], palette["foreground"]
+        replacements = {
+            "#11151d": bg, "#e7edf7": fg, "#99a9bf": blend(bg, fg, .75),
+            "#19212d": blend(bg, fg, .04), "#242e3e": blend(bg, fg, .08),
+            "#35425a": blend(bg, fg, .3), "#2c384b": blend(bg, fg, .3),
+            "#1b2330": blend(bg, fg, .05), "#304b50": fg, "#a2f5d9": bg,
+            "#87ddc4": fg, "#2b384b": blend(bg, fg, .3),
+            "#607087": blend(bg, fg, .5), "#8caaa2": blend(bg, fg, .5),
+        }
+        # Replace once so a chosen color cannot be mistaken for another old token.
+        base = re.sub(r"#[0-9a-fA-F]{6}", lambda m: replacements.get(m[0], m[0]), base)
+    elif mode == "light":
         for dark, light in {
             "#11151d": "#f3f5f7",
             "#e7edf7": "#202b3b",
