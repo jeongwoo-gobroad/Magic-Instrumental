@@ -37,7 +37,7 @@ def test_malformed_and_unavailable_storage_preserves_controls(page):
     page.locator("#themeSettings summary").click()
     page.locator("#themeMode").select_option("light")
     assert page.locator("#themeBackground").input_value() == "#f0f2ef"
-    page.evaluate("Storage.prototype.setItem = () => { throw new Error('blocked'); }")
+    page.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('blocked'); }; }")
     page.locator("#themeBackground").fill("#fff1dc")
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 241, 220)"
     assert "저장할 수 없어" in page.locator("#themeColorStatus").inner_text()
