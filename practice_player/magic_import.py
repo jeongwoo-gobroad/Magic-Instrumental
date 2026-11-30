@@ -844,7 +844,8 @@ def load_imported(bundle_path: Path) -> dict:
         actual == set(records) | {"cache-manifest.json"},
         "가져온 연습 파일 캐시 구성이 일치하지 않습니다.",
     )
-    _require(bundle_path.stat().st_size <= MAX_TIMING, "가져온 연습 파일 정보가 너무 큽니다.")
+    _require(bundle_path.stat().st_size <= MAX_TIMING + MAX_INK_BYTES,
+             "가져온 연습 파일 정보가 너무 큽니다.")
     bundle = _json(bundle_path.read_bytes())
     _require(
         bundle.get("format") == "Magic-Instrumental-PC"
@@ -893,6 +894,8 @@ def load_imported(bundle_path: Path) -> dict:
             checked_path(page.get("path"))
     _require(isinstance(bundle.get("score"), dict), "가져온 악보 정보가 올바르지 않습니다.")
     checked_path(bundle["score"].get("path"))
+    if "annotations" in bundle:
+        validate_ink(bundle["annotations"], parts)
     return bundle
 
 

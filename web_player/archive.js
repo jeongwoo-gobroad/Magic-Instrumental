@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 const INK_LIMIT = 8000000;
 const INK_COLORS = ['#202020', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
+const EMPTY_INK_STROKES = Object.freeze([]);
 const emptyInk = () => ({version: 1, pages: []});
 const copyInk = value => JSON.parse(JSON.stringify(value));
 function validateInk(value, parts) {
@@ -93,7 +94,7 @@ async function markedArchive(selected, ink) {
 const Ink = {
   dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: false,
   reset() { this.cancel(); this.dirty = false; this.history = []; this.redo = []; this.controls(); },
-  strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || []; },
+  strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || EMPTY_INK_STROKES; },
   attach(slot, index) {
     const canvas = document.createElement('canvas'); canvas.className = 'ink-canvas'; canvas.setAttribute('aria-label', `필기 ${index + 1}페이지`);
     slot.element.append(canvas); slot.ink = canvas;

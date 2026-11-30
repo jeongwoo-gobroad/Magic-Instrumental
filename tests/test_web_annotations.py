@@ -17,7 +17,12 @@ pytestmark = pytest.mark.skipif(os.environ.get("RUN_WEB_TESTS") != "1", reason="
 
 def draw(page, x1, y1, x2, y2):
     canvas = page.locator('.ink-canvas').first
-    canvas.scroll_into_view_if_needed()
+    canvas.evaluate('''(c,p) => {
+      const v = document.getElementById('viewport'), r = c.getBoundingClientRect();
+      const view = v.getBoundingClientRect();
+      v.scrollTop += r.top + r.height*p.y - view.top - v.clientHeight/2;
+      v.scrollLeft += r.left + r.width*p.x - view.left - v.clientWidth/2;
+    }''', {'x': (x1 + x2) / 2, 'y': (y1 + y2) / 2})
     box = canvas.bounding_box()
     page.mouse.move(box['x'] + box['width'] * x1, box['y'] + box['height'] * y1)
     page.mouse.down()
@@ -75,7 +80,7 @@ def test_pen_erasers_save_desktop_roundtrip_and_parts(page, tmp_path):
     assert page.evaluate('archive.ink') == before
 
 
-def test_palette_touch_cancel_and_phone_layout(page, tmp_path):
+def test_palette_pointer_cancel_and_phone_layout(page, tmp_path):
     player_tests.open_study(page, make_package(tmp_path / 'input'))
     page.locator('#markupToggle').click()
     assert page.locator('#inkColors button').count() == 7

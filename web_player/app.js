@@ -687,7 +687,7 @@ async function openFile(file) {
     ready = true; setAvailable(true); updateMetro(); updateKey();
     setStatus(next.timing.reviewed ? '준비 완료 · 재생을 눌러 주세요.' : '준비 완료 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
   } catch (error) {
-    archive = null; ready = false; seeking = false; position = duration = 0;
+    archive = null; Ink.reset(); ready = false; seeking = false; position = duration = 0;
     showAudioChoices();
     clearScorePage();
     $('empty').hidden = false;
@@ -1074,6 +1074,7 @@ updateMetro(); timer = setInterval(() => { try { tick(); } catch (error) { fail(
   }
 
   function applyBlocked() {
+    if (Ink.dirty || Ink.drawing || Ink.saving) return '필기를 .magic으로 저장한 뒤 업데이트를 적용해 주세요.';
     if (ensemble?.role || ensemble?.busy) return 'Session을 종료한 뒤 업데이트를 적용해 주세요.';
     if (loading || audioPending || audioTask || ensemble?.preparing || ensemble?.uploading || ensemble?.downloadTask)
       return '파일과 소리 준비가 끝난 뒤 업데이트를 적용해 주세요.';

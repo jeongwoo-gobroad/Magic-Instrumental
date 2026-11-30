@@ -1329,7 +1329,7 @@ class Window(QMainWindow):
     def load_imported(self, result):
         descriptor = Path(result["bundle_path"])
         try:
-            if descriptor.stat().st_size > 8_000_000:
+            if descriptor.stat().st_size > 16_000_000:
                 raise ValueError("저장된 연습 파일 정보가 너무 큽니다.")
             bundle = json.loads(descriptor.read_text(encoding="utf-8"))
             if (bundle["format"] != "Magic-Instrumental-PC"

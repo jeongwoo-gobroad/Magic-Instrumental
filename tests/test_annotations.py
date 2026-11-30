@@ -138,6 +138,18 @@ def test_native_pointer_edit_undo_part_switch_and_restore(tmp_path):
         QTest.mouseRelease(label, Qt.MouseButton.LeftButton, pos=QPoint(160, 80))
         assert len(editor.data["pages"]) == 1 and not panel.follow.isChecked()
         original = deepcopy(editor.data)
+        editor.tool.setCurrentIndex(editor.tool.findData("erase"))
+        QTest.mousePress(label, Qt.MouseButton.LeftButton, pos=QPoint(120, 60))
+        QTest.mouseRelease(label, Qt.MouseButton.LeftButton, pos=QPoint(120, 100))
+        assert editor.strokes(0)[-1]["tool"] == "erase"
+        editor.travel(False)
+        assert editor.data == original
+        editor.tool.setCurrentIndex(editor.tool.findData("object"))
+        QTest.mousePress(label, Qt.MouseButton.LeftButton, pos=QPoint(120, 60))
+        QTest.mouseRelease(label, Qt.MouseButton.LeftButton, pos=QPoint(120, 100))
+        assert not editor.strokes(0)
+        editor.travel(False)
+        assert editor.data == original
         panel.ink_toggle.setChecked(False)
         assert not editor.isVisible() and editor.data == original
         panel.ink_toggle.setChecked(True)
