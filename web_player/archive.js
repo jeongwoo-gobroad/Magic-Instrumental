@@ -1,4 +1,208 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+const INK_LIMIT = 8000000;
+const INK_COLORS = ['#202020', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
+const EMPTY_INK_STROKES = Object.freeze([]);
+const emptyInk = () => ({version: 1, pages: []});
+const copyInk = value => JSON.parse(JSON.stringify(value));
+function validateInk(value, parts) {
+  const check = ok => { if (!ok) throw new Error('악보 필기 데이터가 잘못되었거나 허용량을 초과했습니다.'); };
+  const keys = (v, names) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === names.sort().join();
+  const number = (v, low, high) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
+  check(keys(value, ['version', 'pages']) && value.version === 1 && Array.isArray(value.pages) && value.pages.length <= 1000);
+  let strokes = 0, points = 0; const seen = new Set();
+  for (const page of value.pages) {
+    check(keys(page, ['track', 'page', 'strokes']) && Number.isInteger(page.track) && page.track >= 1 && page.track <= 64 && Number.isInteger(page.page) && page.page >= 0 && page.page < 200);
+    const id = `${page.track}:${page.page}`, part = parts?.find(p => p.track === page.track);
+    check(!seen.has(id) && (!parts || (part && page.page < part.pages.length))); seen.add(id);
+    check(Array.isArray(page.strokes) && page.strokes.length <= 2000);
+    for (const s of page.strokes) {
+      check(keys(s, ['tool', 'color', 'width', 'points']) && ['pen', 'erase'].includes(s.tool) && typeof s.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(s.color) && number(s.width, .0001, .1));
+      check(Array.isArray(s.points) && s.points.length >= 1 && s.points.length <= 10000);
+      for (const p of s.points) check(Array.isArray(p) && p.length === 2 && p.every(v => number(v, 0, 1)));
+      strokes++; points += s.points.length;
+    }
+    check(strokes <= 10000 && points <= 200000);
+  }
+  return value;
+}
+function inkHit(stroke, point, aspect, radius, previous) {
+  const p = [point[0], point[1] * aspect], points = stroke.points.map(p => [p[0], p[1] * aspect]);
+  const start = previous ? [previous[0], previous[1] * aspect] : p;
+  const distance = (point, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = dx * dx + dy * dy;
+    const t = length ? Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length)) : 0;
+    return Math.hypot(point[0] - a[0] - t * dx, point[1] - a[1] - t * dy);
+  };
+  return points.some((a, i) => {
+    const b = points[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], length = dx * dx + dy * dy;
+    const sx = p[0] - start[0], sy = p[1] - start[1], cross = dx * sy - dy * sx;
+    if (cross) {
+      const qx = start[0] - a[0], qy = start[1] - a[1], t = (qx * sy - qy * sx) / cross, u = (qx * dy - qy * dx) / cross;
+      if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return true;
+    }
+    return Math.min(distance(start, a, b), distance(p, a, b), distance(a, start, p), distance(b, start, p)) <= radius + stroke.width / 2;
+  });
+}
+function paintInk(canvas, strokes, width, height) {
+  canvas.width = Math.max(1, width); canvas.height = Math.max(1, height);
+  const c = canvas.getContext('2d');
+  c.lineCap = c.lineJoin = 'round';
+  for (const s of strokes) {
+    c.globalCompositeOperation = s.tool === 'erase' ? 'destination-out' : 'source-over';
+    c.strokeStyle = c.fillStyle = s.color; c.lineWidth = s.width * canvas.width;
+    const points = s.points.map(p => [p[0] * canvas.width, p[1] * canvas.height]);
+    c.beginPath();
+    if (points.length === 1) { c.arc(...points[0], c.lineWidth / 2, 0, Math.PI * 2); c.fill(); }
+    else { c.moveTo(...points[0]); points.slice(1).forEach(p => c.lineTo(...p)); c.stroke(); }
+  }
+}
+async function markedArchive(selected, ink) {
+  validateInk(ink, selected.parts);
+  const encoder = new TextEncoder(), manifest = copyInk(selected.manifest);
+  const chunks = [], central = []; let offset = 0, count = 0;
+  const crc = bytes => { let n = 0xffffffff; for (const b of bytes) n = crcTable[(n ^ b) & 255] ^ (n >>> 8); return (n ^ 0xffffffff) >>> 0; };
+  const sha = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const put = (name, blob, checksum) => {
+    const filename = encoder.encode(name), local = new Uint8Array(30 + filename.length), directory = new Uint8Array(46 + filename.length);
+    const l = new DataView(local.buffer), d = new DataView(directory.buffer);
+    l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint32(14, checksum, true);
+    l.setUint32(18, blob.size, true); l.setUint32(22, blob.size, true); l.setUint16(26, filename.length, true); local.set(filename, 30);
+    d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint32(16, checksum, true);
+    d.setUint32(20, blob.size, true); d.setUint32(24, blob.size, true); d.setUint16(28, filename.length, true); d.setUint32(42, offset, true); directory.set(filename, 46);
+    chunks.push(local, blob); central.push(directory); offset += local.length + blob.size; count++;
+  };
+  delete manifest.annotations; delete manifest.entries['annotations.json'];
+  for (const [name, entry] of selected.entries) {
+    if (name === 'manifest.json' || name === 'annotations.json') continue;
+    const blob = await selected.blob(name);
+    requireMagic(await sha(blob) === manifest.entries[name].sha256, '원본 파일 검증에 실패했습니다.');
+    put(name, blob, entry.crc);
+  }
+  if (ink.pages.length) {
+    const bytes = encoder.encode(JSON.stringify(ink)), blob = new Blob([bytes]);
+    requireMagic(bytes.length <= INK_LIMIT, '필기 데이터가 너무 큽니다.');
+    manifest.annotations = 'annotations.json';
+    manifest.entries['annotations.json'] = {bytes: blob.size, sha256: await sha(blob)};
+    put('annotations.json', blob, crc(bytes));
+  }
+  const bytes = encoder.encode(JSON.stringify(manifest)); put('manifest.json', new Blob([bytes]), crc(bytes));
+  const size = central.reduce((n, c) => n + c.length, 0), end = new Uint8Array(22), e = new DataView(end.buffer);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, count, true); e.setUint16(10, count, true); e.setUint32(12, size, true); e.setUint32(16, offset, true);
+  const result = new Blob([...chunks, ...central, end], {type: 'application/octet-stream'});
+  requireMagic(result.size <= MAGIC_LIMIT, '연습 파일은 최대 1 GB입니다.'); return result;
+}
+const Ink = {
+  dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: false,
+  reset() { this.cancel(); this.dirty = false; this.history = []; this.redo = []; this.controls(); },
+  strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || EMPTY_INK_STROKES; },
+  attach(slot, index) {
+    const canvas = document.createElement('canvas'); canvas.className = 'ink-canvas'; canvas.setAttribute('aria-label', `필기 ${index + 1}페이지`);
+    slot.element.append(canvas); slot.ink = canvas;
+    canvas.onpointerdown = event => {
+      if (!this.enabled || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault(); $('follow').checked = false; resetFollow();
+      const tool = $('inkTool').value, size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
+      const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
+      this.drawing = {selected: archive, canvas, index, pointer: event.pointerId, tool, width, strokes: copyInk(this.strokes(index))};
+      if (tool !== 'object') this.drawing.strokes.push({tool, color: this.color, width, points: []});
+      canvas.setPointerCapture(event.pointerId); this.move(event);
+    };
+    canvas.onpointermove = event => this.move(event);
+    canvas.onpointerup = event => { if (this.drawing?.pointer === event.pointerId) { this.move(event); this.finish(); } };
+    canvas.onpointercancel = () => this.cancel();
+    canvas.onlostpointercapture = () => { if (this.drawing?.canvas === canvas) this.cancel(); };
+  },
+  move(event) {
+    const d = this.drawing; if (!d || d.pointer !== event.pointerId) return;
+    event.preventDefault(); const rect = d.canvas.getBoundingClientRect();
+    const samples = event.getCoalescedEvents?.();
+    for (const e of samples?.length ? samples : [event]) {
+      const p = [Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)), Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))].map(v => Math.round(v * 1e6) / 1e6);
+      if (d.tool === 'object') d.strokes = d.strokes.filter(s => s.tool !== 'pen' || !inkHit(s, p, rect.height / rect.width, d.width / 2, d.previous));
+      else { const points = d.strokes.at(-1).points; if (points.length < 10000 && (!points.length || p.some((v, i) => v !== points.at(-1)[i]))) points.push(p); }
+      d.previous = p;
+    }
+    this.revision++; this.render(d.index);
+  },
+  finish() {
+    const d = this.drawing; if (!d) return; this.drawing = null;
+    let errorMessage = '';
+    try {
+      const data = copyInk(archive.ink);
+      data.pages = data.pages.filter(p => !(p.track === archive.activePart.track && p.page === d.index));
+      if (d.strokes.length) data.pages.push({track: archive.activePart.track, page: d.index, strokes: d.strokes});
+      validateInk(data, archive.parts);
+      if (JSON.stringify(data) !== JSON.stringify(archive.ink)) {
+        this.history.push(archive.ink); this.history = this.history.slice(-20); this.redo = [];
+        archive.ink = data; this.dirty = true;
+      }
+    } catch (error) { errorMessage = error.message; }
+    this.render(d.index); this.controls();
+    if (errorMessage) $('inkStatus').textContent = errorMessage;
+  },
+  cancel() { const d = this.drawing; this.drawing = null; if (d) this.render(d.index); },
+  travel(redo) {
+    this.finish(); const from = redo ? this.redo : this.history, to = redo ? this.history : this.redo;
+    if (!archive || !from.length || this.saving) return;
+    to.push(archive.ink); archive.ink = from.pop(); this.dirty = true; this.refresh(); this.controls();
+  },
+  render(index) {
+    const slot = pageSlots[index]; if (!slot?.ink || !archive) return;
+    const rect = slot.element.getBoundingClientRect();
+    if (!wantedPages.has(index)) { slot.ink.width = slot.ink.height = 1; slot.inkStamp = null; return; }
+    const scale = Math.min(devicePixelRatio || 1, 2200 / Math.max(rect.width, rect.height));
+    const strokes = this.drawing?.index === index ? this.drawing.strokes : this.strokes(index);
+    const width = Math.round(rect.width * scale), height = Math.round(rect.height * scale);
+    const revision = this.drawing?.index === index ? this.revision : -1;
+    const stamp = slot.inkStamp;
+    if (stamp && stamp.strokes === strokes && stamp.width === width && stamp.height === height && stamp.revision === revision) return;
+    paintInk(slot.ink, strokes, width, height);
+    slot.inkStamp = {strokes, width, height, revision};
+  },
+  refresh() { pageSlots.forEach((_, i) => this.render(i)); },
+  controls() {
+    $('inkUndo').disabled = !this.history.length || this.saving; $('inkRedo').disabled = !this.redo.length || this.saving;
+    $('inkSave').disabled = !archive || this.saving;
+    $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' : '펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
+    document.body.classList.toggle('inking', this.enabled && $('inkTool').value !== 'move');
+    document.body.classList.toggle('markup-enabled', this.enabled);
+  },
+  async save() {
+    if (!archive || this.saving) return; this.finish();
+    this.saving = true; this.controls(); const selected = archive, snapshot = copyInk(archive.ink);
+    $('inkStatus').textContent = '음원·악보를 보존하며 필기를 저장합니다…';
+    try {
+      const blob = await markedArchive(selected, snapshot), url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = (selected.file.name || 'practice.magic').replace(/\.magic$/i, '') + '-marked.magic';
+      document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (archive === selected && JSON.stringify(archive.ink) === JSON.stringify(snapshot)) this.dirty = false;
+      this.saving = false; this.controls(); $('inkStatus').textContent = '복사본 다운로드를 요청했습니다. 파일 저장을 완료해 주세요.';
+    } catch (error) { this.saving = false; this.controls(); $('inkStatus').textContent = '저장 실패: ' + error.message; }
+  },
+  init() {
+    $('markupToggle').onclick = () => {
+      this.finish(); this.enabled = !this.enabled;
+      if (!this.enabled) $('inkTool').value = 'move';
+      $('inkToolbar').hidden = !this.enabled;
+      $('markupToggle').textContent = this.enabled ? '마크업 끄기' : '마크업 켜기';
+      $('markupToggle').setAttribute('aria-pressed', this.enabled);
+      this.controls(); resizePaper(); this.refresh();
+    };
+    for (const color of INK_COLORS) {
+      const button = document.createElement('button'); button.className = 'ink-color'; button.style.background = color;
+      button.setAttribute('aria-label', `펜 색상 ${color}`); button.setAttribute('aria-pressed', color === this.color);
+      button.onclick = () => { this.color = color; this.palette(); }; $('inkColors').append(button);
+    }
+    $('inkCustom').oninput = () => { this.color = $('inkCustom').value; this.palette(); };
+    $('inkTool').onchange = () => { this.finish(); if ($('inkTool').value !== 'move') { $('follow').checked = false; resetFollow(); } this.controls(); };
+    $('inkUndo').onclick = () => this.travel(false); $('inkRedo').onclick = () => this.travel(true); $('inkSave').onclick = () => this.save();
+    window.addEventListener('beforeunload', e => { if (this.dirty || this.saving) { e.preventDefault(); e.returnValue = ''; } });
+    this.controls();
+  },
+  palette() { [...$('inkColors').children].forEach((b, i) => b.setAttribute('aria-pressed', INK_COLORS[i] === this.color)); },
+};
+
+/* SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 const MAGIC_LIMIT = 1024 * 1024 * 1024;
 const AUDIO_LIMIT = 512 * 1024 * 1024;
@@ -113,7 +317,7 @@ class MagicArchive {
       const names = central.getUint16(cursor + 28, true), extra = central.getUint16(cursor + 30, true), comment = central.getUint16(cursor + 32, true), offset = central.getUint32(cursor + 42, true);
       requireMagic((flags & ~0x800) === 0 && method === 0 && packed === bytes && bytes <= AUDIO_LIMIT && offset + 30 < start && cursor + 46 + names + extra + comment <= size && central.getUint16(cursor + 34, true) === 0, '압축·암호화·분할 파일은 지원하지 않습니다. .magic 저장으로 다시 만들어 주세요.');
       const name = decoder.decode(new Uint8Array(central.buffer, cursor + 46, names));
-      requireMagic((/^(manifest\.json|timeline\.json|audio\/instrumental\.(wav|mp3)|score\/source\.(pdf|gp3|gp4|gp5)|pages\/\d{4}\.png|parts\/\d{2}\/(timeline\.json|pages\/\d{4}\.png))$/.test(name) || variantEntry(name)) && !this.entries.has(name), '중복되거나 허용되지 않은 파일 이름입니다.');
+      requireMagic((/^(manifest\.json|annotations\.json|timeline\.json|audio\/instrumental\.(wav|mp3)|score\/source\.(pdf|gp3|gp4|gp5)|pages\/\d{4}\.png|parts\/\d{2}\/(timeline\.json|pages\/\d{4}\.png))$/.test(name) || variantEntry(name)) && !this.entries.has(name), '중복되거나 허용되지 않은 파일 이름입니다.');
       const local = new DataView(await file.slice(offset, offset + 30).arrayBuffer());
       requireMagic(local.getUint32(0, true) === 0x04034b50 && local.getUint16(6, true) === flags && local.getUint16(8, true) === method && local.getUint32(14, true) === crc && local.getUint32(18, true) === bytes && local.getUint32(22, true) === bytes && local.getUint16(26, true) === names, '파일 정보가 일치하지 않습니다.');
       const from = offset + 30 + names + local.getUint16(28, true), to = from + bytes;
@@ -184,6 +388,10 @@ class MagicArchive {
     } else if ([3, 4, 5].includes(manifest.version)) {
       requireMagic(manifest.parts === undefined && manifest.timing_basis === undefined, 'PDF 파트 정보가 올바르지 않습니다.');
     }
+    if (manifest.annotations !== undefined) {
+      requireMagic(manifest.annotations === 'annotations.json' && this.entries.get('annotations.json')?.bytes <= INK_LIMIT, '필기 파일 정보가 올바르지 않습니다.');
+      expected.add('annotations.json');
+    }
     requireMagic(expected.size === this.entries.size && [...expected].every(n => this.entries.has(n)), '연습 파일의 구성 요소가 빠졌습니다.');
     if ([4, 5].includes(manifest.version)) requireMagic(manifest.entries && Object.keys(manifest.entries).length === expected.size - 1, '재생 음원 파일 검증 목록이 올바르지 않습니다.');
     for (const name of expected) if (name !== 'manifest.json') {
@@ -191,6 +399,7 @@ class MagicArchive {
       requireMagic(entry?.bytes === this.entries.get(name).bytes && /^[a-f0-9]{64}$/.test(entry.sha256), '파일 검증 정보가 올바르지 않습니다.');
     }
     this.manifest = manifest;
+    this.ink = manifest.annotations ? validateInk(await this.json('annotations.json', INK_LIMIT), this.parts) : emptyInk();
     const timing = await this.readTiming(this.parts.find(p => p.track === (score.track ?? 1)));
     this.baseTiming = timing; this.timing = timing;
     this.activePart = this.parts.find(p => p.track === (score.track ?? 1)); return this;

@@ -321,6 +321,7 @@ function makeScorePages() {
     return {element, image, top: 0, height: 0};
   });
   paper.append(fragment); paper.classList.add('continuous'); $('empty').hidden = true;
+  pageSlots.forEach((slot, index) => Ink.attach(slot, index));
   resizePaper();
 }
 function pageAtHeight(height) {
@@ -405,6 +406,7 @@ function refreshVisiblePages() {
   }
   if (!$('follow').checked) selectScorePage(pageAtHeight(top + view.clientHeight / 2));
   prepareVisiblePages(); showHighlight(archive.timing.cues[cueAt(nowPosition())]);
+  Ink.refresh();
 }
 async function ensureScorePage(index) {
   const generation = pageGeneration;
@@ -515,6 +517,7 @@ function setAvailable(value) {
   ensemble?.update();
 }
 function clearScorePage() {
+  Ink.finish();
   pageGeneration++; shownPage = pendingPage = -1; resetFollow();
   const image = $('scoreImage'), highlight = $('highlight'), paper = $('paper');
   image.hidden = highlight.hidden = true; image.removeAttribute('src');
@@ -638,12 +641,14 @@ async function selectAudioVariant(identifier) {
   }
 }
 async function openFile(file) {
-  if (!file || loading) return;
+  if (!file || loading || Ink.saving) return;
+  Ink.finish();
+  if (Ink.dirty && !confirm('저장하지 않은 필기가 있습니다. 저장하지 않고 다른 파일을 열까요?')) return;
   ensemble?.unready();
   selectionGeneration++; loading = true; pause(); ready = false; setAvailable(false);
   setStatus('연습 파일을 확인하고 있습니다…');
   clearScorePage();
-  archive = null;
+  archive = null; Ink.reset();
   showAudioChoices();
   try {
     releaseAudio();
@@ -652,7 +657,7 @@ async function openFile(file) {
     setStatus('반주를 준비하고 있습니다…');
     const decoded = await decodeVariant(next, next.activeAudioVariant);
     decodedAudio = decoded;
-    archive = next; duration = decoded.duration; position = 0; segment = upcoming = null;
+    archive = next; Ink.reset(); duration = decoded.duration; position = 0; segment = upcoming = null;
     showAudioChoices();
     $('title').textContent = next.manifest.title;
     $('part').textContent = next.manifest.score.kind === 'gp' ? `GP 파트 · ${next.manifest.score.part}` : 'PDF 악보';
@@ -682,7 +687,7 @@ async function openFile(file) {
     ready = true; setAvailable(true); updateMetro(); updateKey();
     setStatus(next.timing.reviewed ? '준비 완료 · 재생을 눌러 주세요.' : '준비 완료 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
   } catch (error) {
-    archive = null; ready = false; seeking = false; position = duration = 0;
+    archive = null; Ink.reset(); ready = false; seeking = false; position = duration = 0;
     showAudioChoices();
     clearScorePage();
     $('empty').hidden = false;
@@ -753,6 +758,7 @@ $('partSelect').onchange = async () => {
   const selected = archive, track = Number($('partSelect').value);
   $('partSelect').disabled = true;
   try {
+    Ink.finish();
     await selected.selectPart(track);
     if (archive !== selected) return;
     clearScorePage();
@@ -1068,6 +1074,7 @@ updateMetro(); timer = setInterval(() => { try { tick(); } catch (error) { fail(
   }
 
   function applyBlocked() {
+    if (Ink.dirty || Ink.drawing || Ink.saving) return '필기를 .magic으로 저장한 뒤 업데이트를 적용해 주세요.';
     if (ensemble?.role || ensemble?.busy) return 'Session을 종료한 뒤 업데이트를 적용해 주세요.';
     if (loading || audioPending || audioTask || ensemble?.preparing || ensemble?.uploading || ensemble?.downloadTask)
       return '파일과 소리 준비가 끝난 뒤 업데이트를 적용해 주세요.';
@@ -1101,3 +1108,5 @@ updateMetro(); timer = setInterval(() => { try { tick(); } catch (error) { fail(
 })();
 // Stable inspection surface for automated tests; no file contents or uploads.
 window.MagicPlayer = {openFile, selectAudioVariant, archive: () => archive, state: () => ({ready,loading,playing,position:nowPosition(),duration,page:shownPage,cue:currentCue,metro,latency,audioVariant:archive?.activeAudioVariant.id}), pause, play, seek, context: () => ctx};
+
+Ink.init();
