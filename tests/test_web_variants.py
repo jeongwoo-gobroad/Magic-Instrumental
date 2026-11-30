@@ -35,6 +35,11 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def installed_player(page):
+    player_tests.wait_for_player_install(page)
+
+
 @pytest.fixture(scope="module")
 def variant_files(tmp_path_factory):
     root = tmp_path_factory.mktemp("portable-variants")

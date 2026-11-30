@@ -265,6 +265,14 @@ def web_url(request):
     thread.join()
 
 
+def wait_for_player_install(page):
+    # 재로드나 오디오 검사를 시작하기 전에 초기 워커 등록·업데이트를 마친다.
+    page.wait_for_function("""() => navigator.serviceWorker.controller &&
+      !document.getElementById('checkUpdate').disabled &&
+      document.getElementById('offline').textContent.includes('준비 완료')
+    """, timeout=30000)
+
+
 @pytest.fixture(params=["chromium", "webkit"])
 def page(request, web_url, web_browser_pool):
     browser = web_browser_pool(request.param)
