@@ -1204,6 +1204,29 @@ class ScorePanel(QWidget):
         warnings = QLabel("\n".join(self.timeline.data.get("warnings", [])[:8]))
         warnings.setWordWrap(True)
         layout.addWidget(warnings)
+        sync = QFormLayout()
+        offset = QDoubleSpinBox()
+        offset.setObjectName("score_start_offset")
+        offset.setRange(-1800, 1800)
+        offset.setDecimals(3)
+        offset.setSingleStep(0.01)
+        offset.setSuffix(" 초")
+        offset.setValue(self.timeline.data.get("offset", 0))
+        sync.addRow("악보 시작 싱크 · 전체 보정", offset)
+        hint = QLabel(
+            "+는 악보를 늦게, −는 빠르게 시작합니다. 예: 앞에 드럼이 2초 있으면 +2.000초.\n"
+            "모든 마디와 악보 종료에 함께 적용되며, 저장 후 새로 내보낸 .magic에도 반영됩니다."
+        )
+        hint.setWordWrap(True)
+        sync.addRow(hint)
+        reset = QPushButton("시작 싱크 초기화 (0초)")
+        reset.setObjectName("reset_score_start_offset")
+        reset.clicked.connect(lambda: offset.setValue(0))
+        sync.addRow(reset)
+        preview = QLabel()
+        preview.setObjectName("score_start_preview")
+        sync.addRow(preview)
+        layout.addLayout(sync)
         table = QTableWidget(len(self.timeline.cues), 6)
         table.setHorizontalHeaderLabels(["원본 순번", "마디", "회차", "페이지", "시작 초", "기호"])
         for row, cue in enumerate(self.timeline.cues):
@@ -1224,11 +1247,6 @@ class ScorePanel(QWidget):
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         layout.addWidget(table, 1)
         form = QFormLayout()
-        offset = QDoubleSpinBox()
-        offset.setRange(-1800, 1800)
-        offset.setDecimals(3)
-        offset.setValue(self.timeline.data.get("offset", 0))
-        form.addRow("전체 시작 지연 (+초)", offset)
         end = QDoubleSpinBox()
         end.setRange(0, 86400)
         end.setDecimals(3)
@@ -1236,10 +1254,21 @@ class ScorePanel(QWidget):
         form.addRow("악보 종료 시간 (초)", end)
         layout.addLayout(form)
 
+        def update_preview():
+            try:
+                first = float(table.item(0, 4).text()) + offset.value()
+                preview.setText(f"보정 후 첫 마디: 원곡 {first:.3f}초 · 표의 시간 + 보정값")
+            except ValueError:
+                preview.setText("첫 마디 시작 시간을 숫자로 입력하세요.")
+
+        offset.valueChanged.connect(update_preview)
+        table.itemChanged.connect(update_preview)
+        update_preview()
+
         def seek_row(row, _):
             try:
                 self.seek_requested.emit(
-                    round((float(table.item(row, 4).text()) + offset.value()) * 1000)
+                    max(0, round((float(table.item(row, 4).text()) + offset.value()) * 1000))
                 )
             except ValueError:
                 pass

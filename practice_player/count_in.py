@@ -46,10 +46,17 @@ class CountClock:
         elapsed = max(0, now - self.started)
         tolerance = max(0.04, min(0.1, self.period * 0.35))
         if elapsed + 1e-8 >= self.duration:
+            number = None
+            last_time = (self.total - 1) * self.period
+            # 마지막 박과 진입점이 한 타이머 틱 안에 오면 마지막 박도 함께 처리한다.
+            if (self.handled == self.total - 2
+                    and elapsed - last_time <= tolerance):
+                self.handled += 1
+                number = self.first + self.handled
             if self.handled != self.total - 1 or elapsed - self.duration > tolerance:
                 raise RuntimeError("카운트가 지연되어 취소했습니다. 재생을 다시 누르세요.")
             self.finished = True
-            return None, True
+            return number, True
         index = min(self.total - 1, math.floor(elapsed / self.period + 1e-8))
         if index <= self.handled:
             return None, False
@@ -239,6 +246,14 @@ class CountIn(QWidget):
             elif audible and any(s.status() != QSoundEffect.Status.Ready for s in self.sounds):
                 raise RuntimeError("드럼 소리가 아직 준비되지 않았습니다. 재생을 다시 누르세요.")
             number, finished = self.clock.advance(now)
+            if number is not None:
+                dot = number % self.clock.beats
+                measure = self.clock.handled // self.clock.beats + 1
+                tempo = bar.bpm.value() * self.player.playbackRate()
+                self.label.setText(f"{measure}/{self.bars.value()} · {dot + 1}박 · {tempo:g} BPM")
+                bar.paint_beat(dot)
+                if audible:
+                    self.sounds[1 if dot == 0 else 0].play()
             if finished:
                 last = self.clock.first + self.clock.total - 1
                 self.cancel(stop_sounds=False)
@@ -248,14 +263,6 @@ class CountIn(QWidget):
                     bar.scheduler.handled = last
                 self.finished.emit()
                 return
-            if number is not None:
-                dot = number % self.clock.beats
-                measure = self.clock.handled // self.clock.beats + 1
-                tempo = bar.bpm.value() * self.player.playbackRate()
-                self.label.setText(f"{measure}/{self.bars.value()} · {dot + 1}박 · {tempo:g} BPM")
-                bar.paint_beat(dot)
-                if audible:
-                    self.sounds[1 if dot == 0 else 0].play()
         except (ValueError, RuntimeError) as error:
             self.cancel()
             self.label.setText("카운트 취소됨")

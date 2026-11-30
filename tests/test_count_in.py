@@ -52,6 +52,32 @@ def test_count_stall_cannot_burst_beats_or_start_music_without_count():
         clock.advance(102)
 
 
+@pytest.mark.parametrize("rate", [0.5, 1, 2])
+def test_rounded_origin_finishes_with_last_beat_on_same_timer_tick(rate):
+    clock = count_clock(origin=1.333, bpm=180, bars=2, rate=rate)
+    numbers = []
+    for tick in range(1200):
+        number, finished = clock.advance(100 + tick * 0.005)
+        if number is not None:
+            numbers.append(number)
+        if finished:
+            break
+    assert finished
+    assert numbers == list(range(clock.first, clock.first + 8))
+    assert 1.333 + (clock.first * clock.period + clock.duration) * rate == pytest.approx(0)
+    assert clock.advance(106) == (None, False)
+
+
+def test_rounded_origin_still_rejects_missed_beats_and_late_handoff():
+    for handled, delay in [(5, 0.005), (6, 0.15)]:
+        clock = count_clock(origin=1.333, bpm=180, bars=2)
+        for index in range(handled + 1):
+            clock.advance(100 + index * clock.period)
+        with pytest.raises(RuntimeError, match="지연"):
+            clock.advance(100 + clock.duration + delay)
+        assert not clock.finished
+
+
 @pytest.mark.parametrize("lateness,rejected", [(0, False), (0.052, False), (0.053, True)])
 def test_fast_single_beat_count_preserves_handoff_lateness_guard(lateness, rejected):
     clock = count_clock(bpm=400, beats=1)
@@ -193,6 +219,28 @@ def test_fractional_handoff_does_not_repeat_last_drum_beat(rig):
     now[0] += 0.499
     bar.tick()
     assert bar.sounds[0].played == 1
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_rounded_origin_plays_all_drums_and_starts_transport_once(rig, linked):
+    _, now, player, bar, count = rig
+    bar.bpm.setValue(180)
+    bar.origin.setValue(1.333)
+    bar.linked.setChecked(linked)
+    count.bars.setValue(2)
+    failures = []
+    count.failed.connect(failures.append)
+    assert count.start()
+    for tick in range(1, 500):
+        now[0] = 100 + tick * 0.005
+        count.tick()
+        if player.played:
+            break
+    assert not failures and player.played == 1 and not count.active
+    assert sum(s.played for s in count.sounds) == 8
+    assert sum(s.played for s in bar.sounds) == 0
+    count.tick()
+    assert player.played == 1
 
 
 @pytest.mark.parametrize("action", ["disable", "bpm", "meter", "origin", "rate", "seek", "source",

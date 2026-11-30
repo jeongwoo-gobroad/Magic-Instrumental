@@ -4,6 +4,12 @@ This is developer documentation. User instructions are in the desktop README and
 
 ## Archive contract
 
+Application 3.1.1 exposes the existing signed timeline `offset` as score-start sync.
+Positive values delay the score and negative values advance it, in original-media seconds.
+Cue starts and `end` remain unshifted; readers apply the offset once. The primary timeline
+and every GP part carry the same value. Save corrections before exporting; previously
+exported archives remain unchanged. There is no archive format revision for this control.
+
 A `.magic` file is a seekable **ZIP_STORED** archive: no ZIP-level compression, encryption, split disks, ZIP64 or data descriptors. PNG assets use their usual internal PNG encoding. Since application v2.4.5, new exports default to 256 kbps MP3; users can choose 128, 192 or 320 kbps MP3, or PCM16 stereo 44.1 kHz WAV. MP3 compression applies inside the audio entry, while the ZIP container remains stored. Export writes a private temporary archive beside the destination, rechecks all inputs, then publishes it atomically. Existing exports require explicit overwrite selection. The original audio, prepared instrumental, PDF, GP and reviewed timeline are never edited.
 
 | Manifest version | Score contents | Embedded audio |

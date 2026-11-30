@@ -1,10 +1,12 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.1.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.1.1**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
 
-Theme browser tests await the initial service-worker controller, completed update check and offline-ready indicator before their functional steps. Theme persistence tests repeat this after reload, before deliberately blocking Storage.setItem. This avoids cancelling initial worker registration during reload/teardown. Keep this fixture scoped to theme tests: multi-audio session tests start their own Playwright contexts and must not implicitly request the shared page fixture. Shared page fixtures, multi-audio tests and worker-failure/update tests retain their original startup behavior. Keep all page-error assertions; never suppress access-control errors or native browser crashes. Production web behavior is unchanged in 3.1.0.
+v3.1.1 exposes signed score-start sync prominently in the timeline editor, with 0.001-second precision, 0.01-second steps, reset and a first-cue preview. Reuse the existing timeline `offset` in original-media seconds: positive delays, negative advances. Never bake it into cue starts/end or scale it by playback rate. Save uses the existing atomic timeline write/reload; Cancel has no effect. Clamp row-preview seeks to zero. Existing portable_timing and prepare_collection carry this offset into PDF/GP archives and every GP part; native import and the unchanged web reader apply it once. Archive versions and metronome origin are unchanged. Imported archives retain the existing read-only editing policy; re-export from the source project. Web/landing changes are version metadata only, with regenerated HTML/service-worker hashes. test_score_start_sync.py exercises dialog saving/reset/cancel and actual positive/negative PDF/GP export/import round trips.
 
-v3.1.0 routes automatic OMR layout failures to PDF-only timing before attempting uncertain XML-to-PDF mapping. Preserve cached recognition and reviewed results. Geometry fallback may proceed in printed order with a correction warning even when repeat signs exist; never claim the provisional route is verified. Explicit/matching/reviewed/embedded notation remains authoritative. AUTO_ANALYSIS_VERSION=4 separates new cache requests. Web and landing changes are release metadata only.
+Theme browser tests await the initial service-worker controller, completed update check and offline-ready indicator before their functional steps. Theme persistence tests repeat this after reload, before deliberately blocking Storage.setItem. This avoids cancelling initial worker registration during reload/teardown. Keep this fixture scoped to theme tests: multi-audio session tests start their own Playwright contexts and must not implicitly request the shared page fixture. Shared page fixtures, multi-audio tests and worker-failure/update tests retain their original startup behavior. Keep all page-error assertions; never suppress access-control errors or native browser crashes. Production web behavior is unchanged in 3.1.1.
+
+v3.1.1 routes automatic OMR layout failures to PDF-only timing before attempting uncertain XML-to-PDF mapping. Preserve cached recognition and reviewed results. Geometry fallback may proceed in printed order with a correction warning even when repeat signs exist; never claim the provisional route is verified. Explicit/matching/reviewed/embedded notation remains authoritative. AUTO_ANALYSIS_VERSION=4 separates new cache requests. Web and landing changes are release metadata only.
 
 v3.0.8 changes only web score layout and release metadata. Fit-width uses the viewport client width without a fixed gutter; preserve page aspect ratios and existing continuous-follow padding. Measure the real viewport top after control wrapping, theme panels, Session banners, scrolling and resize. Phones retain the inline practice layout; the transient score-expanded mode fills the browser viewport on every size without requiring native fullscreen support. Preserve outside inert states, restore via the same button or Escape, and leave playback, zoom, follow, archives and processing signatures unchanged. Desktop application logic and landing content are unchanged apart from the version.
 
@@ -83,6 +85,22 @@ The live desktop update test queries the public GitHub release API. Hosted CI us
 The desktop fits its initial window to the available screen. Keep both metronome rows accessible and allow score notices to wrap. Refresh the transport clock on duration and position changes so a loaded, paused track shows its full length. On phones the file picker precedes the empty score. After a score opens, the playback and score links navigate within the current song. The Chromium/WebKit suite exercises both links at 360 px.
 
 The score panel can fold its preparation controls while keeping the score, follow switch and page navigation visible. Normalized measure boxes drive centered following at the actual viewport size and zoom, independently of old pixel camera profiles. Current-measure tracking and highlighting also remain independent of the follow switch. A failed web file replacement clears the song, parts, timeline choices, artwork and clock. Release the previous audio worklet and object URLs when switching files. Keep file errors visible in both solo and Session views and allow the same file to be picked again.
+
+## v3.1.1 count-in handoff
+
+At 180 BPM, origin 1.333 seconds and two bars, the last drum and handoff are only
+0.000333 seconds apart. A 5 ms timer can cross both in one tick. CountClock.advance
+may now return (last_beat, True) when exactly the final beat is outstanding and its
+lateness is within the existing tolerance. CountIn emits that beat before handing
+off, preserves its natural tail and seeds the linked metronome watermark as before.
+Multiple missed beats or excessive lateness still cancel. Do not round the entered
+origin, change the target media position, or extend the count by a whole beat.
+The intended order is count-in, audio playback from the requested position, then
+score following once media time reaches first cue plus offset. Audio never waits
+for the score's first cue. Native transport and deterministic clock tests cover
+the reported settings, fractional boundaries, playback rates and stall guards.
+Manual metronome origin remains independent; when not manually set, the existing
+apply_score logic continues deriving its default from the aligned first score beat.
 
 ## Product requirements
 
