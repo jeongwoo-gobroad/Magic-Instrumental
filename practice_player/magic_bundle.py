@@ -175,6 +175,10 @@ def _encode_audio(source, scratch, name, audio_format, bitrate, report, gain=Non
 
 
 def export_magic(request, report=lambda *_: None):
+    if "archive" in request:
+        from .annotation_archive import rewrite_magic
+
+        return rewrite_magic(request, report)
     audio_format = request.get("audio_format", "mp3")
     bitrate = request.get("mp3_bitrate_kbps", 256)
     if audio_format not in ("mp3", "wav"):
@@ -434,6 +438,18 @@ def export_magic(request, report=lambda *_: None):
             if gp:
                 manifest["parts"] = parts
                 manifest["timing_basis"] = {"track": gp["signature"]["track"], "shared": True}
+            from .annotation_archive import attach_ink, project_ink_path, read_ink
+            from .annotations import empty_ink
+
+            ink = empty_ink()
+            ink_sources = [(gp["signature"]["track"] if gp else 1, pdf)]
+            ink_sources += [(p["prepared"]["signature"]["track"], Path(p["prepared"]["pdf"]))
+                            for p in collection
+                            if p["prepared"]["signature"]["track"] != gp["signature"]["track"]]
+            for ink_track, ink_pdf in ink_sources:
+                saved = read_ink(project_ink_path(paths, ink_pdf))
+                ink["pages"].extend(p for p in saved["pages"] if p["track"] == ink_track)
+            attach_ink(manifest, ink, put)
             archive.writestr("manifest.json", json_bytes(manifest))
         if bundle.stat().st_size > MAX_BUNDLE_BYTES:
             raise ValueError("연습 파일은 최대 1 GB입니다. 악보·곡을 나누어 준비하세요.")

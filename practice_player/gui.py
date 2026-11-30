@@ -1681,17 +1681,19 @@ class Window(QMainWindow):
             not self.worker
             and self.output_path is not None
             and self.score_panel.timeline is not None
-            and self.imported_bundle is None
-            and bool(self.prepared_variants)
+            and (self.imported_bundle is not None or bool(self.prepared_variants))
         )
         self.magic_button.setToolTip(
-            "가져온 .magic은 원래 파일 그대로 PC·웹으로 옮길 수 있습니다. "
-            "새 분리 결과나 악보 보정은 원본 곡에서 준비해 저장하세요."
+            "음원·악보는 그대로 보존하고 필기를 포함한 .magic 복사본을 저장합니다."
             if self.imported_bundle else
             "원곡과 선택한 분리 음원, 악보를 .magic 파일 하나에 함께 저장합니다."
         )
 
     def export_magic(self):
+        self.score_panel.ink.finish()
+        if self.imported_bundle is not None and not self.worker:
+            self.export_annotated_magic()
+            return
         if (self.worker or not self.score_panel.timeline_path or not self.output_path
                 or self.imported_bundle is not None or not self.prepared_variants):
             return
@@ -1761,6 +1763,35 @@ class Window(QMainWindow):
             },
         )
         self.preferences.setValue("magic_export/audio_quality", quality)
+        self.start_job(["magic-export", "--request", str(request), "--events"])
+
+    def export_annotated_magic(self):
+        from .score import atomic_json
+
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "필기를 포함한 .magic 복사본 저장",
+            str(self.source_path.with_name(self.source_path.stem + "-marked.magic")),
+            "Magic 연습 파일 (*.magic)",
+        )
+        if not filename:
+            return
+        target = Path(filename).with_suffix(".magic")
+        if target.resolve() == self.source_path.resolve():
+            self.show_error("열어 둔 원본과 다른 이름으로 저장하세요.")
+            return
+        overwrite = target.exists()
+        if overwrite and QMessageBox.question(
+            self, "파일 교체", f"{target.name}을 교체할까요?"
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        request = self.paths.processed / "magic-export-request.json"
+        atomic_json(request, {
+            "archive": str(self.source_path),
+            "archive_sha256": self.imported_bundle["archive_hash"],
+            "output": str(target), "overwrite": overwrite,
+            "annotations": self.score_panel.ink.data,
+        })
+        self.player.pause()
         self.start_job(["magic-export", "--request", str(request), "--events"])
 
     def magic_audio_options(self):

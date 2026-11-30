@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .annotation_gui import InkEditor, InkPage
 from .cache import hash_file
 from .score import (
     ScoreTimeline,
@@ -87,7 +88,7 @@ class ScoreToolsArea(QScrollArea):
         return content.sizeHint() + QSize(2 * self.frameWidth(), 2 * self.frameWidth())
 
 
-class ScorePageLabel(QLabel):
+class ScorePageLabel(InkPage):
     """Paint the current measure over the page without changing the cached image."""
 
     def __init__(self, text):
@@ -530,6 +531,10 @@ class ScorePanel(QWidget):
             "현재 마디의 초록색 표시를 켜거나 끕니다. 자동 넘김과 스크롤은 그대로 유지합니다."
         )
         row.addWidget(self.highlight)
+        self.ink_toggle = QCheckBox("마크업 켜기")
+        self.ink_toggle.setObjectName("markupEnabled")
+        self.ink_toggle.setToolTip("필기 도구와 표시를 켜거나 숨깁니다. 저장된 필기는 유지됩니다.")
+        row.addWidget(self.ink_toggle)
         self.measure = QLabel("현재 마디 · 회차")
         self.measure.setTextFormat(Qt.TextFormat.PlainText)
         self.measure.setWordWrap(True)
@@ -545,6 +550,13 @@ class ScorePanel(QWidget):
         self.view.page_changed.connect(self.page_scrolled)
         self.view.render_failed.connect(self.status.setText)
         layout.addWidget(self.view, 1)
+        self.ink = InkEditor(self)
+        layout.insertWidget(layout.indexOf(self.view), self.ink)
+        self.ink.hide()
+        self.ink_toggle.toggled.connect(self.ink.set_enabled)
+        self.ink_toggle.toggled.connect(
+            lambda enabled: self.ink_toggle.setText("마크업 끄기" if enabled else "마크업 켜기")
+        )
         self.view_status = QLabel("배율과 악보 영역을 정한 뒤 사전 분석하세요.")
         self.view_status.setWordWrap(True)
         self.view_status.setObjectName("muted")
@@ -606,6 +618,8 @@ class ScorePanel(QWidget):
         self.find_pdf()
 
     def clear_score(self):
+        self.ink.finish()
+        self.ink.path = None
         if self.portable_bundle is not None:
             self.layout().removeWidget(self.parts)
             self.setup.insertWidget(2, self.parts)
@@ -668,6 +682,7 @@ class ScorePanel(QWidget):
             self._follow_index = None
             self.gp_source = Path(prepared["source"]) if prepared else None
             self.gp_info = prepared
+            self.ink.bind(pdf=pdf, track=prepared["metadata"]["track"] if prepared else 1)
             self.parts.blockSignals(True)
             self.parts.clear()
             if prepared:
@@ -764,6 +779,7 @@ class ScorePanel(QWidget):
                 or plan.data["pdf_sha256"] != part["page_inventory_sha256"]):
             raise ValueError("저장된 악보가 변경되었습니다. .magic 파일을 다시 여세요.")
         self.view.load_pages(part["pages"])
+        self.ink.bind(bundle=bundle, track=track)
         self.timeline = plan
         self.timeline_path = Path(part["timeline"])
         self.current_index = self._follow_index = None

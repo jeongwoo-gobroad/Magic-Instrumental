@@ -190,3 +190,12 @@ Session을 종료하면 이전 방의 참가자 목록과 초대 코드가 화�
 Chromium·WebKit의 실제 브라우저 테스트를 수행합니다. 물리 iPad·Android 기기 전체를 검증했다는 의미는 아닙니다. 화면 크기·오디오 출력·브라우저 버전에 따른 차이가 있을 수 있습니다.
 
 화면 맨 아래의 **버그 및 개선 사항 제보** 링크를 누르면 메일을 작성할 수 있습니다. 연습 파일은 자동 첨부하지 않습니다.
+
+
+## Score annotations · 3.2.0
+
+Choose Move, Pen, Pixel eraser or Stroke eraser above the score. Pick one of seven colors or an additional palette color and set the width. Pixel erasing removes only the ink beneath the brush; stroke erasing removes the touched pen stroke. Undo/redo are available. The original score is never altered. Ink belongs to its printed page and GP part and scales with zoom.
+
+Selecting an editing tool disables automatic following. Choose Move for scrolling, then enable following again when ready. Desktop keeps a local draft; export .magic to carry it to another device. Imported .magic files can also be saved as annotated copies, preserving all audio, pages and timelines without re-encoding. On the web, use the annotated .magic save button and complete the browser download before closing or reloading. Web drafts are kept only in the open document. Annotated archives need player 3.2.0 or later; legacy unannotated files still open. Session does not broadcast edits live: save and open the annotated copy before explicitly sharing it.
+
+Markup starts hidden. The on/off control hides both tools and ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from filelock import FileLock
 
+from .annotations import MAX_INK_BYTES, empty_ink, validate_ink
 from .cache_locations import ensure_cache_directory
 from .config import Paths
 from .variants import (
@@ -33,7 +34,7 @@ MAX_MANIFEST = 1_000_000
 MAX_TIMING = 8_000_000
 _SHA = re.compile(r"[a-f0-9]{64}\Z")
 _MEMBER = re.compile(
-    r"(?:manifest\.json|timeline\.json|audio/instrumental\.(?:wav|mp3)|"
+    r"(?:manifest\.json|annotations\.json|timeline\.json|audio/instrumental\.(?:wav|mp3)|"
     r"audio/variants/(?:" + "|".join(ALL_VARIANTS) + r")\.(?:wav|mp3)|"
     r"score/source\.(?:pdf|gp3|gp4|gp5)|pages/[0-9]{4}\.png|"
     r"parts/[0-9]{2}/(?:timeline\.json|pages/[0-9]{4}\.png))\Z"
@@ -462,6 +463,11 @@ def _validate_manifest(manifest, entries):
             "parts" not in manifest and "timing_basis" not in manifest,
             "PDF 파트 정보가 올바르지 않습니다.",
         )
+    if "annotations" in manifest:
+        _require(manifest["annotations"] == "annotations.json", "필기 경로가 잘못되었습니다.")
+        expected.add("annotations.json")
+        _require(entries.get("annotations.json", {}).get("bytes", MAX_INK_BYTES + 1)
+                 <= MAX_INK_BYTES, "필기 데이터가 너무 큽니다.")
     _require(
         set(entries) == expected
         and isinstance(manifest.get("entries"), dict)
@@ -983,6 +989,9 @@ def import_magic(source: Path, paths: Paths, report=lambda *_: None) -> dict:
                     with target.open("xb") as output:
                         digest = _copy_entry(stream, entry, output, expected=expected)
                     records[f"assets/{name}"] = {"bytes": entry["bytes"], "sha256": digest}
+            ink = empty_ink()
+            if "annotations" in manifest:
+                ink = validate_ink(_json((stage / "assets/annotations.json").read_bytes()), parts)
             portable_audio = []
             for variant in variants:
                 audio = variant["audio"]
@@ -1062,6 +1071,7 @@ def import_magic(source: Path, paths: Paths, report=lambda *_: None) -> dict:
                 )
             bundle = {
                 "format": "Magic-Instrumental-PC",
+                "annotations": ink,
                 "import_version": IMPORT_VERSION,
                 "archive_version": manifest["version"],
                 "archive_hash": archive_hash,

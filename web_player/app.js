@@ -321,6 +321,7 @@ function makeScorePages() {
     return {element, image, top: 0, height: 0};
   });
   paper.append(fragment); paper.classList.add('continuous'); $('empty').hidden = true;
+  pageSlots.forEach((slot, index) => Ink.attach(slot, index));
   resizePaper();
 }
 function pageAtHeight(height) {
@@ -405,6 +406,7 @@ function refreshVisiblePages() {
   }
   if (!$('follow').checked) selectScorePage(pageAtHeight(top + view.clientHeight / 2));
   prepareVisiblePages(); showHighlight(archive.timing.cues[cueAt(nowPosition())]);
+  Ink.refresh();
 }
 async function ensureScorePage(index) {
   const generation = pageGeneration;
@@ -515,6 +517,7 @@ function setAvailable(value) {
   ensemble?.update();
 }
 function clearScorePage() {
+  Ink.finish();
   pageGeneration++; shownPage = pendingPage = -1; resetFollow();
   const image = $('scoreImage'), highlight = $('highlight'), paper = $('paper');
   image.hidden = highlight.hidden = true; image.removeAttribute('src');
@@ -638,12 +641,14 @@ async function selectAudioVariant(identifier) {
   }
 }
 async function openFile(file) {
-  if (!file || loading) return;
+  if (!file || loading || Ink.saving) return;
+  Ink.finish();
+  if (Ink.dirty && !confirm('저장하지 않은 필기가 있습니다. 저장하지 않고 다른 파일을 열까요?')) return;
   ensemble?.unready();
   selectionGeneration++; loading = true; pause(); ready = false; setAvailable(false);
   setStatus('연습 파일을 확인하고 있습니다…');
   clearScorePage();
-  archive = null;
+  archive = null; Ink.reset();
   showAudioChoices();
   try {
     releaseAudio();
@@ -652,7 +657,7 @@ async function openFile(file) {
     setStatus('반주를 준비하고 있습니다…');
     const decoded = await decodeVariant(next, next.activeAudioVariant);
     decodedAudio = decoded;
-    archive = next; duration = decoded.duration; position = 0; segment = upcoming = null;
+    archive = next; Ink.reset(); duration = decoded.duration; position = 0; segment = upcoming = null;
     showAudioChoices();
     $('title').textContent = next.manifest.title;
     $('part').textContent = next.manifest.score.kind === 'gp' ? `GP 파트 · ${next.manifest.score.part}` : 'PDF 악보';
@@ -753,6 +758,7 @@ $('partSelect').onchange = async () => {
   const selected = archive, track = Number($('partSelect').value);
   $('partSelect').disabled = true;
   try {
+    Ink.finish();
     await selected.selectPart(track);
     if (archive !== selected) return;
     clearScorePage();
@@ -1101,3 +1107,5 @@ updateMetro(); timer = setInterval(() => { try { tick(); } catch (error) { fail(
 })();
 // Stable inspection surface for automated tests; no file contents or uploads.
 window.MagicPlayer = {openFile, selectAudioVariant, archive: () => archive, state: () => ({ready,loading,playing,position:nowPosition(),duration,page:shownPage,cue:currentCue,metro,latency,audioVariant:archive?.activeAudioVariant.id}), pause, play, seek, context: () => ctx};
+
+Ink.init();
