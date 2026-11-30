@@ -113,6 +113,44 @@ def wait_centered(page):
     }""", timeout=10000)
 
 
+@pytest.mark.parametrize("kind", ["pdf", "gp"])
+def test_responsive_score_fills_viewport_and_restores(page, follow_files, kind):
+    open_study(page, follow_files[kind])
+    timing = score_snapshot(page)["timing"]
+    page.wait_for_function("""() => {
+      const view = document.getElementById('viewport');
+      return Math.abs(view.getBoundingClientRect().bottom - (innerHeight - 12)) < 2 &&
+        Math.abs(document.getElementById('paper').clientWidth - view.clientWidth) < 2;
+    }""")
+    page.locator("#scoreExpand").click()
+    for width, height in [(1440, 900), (768, 1024), (1024, 768), (390, 844), (844, 390)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("""() => {
+          const view = document.getElementById('viewport');
+          const area = document.getElementById('scoreArea');
+          return area.clientWidth === innerWidth && area.clientHeight === innerHeight &&
+            Math.abs(view.getBoundingClientRect().bottom - innerHeight) < 2 &&
+            Math.abs(document.getElementById('paper').clientWidth - view.clientWidth) < 2 &&
+            document.documentElement.scrollWidth <= innerWidth;
+        }""")
+        wait_centered(page)
+        assert not page.evaluate("MagicPlayer.state().playing")
+        assert score_snapshot(page)["timing"] == timing
+    page.locator("#zoom").select_option("2")
+    page.wait_for_function("""() => {
+      const view = document.getElementById('viewport');
+      return document.getElementById('paper').clientWidth >= view.clientWidth * 1.99;
+    }""")
+    page.keyboard.press("Escape")
+    assert page.locator("#scoreExpand").get_attribute("aria-pressed") == "false"
+    assert not page.locator("#optionsSidebar").evaluate("el => el.inert")
+    assert page.locator("#zoom").input_value() == "2"
+    assert page.locator("#follow").is_checked()
+    page.locator("#scoreExpand").click()
+    page.locator("#scoreExpand").click()
+    assert page.locator("#scoreExpand").get_attribute("aria-pressed") == "false"
+
+
 def score_snapshot(page):
     return page.evaluate("""() => {
       const view = document.getElementById('viewport'), rect = view.getBoundingClientRect();

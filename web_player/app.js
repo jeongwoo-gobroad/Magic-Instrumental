@@ -435,7 +435,7 @@ function resizePaper() {
   const previous = pageSlots[pageAtHeight(view.scrollTop + previousHeight / 2 - paper.offsetTop)];
   const fraction = previous.height ? (view.scrollTop + previousHeight / 2 - paper.offsetTop - previous.top) / previous.height : 0;
   paperViewHeight = view.clientHeight;
-  const width = Math.max(200, view.clientWidth - 32) * Number($('zoom').value);
+  const width = Math.max(1, view.clientWidth) * Number($('zoom').value);
   const oldWidth = paper.clientWidth, oldHeight = previous.height;
   paper.style.width = width + 'px'; paper.style.minHeight = '0';
   paper.style.paddingBlock = view.clientHeight / 2 + 'px';
@@ -763,6 +763,51 @@ $('partSelect').onchange = async () => {
   finally { $('partSelect').disabled = loading || !ready; }
 };
 $('zoom').onchange = resizePaper;
+// Measure the space below the actual controls, including wrapped labels and banners.
+function fitScoreViewport() {
+  const view = $('viewport'), expanded = document.body.classList.contains('score-expanded');
+  if (expanded || matchMedia('(min-width: 701px)').matches) {
+    const height = window.visualViewport?.height || window.innerHeight;
+    const top = view.getBoundingClientRect().top;
+    const available = Math.max(expanded ? 1 : 160, Math.floor(height - top - (expanded ? 0 : 12)));
+    if (view.style.height !== available + 'px') view.style.height = available + 'px';
+  } else view.style.removeProperty('height');
+}
+let layoutFrame = 0;
+function scheduleScoreFit() {
+  if (!layoutFrame) layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; fitScoreViewport(); });
+}
+const layoutObserver = new ResizeObserver(scheduleScoreFit);
+for (const element of document.querySelectorAll('body > :not(script), .score-toolbar, #focusControls')) {
+  if (element.tagName !== 'MAIN') layoutObserver.observe(element);
+}
+new MutationObserver(scheduleScoreFit).observe(document.body, {attributes: true, attributeFilter: ['class', 'data-session']});
+window.addEventListener('resize', scheduleScoreFit);
+window.addEventListener('scroll', scheduleScoreFit, {passive: true});
+window.visualViewport?.addEventListener('resize', scheduleScoreFit);
+let scoreExpanded = false, inertBefore = [];
+function expandScore(expanded) {
+  scoreExpanded = expanded;
+  document.body.classList.toggle('score-expanded', expanded);
+  $('scoreExpand').textContent = expanded ? '악보 화면 복원' : '악보 화면 채우기';
+  $('scoreExpand').setAttribute('aria-pressed', String(expanded));
+  if (expanded) {
+    const outside = [...document.body.children].filter(element => !['MAIN', 'SCRIPT'].includes(element.tagName));
+    outside.push($('optionsSidebar'));
+    inertBefore = outside.map(element => [element, element.inert]);
+    outside.forEach(element => { element.inert = true; });
+  } else {
+    inertBefore.forEach(([element, inert]) => { element.inert = inert; });
+    inertBefore = [];
+  }
+  fitScoreViewport();
+  $('scoreExpand').focus({preventScroll: true});
+}
+$('scoreExpand').onclick = () => expandScore(!scoreExpanded);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && scoreExpanded) { event.preventDefault(); expandScore(false); }
+});
+scheduleScoreFit();
 let resizeFrame = 0;
 new ResizeObserver(() => {
   if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; resizePaper(); });
