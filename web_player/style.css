@@ -1,4 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* The score keeps its aspect ratio while the viewing area uses the available screen. */
+body #scoreArea #viewport { min-height: 160px; }
+body.score-expanded { overflow: hidden; }
+body.score-expanded #scoreArea {
+  position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  z-index: 20; width: auto; border: 0; border-radius: 0; display: flex; flex-direction: column;
+}
+body.score-expanded #scoreArea #viewport { flex: 1; min-height: 0; }
+body.score-expanded .score-toolbar { flex-shrink: 0; max-height: 45dvh; overflow: auto; }
+body.score-expanded #focusControls { display: none; }
+#scoreExpand[aria-pressed=true] { background: var(--accent); color: var(--card); }
 .theme-settings{margin:12px 24px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .theme-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0}
 .theme-controls label{flex-wrap:wrap;gap:8px}.theme-controls input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
