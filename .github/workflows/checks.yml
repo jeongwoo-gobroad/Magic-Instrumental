@@ -7,6 +7,26 @@ on:
 permissions:
   contents: read
 jobs:
+  browser-round-trip:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      MAGIC_NO_PAUSE: '1'
+      QT_QPA_PLATFORM: offscreen
+      QT_MEDIA_BACKEND: ffmpeg
+      PYTHONUTF8: '1'
+      RUN_WEB_TESTS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install isolated application runtime
+        run: zsh install.command
+      - name: Verify pointer edits and portable save in both browsers
+        run: |
+          VENV_PYTHON="$HOME/.vocal-separator-and-speed-adj/.venv/bin/python"
+          "$VENV_PYTHON" -m pip install -r requirements-dev.txt
+          "$VENV_PYTHON" -m playwright install chromium webkit
+          "$VENV_PYTHON" -m pytest -q tests/test_annotations.py
+          "$VENV_PYTHON" -m pytest -q tests/test_web_annotations.py
   checks:
     strategy:
       fail-fast: false
@@ -76,7 +96,7 @@ jobs:
           path: render-checks/
           if-no-files-found: warn
   release:
-    needs: checks
+    needs: [checks, browser-round-trip]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

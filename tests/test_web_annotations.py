@@ -17,15 +17,26 @@ pytestmark = pytest.mark.skipif(os.environ.get("RUN_WEB_TESTS") != "1", reason="
 
 def draw(page, x1, y1, x2, y2):
     canvas = page.locator('.ink-canvas').first
+    page.locator('#viewport').scroll_into_view_if_needed()
     canvas.evaluate('''(c,p) => {
       const v = document.getElementById('viewport'), r = c.getBoundingClientRect();
       const view = v.getBoundingClientRect();
       v.scrollTop += r.top + r.height*p.y - view.top - v.clientHeight/2;
       v.scrollLeft += r.left + r.width*p.x - view.left - v.clientWidth/2;
     }''', {'x': (x1 + x2) / 2, 'y': (y1 + y2) / 2})
+    page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     box = canvas.bounding_box()
+    assert canvas.evaluate('''(c,p) => {
+      const r = c.getBoundingClientRect();
+      return document.elementFromPoint(r.x+r.width*p.x, r.y+r.height*p.y) === c;
+    }''', {'x': x1, 'y': y1}), page.evaluate('''() => ({
+      viewport: document.getElementById('viewport').getBoundingClientRect().toJSON(),
+      canvas: document.querySelector('.ink-canvas').getBoundingClientRect().toJSON(),
+      enabled: Ink.enabled, tool: document.getElementById('inkTool').value
+    })''')
     page.mouse.move(box['x'] + box['width'] * x1, box['y'] + box['height'] * y1)
     page.mouse.down()
+    assert page.evaluate('Ink.drawing !== null')
     page.mouse.move(box['x'] + box['width'] * x2, box['y'] + box['height'] * y2, steps=10)
     page.mouse.up()
 
