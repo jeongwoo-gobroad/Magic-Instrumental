@@ -461,7 +461,7 @@ def test_imported_gp_uses_saved_pages_and_preserves_loop_across_part_and_audio_c
         assert isinstance(panel.view.document, PageImages)
         assert panel.pdf is None and panel.audio is None and panel.gp_source is None
         assert not panel.analyze.isEnabled() and not panel.review.isEnabled()
-        assert not window.magic_button.isEnabled()
+        assert window.magic_button.isEnabled()
         assert window.base_pitch_semitones == 2 and window.key.value() == 0
         assert set(window.prepared_variants) == {"no_vocals", "guitar"}
         assert panel.parts.count() == 2 and panel.parts.currentData() == 2
@@ -494,6 +494,22 @@ def test_imported_gp_uses_saved_pages_and_preserves_loop_across_part_and_audio_c
         assert_current_measure_visible(panel)
         assert [job[0] for job in jobs] == ["magic-import", "pitch"]
         assert all(path.read_bytes() == content for path, content in plan_bytes.items())
+        assert hash_file(archive) == original_archive
+        from tests.test_annotations import ink
+
+        panel.ink.data = ink(1)
+        output = tmp_path / "marked.magic"
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: ("", ""))
+        QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+        assert [job[0] for job in jobs] == ["magic-import", "pitch"]
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(output), "Magic"))
+        QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+        finish(window, app)
+        assert jobs[-1][0] == "magic-export"
+        with zipfile.ZipFile(archive) as original, zipfile.ZipFile(output) as saved:
+            assert json.loads(saved.read("annotations.json")) == panel.ink.data
+            assert all(original.read(name) == saved.read(name)
+                       for name in original.namelist() if name != "manifest.json")
         assert hash_file(archive) == original_archive
     finally:
         dispose(window, app)

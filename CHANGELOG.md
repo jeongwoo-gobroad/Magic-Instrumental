@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.0 — 2026-12-01
+
+- 웹·데스크톱 악보에 펜, 픽셀/획 단위 지우개, 실행 취소·다시 실행을 추가했습니다.
+- 기본 7색과 추가 컬러 팔레트, 굵기를 지원하며 페이지·GP 파트별 필기를 확대해도 같은 위치에 표시합니다.
+- .magic에 필기를 함께 저장하고, 가져온 파일도 음원·악보·시간표를 보존한 복사본으로 저장합니다.
+- 필기 도구 선택 시 자동 따라가기를 끄며, 웹에서는 저장하지 않은 필기를 파일 교체·창 닫기 전에 안내합니다.
+- 랜딩 페이지와 사용 설명서에 필기 및 저장 방법을 추가했습니다.
+
 ## 3.1.1
 
 - 180 BPM·첫 박 1.333초처럼 마지막 카운트 박과 재생 진입이 한 타이머 틱에 겹치면 재생이 취소되던 문제를 수정했습니다. 카운트 후 음악은 처음부터 재생하고, 악보만 지정한 시점까지 기다립니다.
@@ -394,3 +402,5 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 - 확대 스크롤은 PDF 오선과 MusicXML 배치가 대응해야 함. 보기 크기 변경 후 재분석 필요.
 - 메트로놈은 입력한 일정 BPM 사용. 템포 변화 자동 추적은 미지원.
 - Intel Mac / Windows ARM 및 DRM 보호 음원은 지원 대상이 아님.
+
+Markup starts hidden. The on/off control hides both tools and ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.
