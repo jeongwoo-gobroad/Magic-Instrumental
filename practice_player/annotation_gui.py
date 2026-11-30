@@ -48,6 +48,10 @@ class InkPage(QLabel):
     ink_index = 0
     ink_cache = None
 
+    def clear(self):
+        self.ink_cache = None
+        super().clear()
+
     def paintEvent(self, event):
         super().paintEvent(event)
         editor = self.ink_editor

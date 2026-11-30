@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.2.0"><meta name="magic-build" content="951f8aaddf9b2eebf22b492f573420a932809c3a322c0b6cdfbad5ff902c5fd9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.2.0"><meta name="magic-build" content="53d91c4459de5e1adda036829d4ce8779a26ec46c4e13d87190127f6b372c862"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
 /* The score keeps its aspect ratio while the viewing area uses the available screen. */
 body #scoreArea #viewport { min-height: 160px; }
 body.score-expanded { overflow: hidden; }
@@ -768,6 +768,7 @@ const Ink = {
   },
   finish() {
     const d = this.drawing; if (!d) return; this.drawing = null;
+    let errorMessage = '';
     try {
       const data = copyInk(archive.ink);
       data.pages = data.pages.filter(p => !(p.track === archive.activePart.track && p.page === d.index));
@@ -777,8 +778,9 @@ const Ink = {
         this.history.push(archive.ink); this.history = this.history.slice(-20); this.redo = [];
         archive.ink = data; this.dirty = true;
       }
-    } catch (error) { $('inkStatus').textContent = error.message; }
+    } catch (error) { errorMessage = error.message; }
     this.render(d.index); this.controls();
+    if (errorMessage) $('inkStatus').textContent = errorMessage;
   },
   cancel() { const d = this.drawing; this.drawing = null; if (d) this.render(d.index); },
   travel(redo) {

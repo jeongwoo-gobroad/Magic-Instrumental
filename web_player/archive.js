@@ -126,6 +126,7 @@ const Ink = {
   },
   finish() {
     const d = this.drawing; if (!d) return; this.drawing = null;
+    let errorMessage = '';
     try {
       const data = copyInk(archive.ink);
       data.pages = data.pages.filter(p => !(p.track === archive.activePart.track && p.page === d.index));
@@ -135,8 +136,9 @@ const Ink = {
         this.history.push(archive.ink); this.history = this.history.slice(-20); this.redo = [];
         archive.ink = data; this.dirty = true;
       }
-    } catch (error) { $('inkStatus').textContent = error.message; }
+    } catch (error) { errorMessage = error.message; }
     this.render(d.index); this.controls();
+    if (errorMessage) $('inkStatus').textContent = errorMessage;
   },
   cancel() { const d = this.drawing; this.drawing = null; if (d) this.render(d.index); },
   travel(redo) {
