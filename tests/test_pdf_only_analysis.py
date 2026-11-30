@@ -387,6 +387,65 @@ def test_auto_layout_mismatch_falls_back_to_printed_bars(pdf_study, tone, monkey
     assert plan.data["analysis_fallback"]["stage"] == "layout"
 
 
+def test_mismatched_omr_with_repeat_marks_keeps_editable_pdf_timeline(
+    pdf_study, tone, monkeypatch,
+):
+    from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QTableWidget
+
+    from practice_player.score_gui import ScorePanel
+
+    paths, pdf = pdf_study
+    xml = cached_omr(paths, pdf, tone, count=5)
+    before = xml.read_bytes()
+    from practice_player import score_geometry
+
+    detect = score_geometry.detect_pdf_layout
+
+    def with_repeat(*args, **kwargs):
+        sizes, bars, layout = detect(*args, **kwargs)
+        bars[0]["repeat_start"] = True
+        bars[5]["repeat_end"] = True
+        return sizes, bars, layout
+
+    monkeypatch.setattr(score_geometry, "detect_pdf_layout", with_repeat)
+    monkeypatch.setattr("practice_player.score_analysis.align_audio", forbid_notation)
+    timing = analyze_score(tone, pdf, paths, bpm=180)
+    result = analyze_scroll(tone, pdf, paths, timing, view_profile("page", 640, 420))
+    plan = ScoreTimeline.load(result)
+    assert len(plan.cues) == len(plan.data["scroll"]["frames"]) == 6
+    assert any("보정 필요" in warning for warning in plan.data["warnings"])
+    assert xml.read_bytes() == before
+    app = QApplication.instance() or QApplication([])
+    panel = ScorePanel(paths)
+    panel.audio, panel.source_hash = tone, hash_file(tone)
+    try:
+        panel.open_pdf(pdf)
+        assert panel.timeline is not None and panel.review.isEnabled()
+
+        def correct(dialog):
+            table = dialog.findChild(QTableWidget)
+            table.item(1, 4).setText("1.5")
+            buttons = dialog.findChild(QDialogButtonBox)
+            buttons.button(QDialogButtonBox.StandardButton.Save).click()
+            return QDialog.DialogCode.Accepted
+
+        monkeypatch.setattr(QDialog, "exec", correct)
+        panel.edit_timeline()
+        corrected = ScoreTimeline.load(result)
+        assert corrected.data["reviewed"] and corrected.cues[1]["start"] == 1.5
+        saved = result.read_bytes()
+        analyze_score(tone, pdf, paths, bpm=180, force=True)
+        assert result.read_bytes() == saved
+    finally:
+        panel.view.clear()
+        panel.close()
+        panel.deleteLater()
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        app.processEvents()
+
+
 def test_auto_malformed_notation_can_still_fall_back_for_plain_score(pdf_study, tone):
     paths, pdf = pdf_study
     xml = cached_omr(paths, pdf, tone)
@@ -542,7 +601,7 @@ def test_auto_fallback_status_is_visible(pdf_study, tone, monkeypatch):
     panel.audio, panel.source_hash = tone, hash_file(tone)
     try:
         panel.open_pdf(pdf)
-        assert "음표 인식 대신 마디선·BPM으로 계산" in panel.status.text()
+        assert "PDF 기준 임시 시간표" in panel.status.text()
     finally:
         panel.view.clear()
         panel.close()

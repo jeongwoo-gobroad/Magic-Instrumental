@@ -627,15 +627,16 @@ def _analyze_pdf_timing(
     _, bars, layout = detect_pdf_layout(pdf, None, report)
     if not bars or set(bars) != set(range(len(bars))) or len(bars) > 2000:
         raise ValueError("PDF에서 순서대로 연결할 수 있는 1~2,000마디가 필요합니다.")
+    navigation_warning = None
     if automatic is not None and not route_override:
         from .score_symbols import locate_mark, text_marks
 
         if any(locate_mark(mark, bars) is not None for mark in text_marks(pdf)) or any(
             bar.get("repeat_start") or bar.get("repeat_end") for bar in bars.values()
         ):
-            raise _NavigationError(
-                "PDF에 반복·이동 기호가 있어 인쇄 순서로 대체할 수 없습니다. "
-                "인식 결과를 보정한 MusicXML을 사용하거나 연주 순서를 직접 입력하세요."
+            navigation_warning = (
+                "보정 필요: PDF의 반복·이동 기호를 확정하지 못했습니다. "
+                "일단 인쇄 순서로 따라갑니다. 사전 분석 설정의 연주 순서를 보정하세요."
             )
     route = (parse_route_override(route_override, len(bars))
              if route_override else list(range(len(bars))))
@@ -664,6 +665,8 @@ def _analyze_pdf_timing(
          "반복·D.C./D.S.·코다는 연주 순서에 직접 입력하세요."),
     ]
     fallback = automatic.get("fallback") if automatic is not None else None
+    if navigation_warning:
+        warnings.insert(0, navigation_warning)
     if fallback:
         warnings.insert(0, "음표·반복 인식을 완료하지 못해 PDF 마디선과 입력 BPM·박자로 "
                         "시간을 추정했습니다. 사유: " + fallback["reason"])
@@ -759,7 +762,8 @@ def analyze_score(
         if musicxml is None:
             musicxml = recover_notation_source(pdf, paths, audio_hash)
             if musicxml is not None:
-                selection = "recovered"
+                generated = folder / f"recognition/v{OMR_VERSION}/score.mxl"
+                selection = "omr" if musicxml.resolve() == generated.resolve() else "recovered"
         if musicxml is None:
             musicxml = embedded_musicxml(reader, folder)
             if musicxml is not None:
@@ -933,6 +937,9 @@ def _analyze_notation(
         error = failure.__cause__ if isinstance(failure, _RecognitionFailure) else failure
         if not isinstance(error, ValueError):
             raise
+        if recognition_mode == "auto" and allow_fallback:
+            # OMR 마디와 PDF를 억지로 연결하지 않고 PDF 기준 보정본을 만든다.
+            raise _RecognitionFailure("layout", error) from error
         if source_info.get("method") in {"guitar-pro", "standard-staves-from-mixed-pdf"}:
             if recognition_mode == "auto":
                 raise _RecognitionFailure("layout", error) from error

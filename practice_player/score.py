@@ -17,7 +17,7 @@ from .config import Paths
 from .score_view import camera_at, validate_scroll
 
 SCORE_VERSION = 1
-AUTO_ANALYSIS_VERSION = 3
+AUTO_ANALYSIS_VERSION = 4
 _RECOVERY_SCAN_LIMIT = 256
 
 

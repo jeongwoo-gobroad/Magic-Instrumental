@@ -1,5 +1,7 @@
 # Magic-Instrumental
 
+When PDF recognition cannot be mapped to its printed bars and no separate GP/MusicXML source is available, keep a provisional PDF-bar timeline using the entered tempo and meter. Review start times, pages, offset and end in the timeline editor. Unresolved repeats follow printed order provisionally; correct the performed route in pre-analysis settings. Recognition files and existing reviewed timelines remain intact.
+
 **Web score view:** The viewing area adapts to the window and toolbar height. **Fit width** fills the available width. Choose **Fill screen with score** (악보 화면 채우기) to expand the score across the browser viewport, and use **Restore score view** (악보 화면 복원) or Esc to return. Page proportions, zoom and following settings are preserved; existing `.magic` files work without re-export.
 
 
@@ -10,7 +12,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.0.8** · Mac / Windows / web player
+Current version: **3.1.0** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -20,7 +22,7 @@ The large **재생** (Play) button is on the left of the fixed transport row at 
 
 ## Install and open
 
-Download the [3.0.8 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.0.8/Magic-Instrumental-3.0.8.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.1.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.1.0/Magic-Instrumental-3.1.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
@@ -30,7 +32,7 @@ The installer prepares Python, dependencies, FFmpeg, Audiveris, Java, English OC
 
 ## Update without moving your songs
 
-**3.0.8 always includes the original mix when saving a `.magic` from the desktop, alongside the separated versions you select.** You do not need a different file for each instrument. The save dialog shows **원곡 1개 + 분리 음원 N개 · .magic 파일 하나** (one original mix plus N separated versions in one file). The web player's **원곡 선택** (select original) button makes comparison easy. The playback selector still lists only stored audio, and the separate audio/score cache-folder settings remain available. Existing 2.4.x and 3.0.x installations use the regular updater below.
+**3.1.0 always includes the original mix when saving a `.magic` from the desktop, alongside the separated versions you select.** You do not need a different file for each instrument. The save dialog shows **원곡 1개 + 분리 음원 N개 · .magic 파일 하나** (one original mix plus N separated versions in one file). The web player's **원곡 선택** (select original) button makes comparison easy. The playback selector still lists only stored audio, and the separate audio/score cache-folder settings remain available. Existing 2.4.x and 3.0.x installations use the regular updater below.
 
 Check two or more **없는 반주** (without this part) options to prepare the individual versions plus one combined backing track. For example, vocals and guitar also produce **(보컬 + 기타) 없는 반주**, selected initially. The parentheses mean both parts are removed from the same track. Sequential separation needs extra processing the first time; a verified completed combination can be reused.
 
@@ -87,9 +89,9 @@ When the app falls back to PDF measure/BPM timing, it follows printed order unle
 
 On iPad, [open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) in Safari or Chrome; on Android, use Chrome. Open the web address first, tap **.magic 파일 열기** (open a .magic file), then choose the file saved on your computer. Other file types may also appear in the picker; an invalid file produces an error when opened.
 
-**If file opening stopped responding in iPad Chrome or the home-screen app:** follow the web update steps below and check that the footer shows **3.0.8 or later**. Selecting a file shows loading progress. Wait for the song title, duration and score, then press **재생** (Play). If audio preparation fails, the loaded song stays available so you can press Play again. Existing files need no rename or new export for this correction.
+**If file opening stopped responding in iPad Chrome or the home-screen app:** follow the web update steps below and check that the footer shows **3.1.0 or later**. Selecting a file shows loading progress. Wait for the song title, duration and score, then press **재생** (Play). If audio preparation fails, the loaded song stays available so you can press Play again. Existing files need no rename or new export for this correction.
 
-**If the song and score open but your iPad remains silent:** update the web player to **3.0.8 or later**. Supporting browsers receive an explicit music-playback audio-session request when you press Play, enable the metronome, or press Session Ready. The file-loading correction from 2.4.6 and the playback-session setup introduced in 2.4.7 remain in place. If sound preparation fails, press Play or Session Ready again without reopening the file; the selected part, playback position and practice settings stay in place. Returning from another app does not restart playback automatically. Check the device volume and selected audio output as well.
+**If the song and score open but your iPad remains silent:** update the web player to **3.1.0 or later**. Supporting browsers receive an explicit music-playback audio-session request when you press Play, enable the metronome, or press Session Ready. The file-loading correction from 2.4.6 and the playback-session setup introduced in 2.4.7 remain in place. If sound preparation fails, press Play or Session Ready again without reopening the file; the selected part, playback position and practice settings stay in place. Returning from another app does not restart playback automatically. Check the device volume and selected audio output as well.
 
 ### Home-screen installation and web updates
 
@@ -105,7 +107,7 @@ Connect to the internet for the first launch and wait for **오프라인 준비 
 
 **From 2.4.8**, the player checks at startup, on returning to the foreground and on reconnecting. You can also press **업데이트 확인** (check for updates). When a new screen is ready, **업데이트 적용 · 다시 열기** (apply update and reopen) appears; the current practice screen never reloads automatically. Finish file loading/audio preparation, stop playback, turn off the metronome, and leave Session before applying. **Select your .magic again after the screen reopens.** An update already downloaded can be applied offline. A failed or offline check does not mean that the app is up to date.
 
-**For the first upgrade from 2.4.7 or earlier**, open the existing home-screen app online so it can receive the update, then refresh or fully close and reopen it. Confirm **3.0.8 or later** in the footer. If you use a browser tab, perform the same steps there. Older screens do not have the new update buttons; reinstalling the home-screen app is not required. [Web update steps (Korean)](docs/UPDATING.md#웹-재생기-업데이트)
+**For the first upgrade from 2.4.7 or earlier**, open the existing home-screen app online so it can receive the update, then refresh or fully close and reopen it. Confirm **3.1.0 or later** in the footer. If you use a browser tab, perform the same steps there. Older screens do not have the new update buttons; reinstalling the home-screen app is not required. [Web update steps (Korean)](docs/UPDATING.md#웹-재생기-업데이트)
 
 **To use the mobile metronome alone, uncheck ‘반주와 함께’ (with accompaniment), then turn it on.** No song file is required. With that box checked, clicks wait until the accompaniment plays; the header shows the waiting state.
 

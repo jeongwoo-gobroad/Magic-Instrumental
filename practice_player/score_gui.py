@@ -835,7 +835,7 @@ class ScorePanel(QWidget):
         self.status.setText(
             f"{len(plan.cues)}개 연주 마디 · {state}"
             + (f"\n{method}" if method else "")
-            + ("\n음표 인식 대신 마디선·BPM으로 계산 · 시간표 확인"
+            + ("\nPDF 기준 임시 시간표 · 시간표·보정에서 시간·페이지 확인"
                if plan.data.get("analysis_fallback") else "")
             + (f"\n배치 확인 필요 {review_lines}줄" if review_lines else "")
             + ("\n이전 버전의 반복·코다 누락 가능성 · 악보 사전 분석을 다시 실행하세요."
