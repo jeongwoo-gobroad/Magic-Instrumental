@@ -847,6 +847,8 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   }
   if (movedFocus) active.focus({preventScroll: true});
   else if (hiddenFocus) $('optionsToggle').focus({preventScroll: true});
+  // Fit before recentering, so observers cannot introduce a second layout jump.
+  fitScoreViewport();
   resizePaper();
 }
 $('optionsToggle').onclick = () => setOptionsVisible($('optionsSidebar').hidden);
