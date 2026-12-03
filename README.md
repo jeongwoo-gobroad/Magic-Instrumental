@@ -10,7 +10,7 @@
 
 **컴퓨터에서 준비한 반주와 악보를 태블릿에서 바로 연습하세요.**
 
-현재 버전: **3.0.5**
+현재 버전: **3.5.0**
 
 음악을 분석하는 일은 컴퓨터의 [Magic-Instrumental](https://github.com/jeongwoo-gobroad/Magic-Instrumental)이 합니다. 이 재생기는 준비된 **`.magic` 파일**을 열어 반주와 악보를 보여 줍니다. **PDF에서 만든 파일과 GP3·GP4·GP5의 전체 파트를 담은 파일을 모두 지원합니다.** 원곡과 보컬·기타·드럼·베이스·키보드 제거 음원, 해당 악기만 듣는 음원을 **한 파일에 함께 담아** 골라 연습할 수 있습니다.
 
@@ -198,4 +198,25 @@ Choose Move, Pen, Pixel eraser or Stroke eraser above the score. Pick one of sev
 
 Selecting an editing tool disables automatic following. Choose Move for scrolling, then enable following again when ready. Desktop keeps a local draft; export .magic to carry it to another device. Imported .magic files can also be saved as annotated copies, preserving all audio, pages and timelines without re-encoding. On the web, use the annotated .magic save button and complete the browser download before closing or reloading. Web drafts are kept only in the open document. Annotated archives need player 3.2.0 or later; legacy unannotated files still open. Session does not broadcast edits live: save and open the annotated copy before explicitly sharing it.
 
-Markup starts hidden. The on/off control hides both tools and ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.
+Markup starts in View mode with ink visible and editing tools collapsed. Edit annotations opens the tools; Done returns to the compact view. The separate visibility control hides ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.
+
+## 3.5.0: measure correction and compact annotation viewing
+
+On desktop, open **Timeline / Correction** for a source score or an existing `.magic`.
+Choose one performed measure, that measure through the end, an inclusive range, or all measures.
+Skip falsely detected measures, optionally closing their time gap by advancing later cues and the end.
+Alternatively move a selection earlier/later: one step defaults to one measure (the first selected
+measure's current duration), with a beat option based on the current metronome BPM and denominator.
+The whole selection moves by that same duration. Overlapping cues are rejected. Compare before/after,
+undo, then save; Cancel discards the draft. Existing seconds/offset/page controls are under the
+advanced seconds submenu (imported page geometry stays read-only).
+
+Imported timing changes are kept locally, shared by every instrument part, and included when saving
+an edited `.magic` copy. Audio and original score bytes stay intact. Detailed score timing editing is
+desktop-only; the web player plays the corrected file.
+
+Desktop and web now default to annotation **View** mode, with editing tools collapsed. Choose
+**Edit annotations**, then **Done**, to show/hide tools without hiding strokes. Drawing suppresses
+selection, image drag and touch callouts; View or the Move tool allows ordinary scrolling.
+Unsaved web ink keeps its save button visible in View mode. Complete the download before closing.
+

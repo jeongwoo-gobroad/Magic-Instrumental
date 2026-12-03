@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.2.0"><meta name="magic-build" content="53d91c4459de5e1adda036829d4ce8779a26ec46c4e13d87190127f6b372c862"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.0"><meta name="magic-build" content="2605afca33ba0617ae5726e16b2b5c70a8d9278de45bcdc77c69bf4504ab57ea"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
 /* The score keeps its aspect ratio while the viewing area uses the available screen. */
 body #scoreArea #viewport { min-height: 160px; }
 body.score-expanded { overflow: hidden; }
@@ -133,7 +133,12 @@ body[data-session=member] .focus-controls #status { align-self: center; }
 .ink-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .inking .ink-canvas{pointer-events:auto;touch-action:none;cursor:crosshair}
 .ink-toolbar[hidden]{display:none}body:not(.markup-enabled) .ink-canvas{visibility:hidden}
-#markupToggle{align-self:flex-start;margin:4px 8px}
+.ink-modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 8px}
+.ink-modes button{min-height:36px;padding:4px 10px;font-size:12px}
+.ink-status{display:block;padding:2px 8px;font-size:12px;color:var(--muted)}
+#paper,.score-page,.score-image,#scoreImage,.ink-canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.inking #viewport,.inking #paper,.inking .score-page{touch-action:none}
+.inking #paper ::selection{background:transparent}
 </style></head>
 <body>
 
@@ -177,13 +182,13 @@ body[data-session=member] .focus-controls #status { align-self: center; }
 <p class="small">공유 버튼을 누른 파일만 중계 서버로 전송합니다. 방 종료 시 삭제됩니다. 각자 파일을 열면 전송하지 않습니다. 합주 중에는 화면을 켜 두세요.</p></details>
 <details class="help"><summary>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p><p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
 <p id="offline" class="small">오프라인 준비 상태 확인 중…</p><p class="small"><a href="LICENSE">GPL-3.0</a> · <a href="THIRD_PARTY_NOTICES.md">오픈소스 안내</a></p>
-</aside><section class="score-area" id="scoreArea"><div id="focusControls" class="focus-controls" aria-label="빠른 재생" hidden></div><div class="score-toolbar"><label id="partChoice" hidden>연주할 파트 <select id="partSelect"></select></label><div><span class="step">나의 악보</span><strong id="measure">—</strong></div><label><input id="follow" type="checkbox" checked> 자동 따라가기</label><label><input id="highlightEnabled" type="checkbox" checked> 마디 강조</label><label>확대 <select id="zoom"><option value="1">너비 맞춤</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option></select></label><button id="scoreExpand" aria-pressed="false" aria-controls="scoreArea">악보 화면 채우기</button><div class="page-controls"><button id="prevPage" aria-label="이전 악보 페이지">‹</button><span id="pageText">0 / 0</span><button id="nextPage" aria-label="다음 악보 페이지">›</button></div></div><button id="markupToggle" aria-pressed="false" aria-controls="inkToolbar">마크업 켜기</button><div id="inkToolbar" class="ink-toolbar" aria-label="악보 필기" hidden>
+</aside><section class="score-area" id="scoreArea"><div id="focusControls" class="focus-controls" aria-label="빠른 재생" hidden></div><div class="score-toolbar"><label id="partChoice" hidden>연주할 파트 <select id="partSelect"></select></label><div><span class="step">나의 악보</span><strong id="measure">—</strong></div><label><input id="follow" type="checkbox" checked> 자동 따라가기</label><label><input id="highlightEnabled" type="checkbox" checked> 마디 강조</label><label>확대 <select id="zoom"><option value="1">너비 맞춤</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option></select></label><button id="scoreExpand" aria-pressed="false" aria-controls="scoreArea">악보 화면 채우기</button><div class="page-controls"><button id="prevPage" aria-label="이전 악보 페이지">‹</button><span id="pageText">0 / 0</span><button id="nextPage" aria-label="다음 악보 페이지">›</button></div></div><div class="ink-modes"><button id="markupToggle" aria-pressed="true">필기 숨기기</button><button id="markupEdit" aria-pressed="false" aria-controls="inkToolbar">필기 수정</button><button id="inkSave" disabled>필기 포함 .magic 저장</button></div><div id="inkToolbar" class="ink-toolbar" aria-label="악보 필기" hidden>
 <select id="inkTool" aria-label="필기 도구"><option value="move">이동</option><option value="pen">펜</option><option value="erase">픽셀 지우개</option><option value="object">획 단위 지우개</option></select>
 <label>굵기 <input id="inkWidth" type="number" min="1" max="30" value="3"></label>
 <span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
-<button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button><button id="inkSave" disabled>필기 포함 .magic 저장</button>
-<span id="inkStatus" role="status"></span></div><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
-<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.2.0</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
+<button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
+</div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
+<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.0</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
 <footer class="support-footer">버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
 <script>
 var SignalsmithStretch = (() => {
@@ -734,15 +739,21 @@ async function markedArchive(selected, ink) {
   requireMagic(result.size <= MAGIC_LIMIT, '연습 파일은 최대 1 GB입니다.'); return result;
 }
 const Ink = {
-  dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: false,
+  dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: true, editing: false,
   reset() { this.cancel(); this.dirty = false; this.history = []; this.redo = []; this.controls(); },
   strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || EMPTY_INK_STROKES; },
   attach(slot, index) {
     const canvas = document.createElement('canvas'); canvas.className = 'ink-canvas'; canvas.setAttribute('aria-label', `필기 ${index + 1}페이지`);
     slot.element.append(canvas); slot.ink = canvas;
+    // Safari also has touch/callout defaults independent of pointer capture.
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dragstart']) {
+      canvas.addEventListener(type, event => {
+        if (this.enabled && this.editing && $('inkTool').value !== 'move') event.preventDefault();
+      }, {passive: false});
+    }
     canvas.onpointerdown = event => {
-      if (!this.enabled || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
-      event.preventDefault(); $('follow').checked = false; resetFollow();
+      if (!this.enabled || !this.editing || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault(); window.getSelection()?.removeAllRanges(); $('follow').checked = false; resetFollow();
       const tool = $('inkTool').value, size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
       const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
       this.drawing = {selected: archive, canvas, index, pointer: event.pointerId, tool, width, strokes: copyInk(this.strokes(index))};
@@ -751,7 +762,7 @@ const Ink = {
     };
     canvas.onpointermove = event => this.move(event);
     canvas.onpointerup = event => { if (this.drawing?.pointer === event.pointerId) { this.move(event); this.finish(); } };
-    canvas.onpointercancel = () => this.cancel();
+    canvas.onpointercancel = event => { if (this.drawing?.pointer === event.pointerId) this.cancel(); };
     canvas.onlostpointercapture = () => { if (this.drawing?.canvas === canvas) this.cancel(); };
   },
   move(event) {
@@ -768,6 +779,7 @@ const Ink = {
   },
   finish() {
     const d = this.drawing; if (!d) return; this.drawing = null;
+    if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer);
     let errorMessage = '';
     try {
       const data = copyInk(archive.ink);
@@ -782,7 +794,10 @@ const Ink = {
     this.render(d.index); this.controls();
     if (errorMessage) $('inkStatus').textContent = errorMessage;
   },
-  cancel() { const d = this.drawing; this.drawing = null; if (d) this.render(d.index); },
+  cancel() {
+    const d = this.drawing; this.drawing = null;
+    if (d) { if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer); this.render(d.index); }
+  },
   travel(redo) {
     this.finish(); const from = redo ? this.redo : this.history, to = redo ? this.history : this.redo;
     if (!archive || !from.length || this.saving) return;
@@ -806,8 +821,15 @@ const Ink = {
     $('inkUndo').disabled = !this.history.length || this.saving; $('inkRedo').disabled = !this.redo.length || this.saving;
     $('inkSave').disabled = !archive || this.saving;
     $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' : '펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
-    document.body.classList.toggle('inking', this.enabled && $('inkTool').value !== 'move');
+    document.body.classList.toggle('inking', this.enabled && this.editing && $('inkTool').value !== 'move');
     document.body.classList.toggle('markup-enabled', this.enabled);
+    $('inkToolbar').hidden = !this.editing;
+    $('inkStatus').hidden = !this.editing && !this.dirty && !this.saving;
+    $('inkSave').hidden = !this.editing && !this.dirty && !this.saving;
+    $('markupToggle').textContent = this.enabled ? '필기 숨기기' : '필기 보기';
+    $('markupToggle').setAttribute('aria-pressed', this.enabled);
+    $('markupEdit').textContent = this.editing ? '수정 완료' : '필기 수정';
+    $('markupEdit').setAttribute('aria-pressed', this.editing);
   },
   async save() {
     if (!archive || this.saving) return; this.finish();
@@ -824,12 +846,23 @@ const Ink = {
   init() {
     $('markupToggle').onclick = () => {
       this.finish(); this.enabled = !this.enabled;
-      if (!this.enabled) $('inkTool').value = 'move';
-      $('inkToolbar').hidden = !this.enabled;
-      $('markupToggle').textContent = this.enabled ? '마크업 끄기' : '마크업 켜기';
-      $('markupToggle').setAttribute('aria-pressed', this.enabled);
+      if (!this.enabled) { this.editing = false; $('inkTool').value = 'move'; }
       this.controls(); resizePaper(); this.refresh();
     };
+    $('markupEdit').onclick = () => {
+      this.finish(); this.editing = !this.editing;
+      if (this.editing) {
+        this.enabled = true;
+        if ($('inkTool').value === 'move') $('inkTool').value = 'pen';
+        $('follow').checked = false; resetFollow();
+      } else $('inkTool').value = 'move';
+      this.controls(); resizePaper(); this.refresh();
+    };
+    for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+      $('paper').addEventListener(type, event => {
+        if (this.editing) event.preventDefault();
+      });
+    }
     for (const color of INK_COLORS) {
       const button = document.createElement('button'); button.className = 'ink-color'; button.style.background = color;
       button.setAttribute('aria-label', `펜 색상 ${color}`); button.setAttribute('aria-pressed', color === this.color);
