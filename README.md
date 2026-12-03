@@ -11,9 +11,9 @@ The integrated source is `landing/index.html` on `main`. Publish a reviewed copy
 
 Prepare versioned links with the release changes, but publish the page only after both immutable release ZIP assets exist and their downloaded bytes match the release checksums. Verify desktop/phone layout, download response, footer links and supported-format wording. Place desktop installation first, followed by home-screen installation and web updates, score requirements, instrument choices, first-song practice, Session and the remaining material. Recommend Guitar Pro sources (GP3/4/5) and explain how preparing audio isolates a selected instrument or creates a backing track without it.
 
-For v3.2.0, use `Magic-Instrumental-3.2.0.zip` for a new installation and the normal `Magic-Instrumental-Updater.zip` for an existing installation, both under the immutable `v3.2.0` release URL. Publish these links only after the release assets have been downloaded and verified. Existing 2.4.x and 3.0.x installations can use the ordinary updater. Preserve all older tags and assets. Both desktop and web retain continuous centered PDF/GP following.
+For v3.5.0, use `Magic-Instrumental-3.5.0.zip` for a new installation and the normal `Magic-Instrumental-Updater.zip` for an existing installation, both under the immutable `v3.5.0` release URL. Publish these links only after the release assets have been downloaded and verified. Existing 2.4.x and 3.0.x installations can use the ordinary updater. Preserve all older tags and assets. Both desktop and web retain continuous centered PDF/GP following.
 
-## Instrument choices and portable files in v3.2.0
+## Instrument choices and portable files in v3.5.0
 
 Lead with one original mix plus several chosen separated versions in one `.magic`. Normal desktop saving always includes the original; users do not need a separate portable file for every instrument. The dialog is `한 곡을 .magic 파일 하나로 저장`, with `원곡 · 항상 포함`, `함께 담을 분리 음원`, `처음 재생할 음원`, `음질` and `원곡 1개 + 분리 음원 N개 · .magic 파일 하나`. Prepared separated entries start checked, and select-all/clear-selection affect only those entries. Clearing them all produces an original-only file. The initial audio can be the original or any checked version. Preserve the normal destination selection and overwrite confirmation. The original is a playable copy encoded with the same key, quality and shared gain as the other entries; do not imply a byte-for-byte source backup.
 
@@ -64,6 +64,10 @@ Operator-only LAN packages may transport the reviewed HTML to the existing host.
 3.2.0: Introduce separate light/dark foreground and background selection, desktop preview/save and web immediate persistence, and current-mode reset. Keep score colors unchanged.
 
 
-## Score markup in v3.2.0
+## Score markup in v3.5.0
 
 The page explains the markup visibility toggle, seven preset pen colors plus a custom palette, pixel erasing, whole-stroke erasing and undo. Desktop and web both save an imported study as a new `.magic` copy containing the marks while preserving audio, score and timeline payloads. Hiding markup does not delete it. Annotated files require desktop/web 3.2.0 or later; old unannotated files remain supported. Web users must finish saving the downloaded copy before closing the page.
+
+## 3.5.0 score editing and compact annotation viewing
+
+The hero shows the actual web player using its existing navy/cream theme controls and a project-authored practice score. Detailed timing editing and skipping false measures are desktop-only; annotations remain available on both clients. View mode collapses the editing toolbar while retaining ink. Keep the integrated landing page and screenshot in sync.
