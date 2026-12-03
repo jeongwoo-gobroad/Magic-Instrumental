@@ -430,7 +430,7 @@ def test_mismatched_omr_with_repeat_marks_keeps_editable_pdf_timeline(
             return QDialog.DialogCode.Accepted
 
         monkeypatch.setattr(QDialog, "exec", correct)
-        panel.edit_timeline()
+        panel.edit_timeline_seconds()
         corrected = ScoreTimeline.load(result)
         assert corrected.data["reviewed"] and corrected.cues[1]["start"] == 1.5
         saved = result.read_bytes()

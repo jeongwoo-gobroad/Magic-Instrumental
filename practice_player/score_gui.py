@@ -493,7 +493,6 @@ class ScorePanel(QWidget):
         row.addWidget(self.analyze)
         self.review = QPushButton("시간표 · 보정")
         self.review.clicked.connect(self.edit_timeline)
-        row.addWidget(self.review)
         setup.addLayout(row)
         self.status = QLabel("재생 전에 기호 인식과 음원 정렬을 완료하세요.")
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -511,10 +510,19 @@ class ScorePanel(QWidget):
             )
         )
         row.addWidget(self.tools_toggle)
-        self.ink_toggle = QCheckBox("마크업 켜기")
+        layout.addLayout(row)
+        row = QHBoxLayout()
+        row.addWidget(self.review)
+        row.addStretch()
+        self.ink_toggle = QCheckBox("필기 보기")
+        self.ink_toggle.setChecked(True)
         self.ink_toggle.setObjectName("markupEnabled")
-        self.ink_toggle.setToolTip("필기 도구와 표시를 켜거나 숨깁니다. 저장된 필기는 유지됩니다.")
+        self.ink_toggle.setToolTip("필기 표시를 켜거나 숨깁니다. 수정 도구는 필기 수정에서 엽니다.")
         row.addWidget(self.ink_toggle)
+        self.ink_edit = QPushButton("필기 수정")
+        self.ink_edit.setObjectName("markupEdit")
+        self.ink_edit.setCheckable(True)
+        row.addWidget(self.ink_edit)
         layout.addLayout(row)
         row = QHBoxLayout()
         self.follow = QCheckBox("자동 넘김 · 스크롤")
@@ -554,9 +562,7 @@ class ScorePanel(QWidget):
         layout.insertWidget(layout.indexOf(self.view), self.ink)
         self.ink.hide()
         self.ink_toggle.toggled.connect(self.ink.set_enabled)
-        self.ink_toggle.toggled.connect(
-            lambda enabled: self.ink_toggle.setText("마크업 끄기" if enabled else "마크업 켜기")
-        )
+        self.ink_edit.toggled.connect(self.ink.set_editing)
         self.view_status = QLabel("배율과 악보 영역을 정한 뒤 사전 분석하세요.")
         self.view_status.setWordWrap(True)
         self.view_status.setObjectName("muted")
@@ -780,6 +786,11 @@ class ScorePanel(QWidget):
             raise ValueError("저장된 악보가 변경되었습니다. .magic 파일을 다시 여세요.")
         self.view.load_pages(part["pages"])
         self.ink.bind(bundle=bundle, track=track)
+        from .timeline_edit import apply_common, read_draft
+
+        draft = read_draft(self.paths, bundle)
+        if draft is not None:
+            plan = ScoreTimeline(apply_common(plan.data, draft))
         self.timeline = plan
         self.timeline_path = Path(part["timeline"])
         self.current_index = self._follow_index = None
@@ -881,9 +892,9 @@ class ScorePanel(QWidget):
         self.choose.setEnabled(not busy and editable and self.audio is not None)
         self.refresh.setEnabled(not busy and editable and self.audio is not None)
         self.analyze.setEnabled(not busy and editable and self.pdf is not None)
-        self.review.setEnabled(not busy and editable and self.timeline is not None)
+        self.review.setEnabled(not busy and self.timeline is not None)
         self.review.setToolTip(
-            "원본 곡에서 보정한 뒤 .magic을 다시 저장하면 반영됩니다." if not editable else ""
+            "마디 건너뛰기·구간 이동·초 단위 세부 설정. 보정 후 .magic을 다시 저장하세요."
         )
         self.parts.setEnabled(not busy)
         if not busy and self.gp_info:
@@ -1205,10 +1216,30 @@ class ScorePanel(QWidget):
             self.analysis_requested.emit(options)
 
     def edit_timeline(self):
+        from .timeline_gui import TimelineEditor
+
+        if self.timeline and not self.busy:
+            TimelineEditor(self).exec()
+
+    def save_timeline(self, data):
+        from .timeline_edit import save_draft
+
+        ScoreTimeline(data)
+        if self.portable_bundle:
+            save_draft(self.paths, self.portable_bundle, data)
+            self.open_portable_part(self.parts.currentData())
+            self.status.setText("시간표 보정 저장됨 · 옮기려면 .magic 복사본을 저장하세요.")
+        else:
+            ScoreTimeline(data).save(self.timeline_path)
+            self.load_timeline(self.timeline_path)
+
+    def edit_timeline_seconds(self, draft=None):
         if not self.timeline:
             return
+        plan = ScoreTimeline(deepcopy(draft if draft is not None else self.timeline.data))
+        result = None
         dialog = QDialog(self)
-        dialog.setWindowTitle("마디 시간표 · 원곡 시간 기준으로 보정")
+        dialog.setWindowTitle("세부 설정 · 초 단위 보정")
         dialog.resize(800, 650)
         layout = QVBoxLayout(dialog)
         notice = QLabel(
@@ -1217,7 +1248,7 @@ class ScorePanel(QWidget):
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
-        warnings = QLabel("\n".join(self.timeline.data.get("warnings", [])[:8]))
+        warnings = QLabel("\n".join(plan.data.get("warnings", [])[:8]))
         warnings.setWordWrap(True)
         layout.addWidget(warnings)
         sync = QFormLayout()
@@ -1227,7 +1258,7 @@ class ScorePanel(QWidget):
         offset.setDecimals(3)
         offset.setSingleStep(0.01)
         offset.setSuffix(" 초")
-        offset.setValue(self.timeline.data.get("offset", 0))
+        offset.setValue(plan.data.get("offset", 0))
         sync.addRow("악보 시작 싱크 · 전체 보정", offset)
         hint = QLabel(
             "+는 악보를 늦게, −는 빠르게 시작합니다. 예: 앞에 드럼이 2초 있으면 +2.000초.\n"
@@ -1243,9 +1274,9 @@ class ScorePanel(QWidget):
         preview.setObjectName("score_start_preview")
         sync.addRow(preview)
         layout.addLayout(sync)
-        table = QTableWidget(len(self.timeline.cues), 6)
+        table = QTableWidget(len(plan.cues), 6)
         table.setHorizontalHeaderLabels(["원본 순번", "마디", "회차", "페이지", "시작 초", "기호"])
-        for row, cue in enumerate(self.timeline.cues):
+        for row, cue in enumerate(plan.cues):
             for col, value in enumerate(
                 [
                     cue["source_index"] + 1,
@@ -1253,11 +1284,11 @@ class ScorePanel(QWidget):
                     cue["visit"],
                     cue["page"] + 1,
                     cue["start"],
-                    ", ".join(cue["marks"]),
+                    ", ".join(cue.get("marks", [])),
                 ]
             ):
                 item = QTableWidgetItem(str(value))
-                if col not in (3, 4):
+                if col not in (3, 4) or (self.portable_bundle and col == 3):
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 table.setItem(row, col, item)
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
@@ -1266,7 +1297,7 @@ class ScorePanel(QWidget):
         end = QDoubleSpinBox()
         end.setRange(0, 86400)
         end.setDecimals(3)
-        end.setValue(self.timeline.end)
+        end.setValue(plan.end)
         form.addRow("악보 종료 시간 (초)", end)
         layout.addLayout(form)
 
@@ -1295,17 +1326,20 @@ class ScorePanel(QWidget):
         )
 
         def save():
+            nonlocal result
             try:
-                data = deepcopy(self.timeline.data)
+                data = deepcopy(plan.data)
                 for row, cue in enumerate(data["cues"]):
                     cue["start"] = float(table.item(row, 4).text())
                     cue["page"] = int(table.item(row, 3).text()) - 1
-                if any(a["page"] != b["page"] for a, b in zip(data["cues"], self.timeline.cues)):
+                if any(a["page"] != b["page"] for a, b in zip(data["cues"], plan.cues)):
                     data.pop("scroll", None)
                     data.pop("view_signature", None)
                 data.update(offset=offset.value(), end=end.value(), reviewed=True)
-                ScoreTimeline(data).save(self.timeline_path)
-                self.load_timeline(self.timeline_path)
+                ScoreTimeline(data)
+                if draft is None:
+                    self.save_timeline(data)
+                result = data
                 dialog.accept()
             except (ValueError, OSError) as error:
                 QMessageBox.warning(dialog, "보정 값 확인", str(error))
@@ -1314,3 +1348,4 @@ class ScorePanel(QWidget):
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
         dialog.exec()
+        return result

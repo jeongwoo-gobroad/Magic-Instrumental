@@ -1767,10 +1767,11 @@ class Window(QMainWindow):
 
     def export_annotated_magic(self):
         from .score import atomic_json
+        from .timeline_edit import read_draft
 
         filename, _ = QFileDialog.getSaveFileName(
-            self, "필기를 포함한 .magic 복사본 저장",
-            str(self.source_path.with_name(self.source_path.stem + "-marked.magic")),
+            self, "보정·필기를 포함한 .magic 복사본 저장",
+            str(self.source_path.with_name(self.source_path.stem + "-edited.magic")),
             "Magic 연습 파일 (*.magic)",
         )
         if not filename:
@@ -1790,6 +1791,7 @@ class Window(QMainWindow):
             "archive_sha256": self.imported_bundle["archive_hash"],
             "output": str(target), "overwrite": overwrite,
             "annotations": self.score_panel.ink.data,
+            "timing": read_draft(self.paths, self.imported_bundle),
         })
         self.player.pause()
         self.start_job(["magic-export", "--request", str(request), "--events"])

@@ -88,6 +88,7 @@ IMAGES = (
     "docs/images/desktop-dark.png",
     "docs/images/cache-options.png",
     "docs/images/mobile-player.png",
+    "docs/images/web-hero.png",
     "docs/images/session-leader.png",
     "docs/images/session-member.png",
     "web_player/icon-192.png",

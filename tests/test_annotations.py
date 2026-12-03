@@ -130,7 +130,7 @@ def test_native_pointer_edit_undo_part_switch_and_restore(tmp_path):
     app.processEvents()
     try:
         editor = panel.ink
-        panel.ink_toggle.setChecked(True)
+        panel.ink_edit.setChecked(True)
         editor.tool.setCurrentIndex(editor.tool.findData("pen"))
         label = panel.view.labels[0]
         QTest.mousePress(label, Qt.MouseButton.LeftButton, pos=QPoint(60, 80))

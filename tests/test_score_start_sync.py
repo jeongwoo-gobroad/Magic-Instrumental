@@ -48,7 +48,7 @@ def test_start_sync_dialog_and_archive_roundtrip(tmp_path, monkeypatch, offset, 
 
     monkeypatch.setattr(QDialog, "exec", edit)
     try:
-        panel.edit_timeline()
+        panel.edit_timeline_seconds()
         saved = ScoreTimeline.load(Path(request["timeline"]))
         assert saved.data["offset"] == offset
         assert saved.cues == before["cues"] and saved.end == before["end"]
@@ -80,7 +80,7 @@ def test_start_sync_dialog_and_archive_roundtrip(tmp_path, monkeypatch, offset, 
             dialog.reject()
 
         monkeypatch.setattr(QDialog, "exec", cancel)
-        panel.edit_timeline()
+        panel.edit_timeline_seconds()
         assert ScoreTimeline.load(Path(request["timeline"])).data["offset"] == offset
     finally:
         panel.close()
@@ -101,7 +101,7 @@ def test_delayed_score_still_starts_audio(loop_window, monkeypatch, count, offse
         dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Save).click()
 
     monkeypatch.setattr(QDialog, "exec", edit)
-    window.score_panel.edit_timeline()
+    window.score_panel.edit_timeline_seconds()
     assert ScoreTimeline.load(path).data["offset"] == offset
     window.seek_to(0)
     window.play_button.click()

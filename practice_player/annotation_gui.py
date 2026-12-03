@@ -55,7 +55,7 @@ class InkPage(QLabel):
     def paintEvent(self, event):
         super().paintEvent(event)
         editor = self.ink_editor
-        if (editor is None or not editor.isVisible()
+        if (editor is None or not editor.panel.ink_toggle.isChecked()
                 or not self.pixmap() or self.pixmap().isNull()):
             return
         scale = min(1, 2200 / max(self.width(), self.height()))
@@ -149,7 +149,20 @@ class InkEditor(QWidget):
         self.finish()
         if not enabled:
             self.tool.setCurrentIndex(0)
-        self.setVisible(enabled)
+        if not enabled:
+            self.panel.ink_edit.setChecked(False)
+        self.refresh()
+
+    def set_editing(self, editing):
+        self.finish()
+        if editing:
+            self.panel.ink_toggle.setChecked(True)
+            if self.tool.currentData() == "move":
+                self.tool.setCurrentIndex(self.tool.findData("pen"))
+        else:
+            self.tool.setCurrentIndex(0)
+        self.setVisible(editing)
+        self.panel.ink_edit.setText("수정 완료" if editing else "필기 수정")
         self.refresh()
 
     def set_color(self, color):

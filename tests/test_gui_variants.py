@@ -460,7 +460,7 @@ def test_imported_gp_uses_saved_pages_and_preserves_loop_across_part_and_audio_c
         panel = window.score_panel
         assert isinstance(panel.view.document, PageImages)
         assert panel.pdf is None and panel.audio is None and panel.gp_source is None
-        assert not panel.analyze.isEnabled() and not panel.review.isEnabled()
+        assert not panel.analyze.isEnabled() and panel.review.isEnabled()
         assert window.magic_button.isEnabled()
         assert window.base_pitch_semitones == 2 and window.key.value() == 0
         assert set(window.prepared_variants) == {"no_vocals", "guitar"}

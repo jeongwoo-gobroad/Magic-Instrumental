@@ -92,15 +92,21 @@ async function markedArchive(selected, ink) {
   requireMagic(result.size <= MAGIC_LIMIT, '연습 파일은 최대 1 GB입니다.'); return result;
 }
 const Ink = {
-  dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: false,
+  dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: true, editing: false,
   reset() { this.cancel(); this.dirty = false; this.history = []; this.redo = []; this.controls(); },
   strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || EMPTY_INK_STROKES; },
   attach(slot, index) {
     const canvas = document.createElement('canvas'); canvas.className = 'ink-canvas'; canvas.setAttribute('aria-label', `필기 ${index + 1}페이지`);
     slot.element.append(canvas); slot.ink = canvas;
+    // Safari also has touch/callout defaults independent of pointer capture.
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dragstart']) {
+      canvas.addEventListener(type, event => {
+        if (this.enabled && this.editing && $('inkTool').value !== 'move') event.preventDefault();
+      }, {passive: false});
+    }
     canvas.onpointerdown = event => {
-      if (!this.enabled || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
-      event.preventDefault(); $('follow').checked = false; resetFollow();
+      if (!this.enabled || !this.editing || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault(); window.getSelection()?.removeAllRanges(); $('follow').checked = false; resetFollow();
       const tool = $('inkTool').value, size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
       const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
       this.drawing = {selected: archive, canvas, index, pointer: event.pointerId, tool, width, strokes: copyInk(this.strokes(index))};
@@ -109,7 +115,7 @@ const Ink = {
     };
     canvas.onpointermove = event => this.move(event);
     canvas.onpointerup = event => { if (this.drawing?.pointer === event.pointerId) { this.move(event); this.finish(); } };
-    canvas.onpointercancel = () => this.cancel();
+    canvas.onpointercancel = event => { if (this.drawing?.pointer === event.pointerId) this.cancel(); };
     canvas.onlostpointercapture = () => { if (this.drawing?.canvas === canvas) this.cancel(); };
   },
   move(event) {
@@ -126,6 +132,7 @@ const Ink = {
   },
   finish() {
     const d = this.drawing; if (!d) return; this.drawing = null;
+    if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer);
     let errorMessage = '';
     try {
       const data = copyInk(archive.ink);
@@ -140,7 +147,10 @@ const Ink = {
     this.render(d.index); this.controls();
     if (errorMessage) $('inkStatus').textContent = errorMessage;
   },
-  cancel() { const d = this.drawing; this.drawing = null; if (d) this.render(d.index); },
+  cancel() {
+    const d = this.drawing; this.drawing = null;
+    if (d) { if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer); this.render(d.index); }
+  },
   travel(redo) {
     this.finish(); const from = redo ? this.redo : this.history, to = redo ? this.history : this.redo;
     if (!archive || !from.length || this.saving) return;
@@ -164,8 +174,15 @@ const Ink = {
     $('inkUndo').disabled = !this.history.length || this.saving; $('inkRedo').disabled = !this.redo.length || this.saving;
     $('inkSave').disabled = !archive || this.saving;
     $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' : '펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
-    document.body.classList.toggle('inking', this.enabled && $('inkTool').value !== 'move');
+    document.body.classList.toggle('inking', this.enabled && this.editing && $('inkTool').value !== 'move');
     document.body.classList.toggle('markup-enabled', this.enabled);
+    $('inkToolbar').hidden = !this.editing;
+    $('inkStatus').hidden = !this.editing && !this.dirty && !this.saving;
+    $('inkSave').hidden = !this.editing && !this.dirty && !this.saving;
+    $('markupToggle').textContent = this.enabled ? '필기 숨기기' : '필기 보기';
+    $('markupToggle').setAttribute('aria-pressed', this.enabled);
+    $('markupEdit').textContent = this.editing ? '수정 완료' : '필기 수정';
+    $('markupEdit').setAttribute('aria-pressed', this.editing);
   },
   async save() {
     if (!archive || this.saving) return; this.finish();
@@ -182,12 +199,23 @@ const Ink = {
   init() {
     $('markupToggle').onclick = () => {
       this.finish(); this.enabled = !this.enabled;
-      if (!this.enabled) $('inkTool').value = 'move';
-      $('inkToolbar').hidden = !this.enabled;
-      $('markupToggle').textContent = this.enabled ? '마크업 끄기' : '마크업 켜기';
-      $('markupToggle').setAttribute('aria-pressed', this.enabled);
+      if (!this.enabled) { this.editing = false; $('inkTool').value = 'move'; }
       this.controls(); resizePaper(); this.refresh();
     };
+    $('markupEdit').onclick = () => {
+      this.finish(); this.editing = !this.editing;
+      if (this.editing) {
+        this.enabled = true;
+        if ($('inkTool').value === 'move') $('inkTool').value = 'pen';
+        $('follow').checked = false; resetFollow();
+      } else $('inkTool').value = 'move';
+      this.controls(); resizePaper(); this.refresh();
+    };
+    for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+      $('paper').addEventListener(type, event => {
+        if (this.editing) event.preventDefault();
+      });
+    }
     for (const color of INK_COLORS) {
       const button = document.createElement('button'); button.className = 'ink-color'; button.style.background = color;
       button.setAttribute('aria-label', `펜 색상 ${color}`); button.setAttribute('aria-pressed', color === this.color);
