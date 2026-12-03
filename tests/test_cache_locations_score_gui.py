@@ -159,12 +159,16 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
         assert window.size().toTuple() == actual_size
         for control in (panel.choose, panel.refresh, panel.parts, panel.analyze, panel.review):
             assert control.height() >= control.sizeHint().height()
-            panel.tools.ensureWidgetVisible(control, 0, 0)
+            if control is not panel.review:
+                panel.tools.ensureWidgetVisible(control, 0, 0)
             QTest.qWait(20)
             bounds = QRect(control.mapTo(window, QPoint()), control.size())
             viewport = QRect(panel.tools.viewport().mapTo(window, QPoint()),
                              panel.tools.viewport().size())
-            assert viewport.contains(bounds), (control.accessibleName(), bounds, viewport)
+            if control is panel.review:
+                assert not panel.tools.isAncestorOf(control)
+            else:
+                assert viewport.contains(bounds), (control.accessibleName(), bounds, viewport)
             assert window.rect().contains(bounds)
             assert window.childAt(bounds.center()) is control
             if available is not None:
@@ -177,7 +181,7 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
                 QTest.mouseClick(control, Qt.MouseButton.LeftButton)
                 assert control.view().isVisible()
                 control.hidePopup()
-            elif control is panel.analyze:
+            elif control in (panel.analyze, panel.review):
                 opened = []
 
                 def inspect_dialog(dialog):
@@ -186,7 +190,9 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
 
                 monkeypatch.setattr(QDialog, "exec", inspect_dialog)
                 QTest.mouseClick(control, Qt.MouseButton.LeftButton)
-                assert opened == ["악보 사전 분석 설정"]
+                assert opened == [
+                    "악보 사전 분석 설정" if control is panel.analyze else "시간표 · 보정"
+                ]
         if size == (800, 600):
             assert actual_size == size
             assert panel.tools.verticalScrollBar().maximum() > 0
@@ -218,6 +224,9 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
         QTest.mouseClick(panel.tools_toggle, Qt.MouseButton.LeftButton)
         QTest.qWait(80)
         assert panel.tools.isHidden()
+        assert panel.review.isVisible() and panel.review.isEnabled()
+        review_bounds = QRect(panel.review.mapTo(window, QPoint()), panel.review.size())
+        assert window.childAt(review_bounds.center()) is panel.review
         assert panel.view.viewport().height() > before
         assert window.play_button.isEnabled() and window.playback_variants.isEnabled()
         assert panel.timeline is timeline and window.player.source() == source_url

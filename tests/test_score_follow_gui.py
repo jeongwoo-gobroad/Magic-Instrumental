@@ -133,7 +133,14 @@ def test_first_worker_result_follows_real_playback_and_resized_pages(
         play_at(12.25, 6, 1)
         assert "5마디" in panel.measure.text()
 
+        before_fold = panel.view.viewport().height()
         panel.tools_toggle.click()
+        QTest.qWait(150)
+        assert panel.tools.isHidden()
+        assert panel.view.viewport().height() > before_fold
+        # Tiny native windows can clamp both saved heights to 100 pixels.
+        # Change zoom too so this path always exercises a different profile.
+        panel.zoom.setCurrentIndex(panel.zoom.findData(2.5))
         QTest.qWait(150)
         assert not panel.view_matches() and panel.follow.isChecked()
         panel.highlight.click()
