@@ -282,7 +282,7 @@ def test_reviewed_page_edit_removes_stale_highlight_geometry(shown_score):
         dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Save).click()
 
     QTimer.singleShot(0, change_page)
-    panel.edit_timeline()
+    panel.edit_timeline_seconds()
     assert "scroll" not in panel.timeline.data
     assert panel.current_index == 0 and panel.view.page == 1
     assert panel.view.label.highlight_box is None

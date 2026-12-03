@@ -117,7 +117,18 @@ def prepare_collection(timeline_path, paths, report=lambda *_: None):
                 xml, len(sizes), plan.data.get("signature", {}).get("route", ""),
                 measure_pages={i: b["page"] for i, b in bars.items()},
             )
-            if _route(notation["cues"]) != _route(plan.cues):
+            route = _route(notation["cues"])
+            reviewed_route = plan.data.get("reviewed_source_route")
+            if reviewed_route is not None:
+                original = [list(cue) for cue in route]
+                remaining = iter(route)
+                matches = original == reviewed_route and all(
+                    any(candidate == wanted for candidate in remaining)
+                    for wanted in _route(plan.cues)
+                )
+            else:
+                matches = route == _route(plan.cues)
+            if not matches:
                 raise ValueError(
                     f"{part['metadata']['track_name']}의 마디·박자·반복 순서가 "
                     "기준 파트와 다릅니다. "

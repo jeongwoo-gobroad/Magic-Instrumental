@@ -1,5 +1,26 @@
 # Magic-Instrumental
 
+## 3.5.0: measure correction and compact annotation viewing
+
+On desktop, open **Timeline / Correction** for a source score or an existing `.magic`.
+Choose one performed measure, that measure through the end, an inclusive range, or all measures.
+Skip falsely detected measures, optionally closing their time gap by advancing later cues and the end.
+Alternatively move a selection earlier/later: one step defaults to one measure (the first selected
+measure's current duration), with a beat option based on the current metronome BPM and denominator.
+The whole selection moves by that same duration. Overlapping cues are rejected. Compare before/after,
+undo, then save; Cancel discards the draft. Existing seconds/offset/page controls are under the
+advanced seconds submenu (imported page geometry stays read-only).
+
+Imported timing changes are kept locally, shared by every instrument part, and included when saving
+an edited `.magic` copy. Audio and original score bytes stay intact. Detailed score timing editing is
+desktop-only; the web player plays the corrected file.
+
+Desktop and web now default to annotation **View** mode, with editing tools collapsed. Choose
+**Edit annotations**, then **Done**, to show/hide tools without hiding strokes. Drawing suppresses
+selection, image drag and touch callouts; View or the Move tool allows ordinary scrolling.
+Unsaved web ink keeps its save button visible in View mode. Complete the download before closing.
+
+
 When PDF recognition cannot be mapped to its printed bars and no separate GP/MusicXML source is available, keep a provisional PDF-bar timeline using the entered tempo and meter. Review start times, pages, offset and end in the timeline editor. Unresolved repeats follow printed order provisionally; correct the performed route in pre-analysis settings. Recognition files and existing reviewed timelines remain intact.
 
 **Web score view:** The viewing area adapts to the window and toolbar height. **Fit width** fills the available width. Choose **Fill screen with score** (악보 화면 채우기) to expand the score across the browser viewport, and use **Restore score view** (악보 화면 복원) or Esc to return. Page proportions, zoom and following settings are preserved; existing `.magic` files work without re-export.
@@ -12,7 +33,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.2.0** · Mac / Windows / web player
+Current version: **3.5.0** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -25,7 +46,7 @@ The large **재생** (Play) button is on the left of the fixed transport row at 
 
 ## Install and open
 
-Download the [3.2.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.2.0/Magic-Instrumental-3.2.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.5.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.0/Magic-Instrumental-3.5.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
@@ -161,6 +182,6 @@ Desktop and web footers include a clickable bug and improvement report address. 
 
 Choose Move, Pen, Pixel eraser or Stroke eraser above the score. Pick one of seven colors or an additional palette color and set the width. Pixel erasing removes only the ink beneath the brush; stroke erasing removes the touched pen stroke. Undo/redo are available. The original score is never altered. Ink belongs to its printed page and GP part and scales with zoom.
 
-Selecting an editing tool disables automatic following. Choose Move for scrolling, then enable following again when ready. Desktop keeps a local draft; export .magic to carry it to another device. Imported .magic files can also be saved as annotated copies, preserving all audio, pages and timelines without re-encoding. On the web, use the annotated .magic save button and complete the browser download before closing or reloading. Web drafts are kept only in the open document. Annotated archives need player 3.2.0 or later; legacy unannotated files still open. Session does not broadcast edits live: save and open the annotated copy before explicitly sharing it.
+Selecting an editing tool disables automatic following. Choose Move for scrolling, then enable following again when ready. Desktop keeps a local draft; export .magic to carry it to another device. Imported .magic files can also be saved as annotated copies, preserving audio and pages without re-encoding and including any saved desktop timing changes. On the web, use the annotated .magic save button and complete the browser download before closing or reloading. Web drafts are kept only in the open document. Annotated archives need player 3.2.0 or later; legacy unannotated files still open. Session does not broadcast edits live: save and open the annotated copy before explicitly sharing it.
 
-Markup starts hidden. The on/off control hides both tools and ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.
+Markup starts in View mode with the toolbar collapsed. Edit/Done controls the tools; Hide/View controls the ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.

@@ -44,7 +44,7 @@ def draw(page, x1, y1, x2, y2):
 def test_pen_erasers_save_desktop_roundtrip_and_parts(page, tmp_path):
     source = make_package(tmp_path / 'input', gp=True)
     player_tests.open_study(page, source)
-    page.locator('#markupToggle').click()
+    page.locator('#markupEdit').click()
     page.locator('#inkTool').select_option('pen')
     draw(page, .1, .2, .7, .2)
     assert page.evaluate('archive.ink.pages[0].strokes.length') == 1
@@ -68,10 +68,10 @@ def test_pen_erasers_save_desktop_roundtrip_and_parts(page, tmp_path):
     page.wait_for_function('archive.activePart.track === 2')
     assert page.evaluate('Ink.strokes(0).length') == 2
     before = page.evaluate('archive.ink')
-    page.locator('#markupToggle').click()
+    page.locator('#markupEdit').click()
     assert page.locator('#inkToolbar').is_hidden()
     assert page.evaluate('archive.ink') == before
-    page.locator('#markupToggle').click()
+    page.locator('#markupEdit').click()
     page.locator('#zoom').select_option('1.5')
     assert page.evaluate('archive.ink') == before
     with page.expect_download() as received:
@@ -93,7 +93,7 @@ def test_pen_erasers_save_desktop_roundtrip_and_parts(page, tmp_path):
 
 def test_palette_pointer_cancel_and_phone_layout(page, tmp_path):
     player_tests.open_study(page, make_package(tmp_path / 'input'))
-    page.locator('#markupToggle').click()
+    page.locator('#markupEdit').click()
     assert page.locator('#inkColors button').count() == 7
     page.locator('#inkCustom').fill('#123456')
     assert page.evaluate('Ink.color') == '#123456'
@@ -117,3 +117,73 @@ def test_palette_pointer_cancel_and_phone_layout(page, tmp_path):
     assert page.evaluate('''d => {
       try {validateInk(d, archive.parts);return false;}catch{return true;}
     }''', malformed)
+
+
+def test_view_mode_long_press_dot_and_selection_suppression(page, tmp_path):
+    player_tests.open_study(page, make_package(tmp_path / 'input'))
+    assert page.locator('#inkToolbar').is_hidden()
+    assert page.evaluate('Ink.enabled && !Ink.editing')
+    page.locator('#markupEdit').click()
+    canvas = page.locator('.ink-canvas').first
+    page.locator('#viewport').scroll_into_view_if_needed()
+    canvas.evaluate('''c => {
+      const v = document.getElementById('viewport'), r = c.getBoundingClientRect();
+      v.scrollTop += r.top + r.height * .3 - v.getBoundingClientRect().top - v.clientHeight / 2;
+    }''')
+    box = canvas.bounding_box()
+    page.mouse.move(box['x'] + box['width'] * .4, box['y'] + box['height'] * .3)
+    page.mouse.down()
+    page.wait_for_timeout(850)
+    assert page.evaluate('Ink.drawing !== null')
+    page.mouse.up()
+    assert page.evaluate('archive.ink.pages[0].strokes[0].points.length') == 1
+    assert page.evaluate("getSelection().toString()") == ''
+    assert canvas.evaluate("c => getComputedStyle(c).touchAction") == 'none'
+    assert canvas.evaluate("c => getComputedStyle(c).userSelect") == 'none'
+    for name in ('contextmenu', 'selectstart', 'dragstart', 'touchstart'):
+        assert canvas.evaluate("(c,t) => !c.dispatchEvent(new Event(t, {cancelable:true}))", name)
+    before = page.evaluate('archive.ink')
+    height = page.locator('#viewport').bounding_box()['height']
+    page.locator('#markupEdit').click()
+    assert page.locator('#inkToolbar').is_hidden()
+    assert page.evaluate('Ink.enabled && !Ink.editing && Ink.drawing === null')
+    assert canvas.evaluate("c => getComputedStyle(c).pointerEvents") == 'none'
+    assert canvas.evaluate("c => getComputedStyle(c).visibility") == 'visible'
+    assert page.locator('#viewport').bounding_box()['height'] >= height
+    assert page.evaluate('archive.ink') == before
+    assert page.locator('#inkSave').is_visible()
+    page.locator('#markupToggle').click()
+    assert canvas.evaluate("c => getComputedStyle(c).visibility") == 'hidden'
+    page.locator('#markupToggle').click()
+    assert page.locator('#inkToolbar').is_hidden()
+    assert page.evaluate('archive.ink') == before
+
+
+def test_desktop_timing_edits_play_in_web_and_survive_copy_save(page, tmp_path):
+    from practice_player.annotation_archive import rewrite_magic
+    from practice_player.cache import hash_file
+    from practice_player.score import ScoreTimeline
+    from practice_player.timeline_edit import common_timing, corrected
+
+    source = make_package(tmp_path / 'input', gp=True)
+    bundle = load_imported(Path(import_magic(source, workspace(tmp_path))['bundle_path']))
+    plan = ScoreTimeline.load(Path(bundle['parts'][0]['timeline']))
+    timing = common_timing(corrected(plan.data, 0, 0, skip=True))
+    output = tmp_path / 'timed.magic'
+    rewrite_magic({'archive': str(source), 'archive_sha256': hash_file(source),
+                   'output': str(output), 'annotations': ink(), 'timing': timing})
+    player_tests.open_study(page, output)
+    for track in ('1', '2'):
+        page.locator('#partSelect').select_option(track)
+        page.wait_for_function('(t) => archive.activePart.track === Number(t)', arg=track)
+        assert page.evaluate('archive.timing.cues.length') == 1
+        assert page.evaluate('archive.timing.cues[0].visit') == 2
+        assert page.evaluate('archive.timing.end') == .05
+    page.locator('#markupEdit').click()
+    with page.expect_download() as received:
+        page.locator('#inkSave').click()
+    saved = tmp_path / 'web-saved.magic'
+    received.value.save_as(saved)
+    restored = load_imported(Path(import_magic(saved, workspace(tmp_path))['bundle_path']))
+    for part in restored['parts']:
+        assert len(ScoreTimeline.load(Path(part['timeline'])).cues) == 1

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Preserve every original archive payload while replacing only portable ink."""
+"""Save ink and reviewed timing while preserving original audio and score payloads."""
 
 import hashlib
 import json
@@ -72,23 +72,46 @@ def rewrite_magic(request, report=lambda *_: None):
     output.parent.mkdir(parents=True, exist_ok=True)
     with source.open("rb") as stream:
         manifest = _json(_copy_entry(stream, entries["manifest.json"], limit=1_000_000))
-        _validate_manifest(manifest, entries)
+        _, _, parts, _ = _validate_manifest(manifest, entries)
+        replacements = {}
+        if request.get("timing") is not None:
+            from .magic_import import MAX_TIMING, _validate_timing
+            from .timeline_edit import apply_common
+
+            reference = None
+            for part in parts:
+                name = part["timeline"]
+                original = _json(_copy_entry(
+                    stream, entries[name], limit=MAX_TIMING,
+                    expected=manifest["entries"][name]["sha256"],
+                ))
+                _validate_timing(original, len(part["pages"]))
+                changed = apply_common(original, request["timing"])
+                _validate_timing(changed, len(part["pages"]), reference)
+                reference = changed
+                raw = json.dumps(changed, ensure_ascii=False, allow_nan=False).encode()
+                if len(raw) > MAX_TIMING:
+                    raise ValueError("보정 시간표가 너무 큽니다.")
+                replacements[name] = raw
         with tempfile.TemporaryDirectory(prefix=".magic-ink-", dir=output.parent) as folder:
             target = Path(folder) / "saved.magic"
             records = {}
             with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_STORED) as archive:
+                def put(name, raw):
+                    archive.writestr(name, raw)
+                    records[name] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
                 for name, entry in entries.items():
                     if name in ("manifest.json", "annotations.json"):
                         continue
-                    report("음원·악보를 보존하며 필기를 저장합니다…", None)
+                    if name in replacements:
+                        put(name, replacements[name])
+                        continue
+                    report("음원·악보를 보존하며 보정·필기를 저장합니다…", None)
                     with archive.open(name, "w") as destination:
                         _copy_entry(stream, entry, destination,
                                     expected=manifest["entries"][name]["sha256"])
                     records[name] = manifest["entries"][name]
-
-                def put(name, raw):
-                    archive.writestr(name, raw)
-                    records[name] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
 
                 manifest["entries"] = records
                 attach_ink(manifest, request["annotations"], put)

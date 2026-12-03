@@ -62,3 +62,10 @@ A successful push to `landing-page` is not a server deployment. Compare the publ
 Operator-only LAN packages may transport the reviewed HTML to the existing host. Before replacement, validate the release and packaged payload, identify the currently served file by a reviewed SHA-256, and refuse unrecognized local edits. Replace only the landing file atomically, preserving metadata; verify the served HTTPS bytes with ordinary certificate checks and restore the previous page on failure. A landing-only update must not restart the relay, alter DNS/TLS configuration or publish LAN addresses and operator credentials in the public page or repository.
 
 3.0.7: Introduce separate light/dark foreground and background selection, desktop preview/save and web immediate persistence, and current-mode reset. Keep score colors unchanged.
+
+## 3.5.0 hero and editing guidance
+
+The hero uses `docs/images/web-hero.png`, an actual current web-player capture of the project-authored
+Practice Study. Its navy/cream palette is set through existing local theme preferences; it does not
+change end-user defaults. Keep the screenshot public allowlist and image URL in sync. Landing copy
+states that measure/timing detail editing is desktop-only while annotations remain available on both.

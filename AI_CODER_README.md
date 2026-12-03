@@ -1,10 +1,36 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.2.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.0 timing edits and annotation modes
+
+`timeline_edit.py` owns deterministic range shifts, skip/close-gap and a shared retained-subsequence
+patch. `timeline_gui.TimelineEditor` keeps a deep draft and undo history until Save; its advanced
+seconds dialog only returns a draft to the outer dialog. Normal source timelines still save atomically.
+One step defaults to the first selected measure duration; beats use current BPM/meter, never playback
+rate. Keep cue identities/visits, validate strict starts, update the end when the tail moves, and remove
+matching scroll frames when skipping. Source GP edits retain reviewed_source_route so all-part export
+compares each full original route before accepting the reviewed subsequence. Negative effective starts use the existing offset representation.
+
+Imported caches remain immutable and fully verifiable. `processed/score-timing/<archive SHA>.json`
+binds the shared local correction to both the archive and portable timing digest. Apply it after loading
+the validated original native plan; do not rewrite inventory-owned native files. Validate every part
+before one atomic draft write. Copy export patches every manifest part timeline through its retained
+cue subsequence, preserves each part's boxes/pages, verifies original entry hashes, writes new entry
+hashes/sizes and retains audio, original score, practice settings, archive version and ink. Do not add
+processing or model inference to imported timing work. New exports play in existing timing readers.
+
+`InkEditor` visibility now means editing; overlay visibility follows `ink_toggle` independently.
+Web `Ink.enabled` controls display, `Ink.editing` controls toolbar/input. Default is view mode.
+Guard pointer/touch/context/select/drag defaults only on the score; release capture on finish/cancel,
+keep unrelated controls usable, and preserve ordinary scrolling in View/Move. Dirty web drafts keep
+Save visible outside the collapsed toolbar. Browser tests cover long press, dot strokes, cancellation,
+view/edit/hidden transitions and native-to-web timing round trips. Physical iPad testing remains distinct.
+
 
 v3.2.0 adds portable score markup on desktop and web: pen, seven preset colors plus a custom palette, pixel/whole-stroke erasers, undo/redo and a visibility toggle. Both clients save imported .magic files as annotated copies while preserving audio, score and timing payloads. The annotation schema and bounds are documented in the score-markup section below and docs/MAGIC_FORMAT.md. The focused browser-round-trip CI job checks native annotation behavior and Chromium/WebKit copy saving before the full Windows/macOS release gates.
 
-Earlier 3.1.x releases exposed signed score-start sync prominently in the timeline editor, with 0.001-second precision, 0.01-second steps, reset and a first-cue preview. Reuse the existing timeline `offset` in original-media seconds: positive delays, negative advances. Never bake it into cue starts/end or scale it by playback rate. Save uses the existing atomic timeline write/reload; Cancel has no effect. Clamp row-preview seeks to zero. Existing portable_timing and prepare_collection carry this offset into PDF/GP archives and every GP part; native import and the unchanged web reader apply it once. Archive versions and metronome origin are unchanged. Timing remains read-only for imported archives; 3.2.0 separately adds annotation editing and copy-save. Those earlier releases changed web/landing version metadata only, with regenerated HTML/service-worker hashes. test_score_start_sync.py exercises dialog saving/reset/cancel and actual positive/negative PDF/GP export/import round trips.
+Earlier 3.1.x releases exposed signed score-start sync prominently in the timeline editor, with 0.001-second precision, 0.01-second steps, reset and a first-cue preview. Reuse the existing timeline `offset` in original-media seconds: positive delays, negative advances. Never bake it into cue starts/end or scale it by playback rate. Save uses the existing atomic timeline write/reload; Cancel has no effect. Clamp row-preview seeks to zero. Existing portable_timing and prepare_collection carry this offset into PDF/GP archives and every GP part; native import and the unchanged web reader apply it once. Archive versions and metronome origin are unchanged. Those releases kept imported timing read-only; v3.5.0 supersedes this with shared timing drafts and copy-save. Those earlier releases changed web/landing version metadata only, with regenerated HTML/service-worker hashes. test_score_start_sync.py exercises dialog saving/reset/cancel and actual positive/negative PDF/GP export/import round trips.
 
 Theme browser tests await the initial service-worker controller, completed update check and offline-ready indicator before their functional steps. Theme persistence tests repeat this after reload, before deliberately blocking Storage.setItem. This avoids cancelling initial worker registration during reload/teardown. Keep this fixture scoped to theme tests: multi-audio session tests start their own Playwright contexts and must not implicitly request the shared page fixture. Shared page fixtures, multi-audio tests and worker-failure/update tests retain their original startup behavior. Keep all page-error assertions; never suppress access-control errors or native browser crashes. That earlier theme-test stabilization did not change production web behavior.
 
@@ -20,7 +46,7 @@ v3.0.5 makes one-file saving explicit without replacing the existing full-source
 
 The save dialog is `한 곡을 .magic 파일 하나로 저장`, with `원곡 · 항상 포함`, `함께 담을 분리 음원`, `처음 재생할 음원` and `음질`. All available separated entries start checked. `전체 선택` and `선택 해제` affect separated entries only; the original remains included and is eligible as the initial audio. Show `원곡 1개 + 분리 음원 N개 · .magic 파일 하나`. Preserve quality preference timing, standard source-based filename and explicit overwrite confirmation. Preparation already collects verified caches for the exact original file SHA across jobs; `저장된 음원 불러오기` is the explicit read-only refresh. The save dialog does not silently run a cache-refresh worker. Never group solely by filename, title, duration or an imported archive's claimed source hash. Renaming identical bytes retains the identity; edited, retagged or re-encoded source bytes have a different SHA.
 
-The web groups available options under `원곡`, `악기 없는 반주`, `악기만 듣기` and offers `원곡 선택` / `원곡 선택됨`. A file with an original reports `원곡 + 분리 음원 N개 · 한 파일에 함께 담겨 있습니다.`. Use the existing transactional pause/switch path: the shortcut must not autoplay or silently restore Session readiness. Old files without `original` remain valid and expose preparation/re-export guidance under `다른 음원을 추가하려면`; never invent an original or merge independent archives by claimed metadata. Imported source processing and timing remain read-only; annotation copy-save is available in 3.2.0. Canonical combination labels put the target list in parentheses, e.g. `(보컬 + 기타) 없는 반주`; normalize older stored combination labels for display without modifying their manifest or audio.
+The web groups available options under `원곡`, `악기 없는 반주`, `악기만 듣기` and offers `원곡 선택` / `원곡 선택됨`. A file with an original reports `원곡 + 분리 음원 N개 · 한 파일에 함께 담겨 있습니다.`. Use the existing transactional pause/switch path: the shortcut must not autoplay or silently restore Session readiness. Old files without `original` remain valid and expose preparation/re-export guidance under `다른 음원을 추가하려면`; never invent an original or merge independent archives by claimed metadata. Imported source processing remains read-only; v3.5.0 adds timing editing alongside annotation copy-save. Canonical combination labels put the target list in parentheses, e.g. `(보컬 + 기타) 없는 반주`; normalize older stored combination labels for display without modifying their manifest or audio.
 
 WebKit CI reproduced a specific lost-click path in the Session shared-file control: reassigning an identical `textContent` during a held pointer press replaced its text child. Trusted `pointerdown`, `mousedown`, `pointerup` and `mouseup` still arrived, while `click` and the file GET did not; button position, hit target and disabled state were unchanged. Recurring UI updates must preserve interactive label nodes when their desired text is unchanged. Compare the current label before assigning `textContent`; do not recreate unchanged button descendants with `innerHTML` or replacement nodes. Apply this to the Session action labels and the original-audio shortcut as well. A genuine label change may update normally, with existing disabled/readiness, transport and audio-activation policy intact. Keep regressions that hold a real pointer press across a periodic refresh, release once and verify node preservation plus the actual click/action. Do not mask a lost click with synthetic handler calls, automatic click retries or longer readiness/download timeouts. This diagnosis concerns the reproduced application path in the available browser runtime, not every WebKit build or physical iPad.
 

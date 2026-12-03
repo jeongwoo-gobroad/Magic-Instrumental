@@ -208,3 +208,17 @@ Desktop project drafts are atomic JSON under `processed/score-ink/<display-PDF-S
 Undo history is bounded to 20 snapshots. Editing disables following but does not alter playback/timing or broadcast Session messages. Browser drafts stay in memory; file replacement/closing warns on unsaved edits. Download handoff cannot prove that the user completed the operating system's save dialog. Browser canvases are limited to a 2,200-pixel long edge and allocated only around visible pages. Coordinates, not raster output, are stored.
 
 Markup starts hidden. The on/off control hides both tools and ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.
+
+## Desktop timing correction (application 3.5.0)
+
+The archive format is unchanged. Copy-save can replace every part's timeline JSON with the same
+retained cue subsequence and shared start/end/offset. Part-specific page/box data is preserved;
+source_index, measure and visit are never renumbered. All timelines are validated against a common
+reference before publication. Entry lengths and SHA-256 digests are recalculated. Audio, original
+scores, page images and practice/metronome settings are copied unchanged. Annotation copy-save on
+the web preserves these updated timing payloads exactly.
+
+Desktop stores a local correction outside the immutable import inventory under the archive SHA and
+original timing digest. It is applied to each validated native part on load and carried into a newly
+named .magic copy only on explicit export. Cancel never publishes a draft. Source-project edits
+continue through the existing atomic score timeline save and normal exporter.
