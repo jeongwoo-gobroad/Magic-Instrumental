@@ -1,5 +1,13 @@
 # Magic Player · iPad / Android 연습 재생기
 
+## 3.5.1 · 화면과 악보를 따로 스크롤
+
+웹에서 **옵션 숨기기**를 누르면 오른쪽에 **화면 / 악보** 슬라이더가 나타납니다.
+**화면**은 페이지 전체를, **악보**는 악보 안쪽만 움직입니다. 악보를 직접 움직이면
+자동 따라가기가 해제되며, **자동 따라가기**를 다시 켜서 현재 마디로 돌아옵니다.
+페이지 하단의 버전·업데이트 안내까지 내릴 때 다시 위로 밀리던 문제를 수정했습니다.
+앱과 랜딩 페이지는 버전 번호만 3.5.1로 바뀝니다.
+
 **웹 악보 화면:** 악보 영역이 창 크기와 도구 모음 높이에 맞춰 늘어나며, **너비 맞춤**은 좌우 여백 없이 표시합니다. **악보 화면 채우기**를 누르면 악보가 브라우저 화면 전체로 펼쳐집니다. **악보 화면 복원** 또는 Esc로 돌아옵니다. 악보의 가로세로 비율과 확대·자동 따라가기 설정은 유지됩니다. 기존 `.magic` 파일을 그대로 사용할 수 있습니다.
 
 
@@ -10,7 +18,7 @@
 
 **컴퓨터에서 준비한 반주와 악보를 태블릿에서 바로 연습하세요.**
 
-현재 버전: **3.5.0**
+현재 버전: **3.5.1**
 
 음악을 분석하는 일은 컴퓨터의 [Magic-Instrumental](https://github.com/jeongwoo-gobroad/Magic-Instrumental)이 합니다. 이 재생기는 준비된 **`.magic` 파일**을 열어 반주와 악보를 보여 줍니다. **PDF에서 만든 파일과 GP3·GP4·GP5의 전체 파트를 담은 파일을 모두 지원합니다.** 원곡과 보컬·기타·드럼·베이스·키보드 제거 음원, 해당 악기만 듣는 음원을 **한 파일에 함께 담아** 골라 연습할 수 있습니다.
 
@@ -219,4 +227,5 @@ Desktop and web now default to annotation **View** mode, with editing tools coll
 **Edit annotations**, then **Done**, to show/hide tools without hiding strokes. Drawing suppresses
 selection, image drag and touch callouts; View or the Move tool allows ordinary scrolling.
 Unsaved web ink keeps its save button visible in View mode. Complete the download before closing.
+
 
