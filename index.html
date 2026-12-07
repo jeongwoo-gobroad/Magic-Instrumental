@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.1"><meta name="magic-build" content="c8fd8da0242dc76952a215372b0903827ec5e784ebe2fa09f8165db5c18f28fe"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.1"><meta name="magic-build" content="d2699fc8fc85f6489cd2dea6668f45bd9f381382305dd85dfbb28d1472fd0a4b"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
 /* The score keeps its aspect ratio while the viewing area uses the available screen. */
 body #scoreArea #viewport { min-height: 160px; }
 body.score-expanded { overflow: hidden; }
@@ -1971,6 +1971,19 @@ $('pageScroll').oninput = event => {
 $('scoreScroll').oninput = event => {
   $('follow').checked = false; resetFollow();
   $('viewport').scrollTop = Number(event.target.value);
+};
+for (const id of ['pageScroll', 'scoreScroll']) $(id).onkeydown = event => {
+  const slider = event.currentTarget, value = Number(slider.value), maximum = Number(slider.max);
+  const step = Number(slider.step) || 1, pageStep = Math.max(step, Math.round(maximum / 10));
+  const target = {Home: 0, End: maximum, ArrowUp: value - step, ArrowLeft: value - step,
+    ArrowDown: value + step, ArrowRight: value + step, PageUp: value - pageStep,
+    PageDown: value + pageStep}[event.key];
+  if (target === undefined) return;
+  // WebKit reverses native keyboard directions on a vertical range. Keep down = down.
+  event.preventDefault();
+  slider.value = String(clamp(target, 0, maximum));
+  slider.dispatchEvent(new Event('input', {bubbles: true}));
+  slider.dispatchEvent(new Event('change', {bubbles: true}));
 };
 window.addEventListener('scroll', scheduleScrollControls, {passive: true});
 $('viewport').addEventListener('scroll', scheduleScrollControls, {passive: true});
