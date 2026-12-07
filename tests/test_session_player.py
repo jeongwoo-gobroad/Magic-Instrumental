@@ -22,6 +22,7 @@ from tests.test_web_audio import (
 )
 from tests.test_web_player import (  # noqa: F401
     choose_file,
+    dismiss_header_guide,
     hold_audio_resume,
     open_study,
     study_files,
@@ -291,6 +292,7 @@ def test_session_scheduled_transport_parts_and_share(engine, web_url, relay_url,
                 {"participant": participant, "message": str(error)}
             ))
             page.goto(web_url)
+            dismiss_header_guide(page)
             page.locator("#ensemblePanel").evaluate("e => e.open = true")
             page.locator("#relayURL").evaluate("(e,v) => e.value=v", relay_url)
             install_audio_session_probe(page)
@@ -484,6 +486,7 @@ def test_ready_while_shared_transfer_finishes(engine, web_url, relay_url, study_
         leader, first, second = [browser.new_page() for _ in range(3)]
         for page in (leader, first, second):
             page.goto(web_url + "#ensemble")
+            dismiss_header_guide(page)
             page.locator("#relayURL").evaluate("(e,v) => e.value=v", relay_url)
         open_study(leader, study_files["gp"])
         leader.locator("#leaderMode").click()

@@ -10,6 +10,9 @@ The sliders icon to the left of the logo hides or restores practice options; the
 theme switch opens screen colors. Narrow web layouts also use an icon for the theme switch.
 Menus start closed; use Escape or Close to dismiss them, or click outside on the web.
 Opening and closing settings preserves playback and the score position.
+On the first web visit, a short overlay highlights the options icon. Acknowledge it or press Escape
+to remember dismissal in this browser. Replay it from the footer. Clearing or blocking browser
+storage can show the guide again.
 
 
 ## 3.5.1: separate page and score scrolling

@@ -10,6 +10,59 @@ web_url = player_tests.web_url
 pytestmark = pytest.mark.skipif(os.environ.get("RUN_WEB_TESTS") != "1", reason="Browser opt-in")
 
 
+@pytest.mark.first_visit
+@pytest.mark.parametrize("width,mode", [(320, "light"), (390, "dark"), (1440, "light")])
+def test_first_visit_guide_acknowledgement_and_replay(page, width, mode):
+    player_tests.wait_for_player_install(page)
+    page.set_viewport_size({"width": width, "height": 844})
+    page.evaluate("mode => document.documentElement.dataset.theme = mode", mode)
+    guide = page.locator("#headerGuide")
+    page.locator("#guideDone").wait_for(state="visible")
+    page.wait_for_function("""() => {
+      const card=document.querySelector('.guide-card').getBoundingClientRect();
+      const spot=document.querySelector('#guideSpotlight').getBoundingClientRect();
+      const target=document.querySelector('#optionsToggle').getBoundingClientRect();
+      return card.left>=0 && card.right<=innerWidth && card.top>=0 && card.bottom<=innerHeight &&
+        Math.abs(spot.left-target.left+5)<1 && Math.abs(spot.top-target.top+5)<1;
+    }""")
+    assert guide.evaluate("el => el.contains(document.activeElement)")
+    assert not page.evaluate("MagicPlayer.state().playing || MagicPlayer.state().metro")
+    page.keyboard.press("Tab")
+    assert guide.evaluate("""el => document.activeElement === document.body ||
+      el.contains(document.activeElement)""")
+    page.locator("#guideDone").click()
+    assert not guide.evaluate("el => el.open")
+    assert page.evaluate("localStorage.getItem('magic-header-guide-v1')") == "seen"
+    page.locator("#optionsToggle").click()
+    assert page.locator("#optionsToggle").get_attribute("aria-expanded") == "false"
+    page.reload()
+    player_tests.wait_for_player_install(page)
+    assert not guide.evaluate("el => el.open")
+    page.locator("#guideReplay").scroll_into_view_if_needed()
+    original_y = page.evaluate("scrollY")
+    page.locator("#guideReplay").click()
+    assert guide.evaluate("el => el.open")
+    assert page.evaluate("scrollY") == 0
+    page.keyboard.press("Escape")
+    assert not guide.evaluate("el => el.open")
+    assert abs(page.evaluate("scrollY") - original_y) <= 1
+    assert page.locator("#guideReplay").evaluate("el => el === document.activeElement")
+
+
+def test_first_visit_guide_remains_dismissible_without_storage(page):
+    player_tests.wait_for_player_install(page)
+    page.add_init_script("""
+      Storage.prototype.getItem = Storage.prototype.setItem = () => {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      };
+    """)
+    page.reload()
+    page.locator("#guideDone").click()
+    assert not page.locator("#headerGuide").evaluate("el => el.open")
+    page.locator("#optionsToggle").click()
+    assert page.locator("#optionsToggle").get_attribute("aria-expanded") == "false"
+
+
 @pytest.mark.parametrize("width", [320, 390, 820, 1440])
 def test_header_popovers_do_not_shift_score_or_overflow(page, width):
     player_tests.wait_for_player_install(page)

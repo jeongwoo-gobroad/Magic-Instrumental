@@ -42,6 +42,9 @@ def capture():
                     """)
                     base = f"http://127.0.0.1:{server.server_port}"
                     page.goto(base + "/web_player/")
+                    page.locator("#guideDone").wait_for(state="visible")
+                    page.screenshot(path=proof / "web-first-visit.png")
+                    page.locator("#guideDone").click()
                     page.locator("#file").set_input_files(bundle)
                     page.wait_for_function("MagicPlayer.state().ready")
                     page.evaluate("MagicPlayer.seek(14,false)")

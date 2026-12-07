@@ -229,8 +229,8 @@ def verify_landing_layout(page):
     root = Path(__file__).resolve().parents[1]
     player_url = "https://jeongwoo-gobroad.github.io/Magic-Instrumental/"
     page.goto("about:blank")
-    page.route("https://raw.githubusercontent.com/**/docs/images/desktop-light.png",
-               lambda route: route.fulfill(path=str(root / "docs/images/desktop-light.png")))
+    page.route("https://raw.githubusercontent.com/**/docs/images/web-hero.png",
+               lambda route: route.fulfill(path=str(root / "docs/images/web-hero.png")))
     page.set_content((root / "landing/index.html").read_text(encoding="utf-8"))
     install = page.locator("#tablet-install")
     cards = install.locator(".platform")
@@ -361,6 +361,7 @@ def test_other_tab_and_scope_survive_update_activation(page, update_server):
 
 
 @pytest.mark.parametrize("initial_release", ["legacy"], indirect=True)
+@pytest.mark.first_visit
 def test_legacy_bootstrap_receives_new_player_on_reopen(page, update_server):
     new = update_server.builds["new"]
     page.wait_for_function("navigator.serviceWorker.controller !== null")
@@ -374,6 +375,7 @@ def test_legacy_bootstrap_receives_new_player_on_reopen(page, update_server):
     assert legacy_keys <= set(page.evaluate("caches.keys()"))
     page.reload()
     page.wait_for_function("typeof MagicPlayer !== 'undefined'")
+    player_tests.dismiss_header_guide(page)
     assert document_build(page) == new["build"]
     assert page.locator("#appUpdate").is_hidden()
     verify_landing_layout(page)

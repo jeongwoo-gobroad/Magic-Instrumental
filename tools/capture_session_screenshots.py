@@ -47,6 +47,7 @@ def capture():
                 member = browser.new_context(viewport={"width": 1366, "height": 1100}).new_page()
                 for page, name in ((leader, "Lead Guitar"), (member, "Rhythm Guitar")):
                     page.goto(origin)
+                    page.locator("#guideDone").click()
                     page.locator("#file").set_input_files(bundle)
                     page.wait_for_function("MagicPlayer.state().ready")
                     page.evaluate("theme('light')")

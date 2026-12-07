@@ -273,6 +273,11 @@ def wait_for_player_install(page):
     """, timeout=30000)
 
 
+def dismiss_header_guide(page):
+    page.locator("#guideDone").click()
+    assert not page.locator("#headerGuide").evaluate("el => el.open")
+
+
 @pytest.fixture(params=["chromium", "webkit"])
 def page(request, web_url, web_browser_pool):
     browser = web_browser_pool(request.param)
@@ -285,6 +290,8 @@ def page(request, web_url, web_browser_pool):
         diagnostics = BrowserDiagnostics(page, request)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(web_url)
+        if not request.node.get_closest_marker("first_visit"):
+            dismiss_header_guide(page)
         yield page
     finally:
         if diagnostics:
@@ -311,6 +318,7 @@ def fresh_page(request, web_url):
             diagnostics = BrowserDiagnostics(page, request)
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(web_url)
+            dismiss_header_guide(page)
             yield page
         finally:
             if diagnostics:

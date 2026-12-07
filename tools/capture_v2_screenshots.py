@@ -149,6 +149,7 @@ def capture(*, desktop_only=False, qa_dir=None):
                 browser = playwright.webkit.launch()
                 page = browser.new_page(viewport={"width": 1366, "height": 1100}, has_touch=True)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
+                page.locator("#guideDone").click()
                 page.locator("#file").set_input_files(bundle)
                 page.wait_for_function("MagicPlayer.state().ready")
                 page.evaluate("MagicPlayer.seek(6,false)")

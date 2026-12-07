@@ -21,6 +21,11 @@ outside-pointer and focus-leave dismissal. Keep the metronome SVG, BPM and beat-
 stable: Session refresh changes the summary accessible label, never its textContent. Session
 role copy goes in the brand caption; the logo remains unchanged. Preserve member volume control
 and linked/tempo restrictions. Mobile controls accommodate the 3.5.1 vertical-scroll gutter.
+The first web visit opens a modal dialog highlighting the options icon. Dismissal stores
+`magic-header-guide-v1=seen` in localStorage (guard failures); footer replay preserves focus and
+page scroll. Resize repositions the highlight and card. The dialog traps outside interaction
+and Escape dismisses it before fullscreen handling. Browser fixtures acknowledge the real guide;
+`first_visit` tests retain it for persistence, replay and blocked-storage coverage.
 The default palettes and saved color formats are unchanged. The landing screenshot uses an
 explicit local light-mode blue/white preference and wholly authored study data; reproduce with
 tools/capture_header_screenshots.py. No score, archive, audio clock or analysis-format change.

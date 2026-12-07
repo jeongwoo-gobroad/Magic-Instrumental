@@ -880,6 +880,7 @@ def test_session_shared_variants_keep_identity_and_require_fresh_ready(
         for participant in (leader, member):
             participant.on("pageerror", lambda error: errors.append(str(error)))
             participant.goto(web_url + "#ensemble")
+            player_tests.dismiss_header_guide(participant)
             participant.locator("#relayURL").evaluate("(e,v) => e.value=v", relay_url)
         open_study(leader, variant_files["gp_original"])
         leader.locator("#leaderMode").click()
@@ -962,6 +963,7 @@ def test_session_shares_combined_mix_and_requires_ready_after_switch(
         for participant in (leader, member):
             participant.on("pageerror", lambda error: errors.append(str(error)))
             participant.goto(web_url + "#ensemble")
+            player_tests.dismiss_header_guide(participant)
             participant.locator("#relayURL").evaluate("(element, value) => element.value=value",
                                                      relay_url)
         open_study(leader, combined_files["gp_mp3"])

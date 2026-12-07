@@ -21,7 +21,7 @@ from practice_player.score_analysis import analyze_score
 from practice_player.score_layout import analyze_scroll, plan_camera
 from practice_player.score_view import view_profile
 from tests.test_score_geometry import vector_pdf
-from tests.test_web_player import open_study
+from tests.test_web_player import dismiss_header_guide, open_study
 from tests.test_web_player import web_url as web_url
 
 
@@ -174,6 +174,7 @@ def test_browser_pdf_only_system_camera_and_invalid_mode(pdf_only_study, web_url
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(web_url)
+        dismiss_header_guide(page)
         if not page.evaluate(
             "typeof AudioContext === 'function' && typeof AudioWorkletNode === 'function'"
         ):
