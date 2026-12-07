@@ -312,10 +312,12 @@ class Ensemble {
     if (active) document.body.dataset.session = this.role; else delete document.body.dataset.session;
     $('playerControls').querySelector('.step').textContent = leader ? 'SESSION · 팀 전체 재생 조작' : '02 · 듣고 연습하기';
     $('loopControls').querySelector('.step').textContent = leader ? 'SESSION · 함께 반복 연습' : '03 · 어려운 구간 반복';
-    setText(document.querySelector('.metronome summary'), member ? '내 메트로놈 음량' : '박자 설정');
+    document.querySelector('.metronome summary').setAttribute('aria-label',
+      member ? '내 메트로놈 음량' : '메트로놈 설정');
     $('sessionBanner').hidden = !active; $('sessionSong').hidden = !active;
     $('sessionRole').textContent = `Session · ${leader ? '리더' : '멤버'} 활성 · ${this.code}`;
-    $('appHeading').textContent = active ? (leader ? '우리의 합주를 이끄는 화면' : '나의 파트에 집중하는 화면') : '나의 속도로, 한 마디씩.';
+    setText(document.querySelector('.brand-caption'),
+      active ? (leader ? '우리의 합주를 이끄는 화면' : '나의 파트에 집중하는 화면') : '나의 속도로, 한 마디씩.');
     if (active) {
       const readiness = this.readinessText();
       if ($('sessionReadiness').textContent !== readiness) $('sessionReadiness').textContent = readiness;

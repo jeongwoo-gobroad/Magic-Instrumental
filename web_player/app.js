@@ -275,7 +275,9 @@ function tick() {
   clickUntil = to;
 }
 function updateMetro() {
-  $('metro').textContent = metro ? '메트로놈 끄기' : '메트로놈 켜기';
+  const action = metro ? '메트로놈 끄기' : '메트로놈 켜기';
+  $('metro').setAttribute('aria-label', action);
+  $('metro').title = action;
   $('metro').setAttribute('aria-pressed', String(metro));
   const beats = Math.round(number('beats', 1, 16, 4)); $('beats').value = beats;
   if ($('dots').children.length !== beats) $('dots').replaceChildren(...Array.from({length: beats}, () => {
@@ -294,7 +296,11 @@ function updateMetroState() {
     else if (nowPosition() < number('origin', -30, 1800, 0)) text = '설정한 첫 박을 기다리는 중';
     else text = '반주와 함께 재생 중';
   }
-  if ($('metroState').textContent !== text) $('metroState').textContent = text;
+  if ($('metroState').textContent !== text) {
+    $('metroState').textContent = text;
+    $('metro').title = $('metro').getAttribute('aria-label') + ' · ' + text;
+    $('metroSettings').querySelector('summary').title = '메트로놈 설정 · ' + text;
+  }
 }
 function updateDots() {
   let beat = null;
@@ -837,17 +843,23 @@ const scrollControlsObserver = new ResizeObserver(scheduleScrollControls);
 for (const element of [document.documentElement, document.body, $('viewport'), $('paper')])
   scrollControlsObserver.observe(element);
 let scoreExpanded = false, inertBefore = [];
+const appHeader = document.querySelector('.app-header'), headerHome = document.createComment('app-header');
+appHeader.before(headerHome);
 function expandScore(expanded) {
+  if (expanded === scoreExpanded) return;
   scoreExpanded = expanded;
   document.body.classList.toggle('score-expanded', expanded);
   $('scoreExpand').textContent = expanded ? '악보 화면 복원' : '악보 화면 채우기';
   $('scoreExpand').setAttribute('aria-pressed', String(expanded));
   if (expanded) {
+    // Move the same header, so its metronome keeps its position, state and clock.
+    $('scoreArea').prepend(appHeader);
     const outside = [...document.body.children].filter(element => !['MAIN', 'SCRIPT'].includes(element.tagName));
     outside.push($('optionsSidebar'));
     inertBefore = outside.map(element => [element, element.inert]);
     outside.forEach(element => { element.inert = true; });
   } else {
+    headerHome.after(appHeader);
     inertBefore.forEach(([element, inert]) => { element.inert = inert; });
     inertBefore = [];
   }
@@ -856,7 +868,9 @@ function expandScore(expanded) {
 }
 $('scoreExpand').onclick = () => expandScore(!scoreExpanded);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && scoreExpanded) { event.preventDefault(); expandScore(false); }
+  if (event.key === 'Escape' && scoreExpanded && !appHeader.querySelector('details[open]')) {
+    event.preventDefault(); expandScore(false);
+  }
 });
 scheduleScoreFit();
 let resizeFrame = 0;
@@ -891,7 +905,9 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   for (const {element, home} of optionHomes) {
     if (visible) home.after(element); else $('focusControls').append(element);
   }
-  $('optionsToggle').textContent = visible ? '옵션 숨기기' : '옵션 펼치기';
+  const action = visible ? '옵션 숨기기' : '옵션 펼치기';
+  $('optionsToggle').setAttribute('aria-label', action);
+  $('optionsToggle').title = action;
   $('optionsToggle').setAttribute('aria-expanded', String(visible));
   if (persist) {
     try { localStorage.setItem('magic-options-visible', String(visible)); } catch (_) {}
@@ -970,6 +986,35 @@ $('themeReset').onclick = () => {
   themeColors[document.documentElement.dataset.theme] = {};
   saveThemeColors();
 };
+// Keep settings over the workspace; opening a menu must not move the score.
+const headerPanels = [...document.querySelectorAll('.app-header details')];
+function closeHeaderPanel(panel, restoreFocus = false) {
+  panel.open = false;
+  if (restoreFocus) panel.querySelector('summary').focus({preventScroll: true});
+}
+for (const panel of headerPanels) {
+  panel.addEventListener('toggle', () => {
+    if (panel.open) for (const other of headerPanels) {
+      if (other !== panel) closeHeaderPanel(other);
+    }
+  });
+  panel.querySelector('.panel-close').onclick = () => closeHeaderPanel(panel, true);
+}
+document.addEventListener('pointerdown', event => {
+  for (const panel of headerPanels) {
+    if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const panel = headerPanels.find(item => item.open);
+  if (panel) { event.preventDefault(); closeHeaderPanel(panel, true); }
+});
+document.addEventListener('focusin', event => {
+  for (const panel of headerPanels) {
+    if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
+  }
+});
 function suspendAudio() {
   audioGeneration++; ensemble?.unready(); pause(); metro = false; updateMetro();
   if (ctx && ctx.state !== 'closed') ctx.suspend().catch(() => {});
