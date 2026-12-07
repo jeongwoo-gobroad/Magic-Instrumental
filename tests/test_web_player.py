@@ -884,6 +884,7 @@ def test_highlight_toggle_works_without_local_storage(page, study_files):
     """)
     page.reload()
     page.wait_for_function("typeof MagicPlayer !== 'undefined'")
+    dismiss_header_guide(page)
     open_study(page, study_files["pdf"])
     toggle, highlight = page.locator("#highlightEnabled"), page.locator("#highlight")
     assert toggle.is_checked() and highlight.is_visible()

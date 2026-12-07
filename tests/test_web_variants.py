@@ -516,6 +516,7 @@ def test_single_available_audio_and_options_preference_survive_reload_and_blocke
     """)
     page.reload()
     page.wait_for_function("typeof MagicPlayer !== 'undefined'")
+    player_tests.dismiss_header_guide(page)
     open_study(page, variant_files["single_guitar"])
     page.locator("#optionsToggle").click()
     assert page.locator("#optionsSidebar").is_hidden()
