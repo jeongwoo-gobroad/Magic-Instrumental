@@ -53,6 +53,13 @@ def test_hidden_options_have_independent_sliders_and_stable_bottom(page, follow_
     page.mouse.move(track["x"] + track["width"] / 2,
                     track["y"] + track["height"] - 8, steps=8)
     page.mouse.up()
+    wait_at_bottom(page, "page")
+    page.locator("#pageScroll").press("Home")
+    page.wait_for_function("scrollY === 0")
+    page.locator("#pageScroll").press("ArrowDown")
+    page.wait_for_function("scrollY > 0")
+    page.locator("#pageScroll").press("ArrowUp")
+    page.wait_for_function("scrollY === 0")
     page.locator("#pageScroll").press("End")
     wait_at_bottom(page, "page")
     before = scroll_state(page)

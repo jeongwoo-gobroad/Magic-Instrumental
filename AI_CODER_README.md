@@ -13,6 +13,9 @@ its scroll-dependent sticky position. Never resize the score in response to oute
 changed document height and kept pushing the footer away. Observe annotation controls too.
 The desktop runtime and landing page only change version. tests/test_web_scroll.py checks PDF/GP,
 phone/tablet/desktop sizes, range dragging/keyboard, independent positions and stable bottom bounds.
+Normalize Home/End, arrow and PageUp/PageDown keys on both vertical sliders: WebKit's native
+keyboard handling reverses their top-to-bottom direction even though pointer dragging is correct.
+The focused browser CI gate runs the scroll regression before the full platform suite completes.
 
 ## v3.5.0 timing edits and annotation modes
 

@@ -818,6 +818,19 @@ $('scoreScroll').oninput = event => {
   $('follow').checked = false; resetFollow();
   $('viewport').scrollTop = Number(event.target.value);
 };
+for (const id of ['pageScroll', 'scoreScroll']) $(id).onkeydown = event => {
+  const slider = event.currentTarget, value = Number(slider.value), maximum = Number(slider.max);
+  const step = Number(slider.step) || 1, pageStep = Math.max(step, Math.round(maximum / 10));
+  const target = {Home: 0, End: maximum, ArrowUp: value - step, ArrowLeft: value - step,
+    ArrowDown: value + step, ArrowRight: value + step, PageUp: value - pageStep,
+    PageDown: value + pageStep}[event.key];
+  if (target === undefined) return;
+  // WebKit reverses native keyboard directions on a vertical range. Keep down = down.
+  event.preventDefault();
+  slider.value = String(clamp(target, 0, maximum));
+  slider.dispatchEvent(new Event('input', {bubbles: true}));
+  slider.dispatchEvent(new Event('change', {bubbles: true}));
+};
 window.addEventListener('scroll', scheduleScrollControls, {passive: true});
 $('viewport').addEventListener('scroll', scheduleScrollControls, {passive: true});
 const scrollControlsObserver = new ResizeObserver(scheduleScrollControls);
