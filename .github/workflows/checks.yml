@@ -28,6 +28,7 @@ jobs:
           "$VENV_PYTHON" -m pytest -q tests/test_annotations.py
           "$VENV_PYTHON" -m pytest -q tests/test_web_annotations.py
           "$VENV_PYTHON" -m pytest -q tests/test_web_scroll.py
+          "$VENV_PYTHON" -m pytest -q tests/test_web_header.py tests/test_web_theme.py
   checks:
     strategy:
       fail-fast: false

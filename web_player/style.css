@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Header settings stay out of the document flow, leaving room for the score. */
 /* The score keeps its aspect ratio while the viewing area uses the available screen. */
 body #scoreArea #viewport { min-height: 160px; }
 body.score-expanded { overflow: hidden; }
@@ -156,3 +157,66 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 #pageScroll { accent-color: var(--muted); }
 #scoreScroll { accent-color: var(--accent); }
 .scroll-controls input:disabled { opacity: .35; cursor: default; }
+
+.app-header { position: relative; display: grid; grid-template-columns: minmax(325px,360px) minmax(0,1fr); gap: 20px; padding: 14px 24px; min-height: 76px; }
+.header-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
+.app-header .header-start { min-width: 0; }
+.header-start, .header-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.app-brand { flex: 1; min-width: 0; }
+.app-header h1 { font-size: 22px; letter-spacing: -.04em; white-space: nowrap; margin: 0; }
+.brand-caption { color: var(--muted); font-size: 12px; }
+.app-header .icon-button { display: inline-flex; justify-content: center; align-items: center; width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--button); color: var(--ink); cursor: pointer; }
+.app-header svg { width: 22px; height: 22px; flex-shrink: 0; }
+.app-header summary { list-style: none; }
+.app-header summary::-webkit-details-marker { display: none; }
+.app-header summary:hover { filter: brightness(.96); }
+.app-header details[open] > summary, #metro[aria-pressed=true], #optionsToggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.app-header .metronome { display: flex; flex-wrap: nowrap; gap: 5px; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
+.app-header .metronome details { margin: 0; flex-basis: auto; }
+.app-header #metroSettings > summary { position: relative; display: grid; align-content: center; gap: 2px; width: 100px; height: 44px; min-height: 44px; padding: 2px 18px 2px 6px; border: 1px solid transparent; border-radius: 9px; }
+.app-header #effective { font-size: 12px; white-space: nowrap; }
+.app-header #dots { display: grid; grid-template-columns: repeat(8, 6px); gap: 3px; max-width: 69px; }
+.app-header .dot { width: 6px; height: 6px; border-width: 1px; }
+.metro-chevron { position: absolute; right: 5px; top: 8px; color: var(--muted); }
+.app-header .theme-settings { position: relative; margin: 0; padding: 0; border: 0; background: transparent; }
+.app-header .header-popover { position: absolute; z-index: 30; top: calc(100% + 10px); width: 340px; max-height: min(620px, calc(100dvh - 110px)); overflow: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 16px 48px #102c2928; }
+.app-header .metro-settings { left: -49px; right: auto; }
+.app-header .theme-controls { right: 0; display: flex; gap: 12px; }
+.app-header .header-popover > strong { display: block; width: 100%; font-size: 16px; margin-bottom: 8px; }
+.app-header .header-popover label { width: 100%; display: flex; justify-content: space-between; gap: 10px; }
+.app-header .header-popover .linked-choice { justify-content: flex-start; }
+.app-header .metro-state { display: block; margin: 8px 0; }
+.app-header .metro-help { line-height: 1.65; margin: 8px 0 14px; }
+.app-header .panel-close { margin-left: auto; display: block; }
+
+@media (min-width: 701px) { .workspace-toolbar { display: none; } }
+body.score-expanded .app-header { flex-shrink: 0; border-bottom: 1px solid var(--line); }
+body[data-session=member] .app-header .metro-settings label:has(#metroVolume) { display: flex; }
+body[data-session] .app-header .linked-choice { display: none; }
+@media (max-width: 900px) {
+  .app-header { padding: 12px 16px; grid-template-columns: 300px minmax(0,1fr); gap: 14px; }
+  .app-header h1 { font-size: 20px; }
+  .header-start, .header-end { gap: 6px; }
+}
+@media (max-width: 700px) {
+  .app-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px; }
+  .app-header h1 { font-size: clamp(13px, 3.8vw, 18px); white-space: normal; }
+  .header-controls { display: contents; }
+  .app-header .metronome { grid-column: 2; grid-row: 1; }
+  .brand-caption { display: none; }
+  .header-start { gap: 4px; }
+  .header-end { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; gap: 4px; }
+  .app-header #theme { width: 36px; min-height: 36px; padding: 5px; font-size: 0; }
+  .app-header #theme::before { content: '◐'; font-size: 20px; }
+  .header-end .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
+  .app-header #metroSettings > summary { width: 82px; padding-left: 2px; }
+  body.options-hidden .app-header .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
+  body.options-hidden .app-header #metroSettings > summary { width: 60px; height: 36px; min-height: 36px; padding-right: 0; }
+  body.options-hidden .app-header #effective { font-size: 10px; }
+  body.options-hidden .app-header #dots { grid-template-columns: repeat(8, 4px); gap: 2px; }
+  body.options-hidden .app-header .dot { width: 4px; height: 4px; }
+  body.options-hidden .app-header .metro-chevron { display: none; }
+  .app-header .header-popover { position: fixed; top: 112px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 128px); padding: 18px; }
+  .workspace-toolbar { margin-bottom: 0; }
+  .workspace-toolbar:has(.practice-links a) { margin-bottom: 8px; }
+}

@@ -722,7 +722,7 @@ def test_collapsed_options_keep_audio_choices_transport_and_score_state(
     QTest.mouseClick(window.options_toggle, Qt.MouseButton.LeftButton)
     QTest.qWait(150)
     assert not window.controller.isVisible() and panel.width() > score_width
-    assert window.options_toggle.text() == "옵션 펼치기"
+    assert window.options_toggle.accessibleName() == "옵션 펼치기"
     assert window.play_button.isVisible() and window.clock.isVisible()
     assert window.playback_variants.isVisible() and window.playback_variants.isEnabled()
     select_option(window.playback_variants, "guitar")

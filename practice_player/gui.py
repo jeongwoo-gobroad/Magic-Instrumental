@@ -9,8 +9,17 @@ from pathlib import Path
 
 os.environ.setdefault("QT_MEDIA_BACKEND", "ffmpeg")
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, QSettings, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import (
+    QPoint,
+    QProcess,
+    QProcessEnvironment,
+    QSettings,
+    Qt,
+    QTimer,
+    QUrl,
+    Signal,
+)
+from PySide6.QtGui import QDesktopServices, QPalette
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QApplication,
@@ -45,6 +54,7 @@ from .cache_locations import save_cache_locations
 from .cli import EVENT_PREFIX
 from .config import MODELS, ROOT, Paths
 from .count_in import CountIn
+from .icons import header_icon
 from .metronome import MetronomeBar
 from .region_loop import RegionLoop
 from .score_gui import ScorePanel
@@ -62,7 +72,10 @@ from .variants import (
 STYLE = """
 QWidget { background: #11151d; color: #e7edf7; font-size: 14px; }
 QMainWindow { background: #11151d; }
-QLabel#title { font-size: 26px; font-weight: 700; }
+QLabel#title { font-size: 22px; font-weight: 700; }
+QPushButton#headerIcon { padding: 8px; }
+QPushButton#headerIcon:checked { background: #304b50; border-color: #87ddc4; }
+QPushButton#metroSummary { font-size: 12px; padding: 4px 8px; }
 QLabel#subtitle, QLabel#muted { color: #99a9bf; }
 QLabel#metronomeState { color: #87ddc4; font-size: 13px; font-weight: 600; }
 QLabel#track { font-size: 21px; font-weight: 600; }
@@ -421,23 +434,18 @@ class Window(QMainWindow):
         layout.setSpacing(8)
         title = QLabel("Magic-Instrumental")
         title.setObjectName("title")
-        layout.addWidget(title)
         heading = QHBoxLayout()
         self.theme = QComboBox()
         self.theme.addItem("밝은 화면", "light")
         self.theme.addItem("어두운 화면", "dark")
         self.theme.setCurrentIndex(self.theme.findData(self.preferences.value("theme", "dark")))
         self.theme.currentIndexChanged.connect(self.apply_theme)
-        heading.addWidget(self.theme)
-        self.theme_colors = QPushButton("화면 색상…")
+        self.theme_colors = QPushButton()
+        self.theme_colors.setObjectName("headerIcon")
+        self.theme_colors.setFixedSize(40, 40)
+        self.theme_colors.setAccessibleName("화면 색상 설정")
+        self.theme_colors.setToolTip("화면 색상 설정")
         self.theme_colors.clicked.connect(self.edit_theme_colors)
-        heading.addWidget(self.theme_colors)
-        heading.addStretch(1)
-        layout.addLayout(heading)
-        subtitle = QLabel("보컬·기타·드럼·베이스·키보드, 필요한 소리를 골라 연습하세요.")
-        subtitle.setWordWrap(True)
-        subtitle.setObjectName("subtitle")
-        layout.addWidget(subtitle)
         splitter = QSplitter(Qt.Orientation.Vertical)
         layout.addWidget(splitter, 1)
         library = QWidget()
@@ -779,6 +787,7 @@ class Window(QMainWindow):
             self.main_splitter.restoreState(saved)
         self._expanded_splitter_state = self.main_splitter.saveState()
         self.main_splitter.splitterMoved.connect(self.save_splitter_layout)
+        self.main_splitter.splitterMoved.connect(self.align_header)
         self.score_panel.timeline_changed.connect(self.sync_score_metronome)
         self.score_panel.bpm_provider = lambda: self.metronome.bpm.value()
         container = QWidget()
@@ -788,12 +797,34 @@ class Window(QMainWindow):
         self.update_bar = UpdateBar(ROOT)
         self.update_bar.update_requested.connect(self.begin_update)
         outer.addWidget(self.update_bar)
-        outer.addWidget(self.metronome)
-        self.options_toggle = QPushButton("옵션 숨기기")
-        self.options_toggle.setObjectName("toggleOptions")
+        self.options_toggle = QPushButton()
+        self.options_toggle.setObjectName("headerIcon")
+        self.options_toggle.setFixedSize(40, 40)
         self.options_toggle.setCheckable(True)
         self.options_toggle.setChecked(self.preferences.value("options_visible", True, type=bool))
         self.options_toggle.toggled.connect(self.set_options_visible)
+        self.app_header = QWidget()
+        self.app_header.setObjectName("appHeader")
+        self.app_header.setLayout(heading)
+        heading.setContentsMargins(4, 3, 4, 5)
+        heading.setSpacing(8)
+        self.header_brand = QWidget()
+        brand = QHBoxLayout(self.header_brand)
+        brand.setContentsMargins(0, 0, 0, 0)
+        brand.addWidget(self.options_toggle)
+        brand.addWidget(title)
+        brand.addStretch(1)
+        self.header_controls = QWidget()
+        controls = QHBoxLayout(self.header_controls)
+        controls.setContentsMargins(0, 0, 0, 0)
+        controls.addWidget(self.metronome.compact_header(self))
+        controls.addStretch(1)
+        controls.addWidget(self.theme)
+        controls.addWidget(self.theme_colors)
+        heading.addWidget(self.header_brand)
+        heading.addWidget(self.header_controls, 1)
+        self._header_divider_fraction = .5
+        outer.addWidget(self.app_header)
         self.score_visible = QCheckBox("악보 표시")
         self.score_visible.setToolTip("가운데 경계를 드래그하면 옵션과 악보의 너비를 조절합니다.")
         self.score_visible.setChecked(self.preferences.value("score_visible", True, type=bool))
@@ -830,7 +861,6 @@ class Window(QMainWindow):
         transport.addWidget(self.seek, 2)
         transport.addWidget(self.clock)
         transport.addWidget(self.playback_choice, 1)
-        transport.addWidget(self.options_toggle)
         transport.addWidget(self.score_visible)
         outer.addWidget(self.transport_bar)
         self.feedback_bar = QWidget()
@@ -852,6 +882,34 @@ class Window(QMainWindow):
         self.setCentralWidget(container)
         self.update_measure_controls()
         self.apply_theme()
+        QTimer.singleShot(0, self, self.align_header)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "header_brand"):
+            QTimer.singleShot(0, self, self.align_header)
+
+    def align_header(self, *_):
+        if not hasattr(self, "header_brand"):
+            return
+        width = self.main_splitter.width()
+        if width <= 0:
+            return
+        if self.controller.isVisible() and self.score_panel.isVisible():
+            self._header_divider_fraction = self.score_panel.x() / width
+        # Keep the expanded divider as the anchor even while options are hidden.
+        target = round(width * self._header_divider_fraction)
+        target += (self.main_splitter.mapTo(self, QPoint(0, 0)).x()
+                   - self.app_header.mapTo(self, QPoint(0, 0)).x())
+        layout = self.app_header.layout()
+        gap = layout.spacing()
+        margins = layout.contentsMargins()
+        available = (self.app_header.width() - margins.left() - margins.right() - gap
+                     - self.header_controls.minimumSizeHint().width())
+        desired = target - margins.left() - gap
+        self.header_brand.setFixedWidth(max(self.header_brand.layout().minimumSize().width(),
+                                           min(desired, available)))
+        layout.activate()
 
     def show_cache_locations(self):
         dialog = CacheLocationsDialog(self)
@@ -883,10 +941,12 @@ class Window(QMainWindow):
         self.controller.setVisible(visible)
         if visible:
             self.main_splitter.restoreState(self._expanded_splitter_state)
-        self.options_toggle.setText("옵션 숨기기" if visible else "옵션 펼치기")
-        self.options_toggle.setAccessibleName(self.options_toggle.text())
+        action = "옵션 숨기기" if visible else "옵션 펼치기"
+        self.options_toggle.setAccessibleName(action)
+        self.options_toggle.setToolTip(action)
         self.preferences.setValue("options_visible", visible)
         self.update_feedback_location()
+        QTimer.singleShot(0, self, self.align_header)
 
     def update_feedback_location(self):
         global_status = not self.options_toggle.isChecked() or self.worker is not None
@@ -1563,6 +1623,11 @@ class Window(QMainWindow):
         mode = self.theme.currentData() or "dark"
         colors = saved_colors(self.preferences, mode)
         self.setStyleSheet(stylesheet(STYLE, mode, colors))
+        color = self.palette().color(QPalette.ColorRole.WindowText).name()
+        for button, icon in ((self.options_toggle, "options"), (self.theme_colors, "palette"),
+                             (self.metronome.mini_toggle, "metronome")):
+            button.setIcon(header_icon(icon, color))
+        self.metronome.settings_panel.setStyleSheet(self.styleSheet())
         link_color = colors.get("foreground", "#12624e" if mode == "light" else "#87ddc4")
         self.support.setText(
             '버그 및 개선 사항 제보: '

@@ -1027,11 +1027,15 @@ def test_standalone_metronome_hint_and_real_on_off_audio(page):
     footer = page.locator('.support-footer')
     assert '버그 및 개선 사항 제보:' in footer.inner_text()
     assert footer.locator('a').get_attribute('href') == 'mailto:pps.jeongwoo@gmail.com'
+    page.locator(".metronome summary").click()
     assert "해제" in page.locator(".metro-help").inner_text()
+    page.locator(".metronome summary").click()
     page.locator("#metro").click()
     page.wait_for_function("MagicPlayer.state().metro")
     page.wait_for_function("document.querySelector('#metroState').textContent === '반주 대기 중'")
+    page.locator(".metronome summary").click()
     page.locator("#linked").uncheck()
+    page.locator(".metronome summary").click()
     page.wait_for_function(
         "document.querySelector('#metroState').textContent === '메트로놈 단독 재생 중'"
     )
@@ -1049,4 +1053,5 @@ def test_standalone_metronome_hint_and_real_on_off_audio(page):
     page.evaluate("clickPeak=0")
     page.wait_for_timeout(700)
     assert page.evaluate("clickPeak") < 0.001
+    page.locator(".metronome summary").click()
     assert page.locator("#metroState").inner_text() == "꺼짐"

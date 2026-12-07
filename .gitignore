@@ -25,6 +25,8 @@ release-staging/
 render-checks/
 .magic-updates/
 .magic-update.lock
+.playwright-cli/
+output/playwright/
 
 # User practice bundles include original scores and audio.
 *.magic

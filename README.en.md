@@ -1,5 +1,17 @@
 # Magic-Instrumental
 
+## 3.5.2: a compact practice header
+
+The metronome sits to the right of the logo, above the score divider of the expanded layout.
+It stays at that position when options are hidden and remains in the web fullscreen header.
+Its icon switches clicks on/off. Click its BPM to open
+tempo, meter, first beat, volume and audio-link settings. Disable linking there for standalone use.
+The sliders icon to the left of the logo hides or restores practice options; the palette icon beside the
+theme switch opens screen colors. Narrow web layouts also use an icon for the theme switch.
+Menus start closed; use Escape or Close to dismiss them, or click outside on the web.
+Opening and closing settings preserves playback and the score position.
+
+
 ## 3.5.1: separate page and score scrolling
 
 After **옵션 숨기기** (Hide options), the right edge shows two sliders:
@@ -33,14 +45,14 @@ When PDF recognition cannot be mapped to its printed bars and no separate GP/Mus
 **Web score view:** The viewing area adapts to the window and toolbar height. **Fit width** fills the available width. Choose **Fill screen with score** (악보 화면 채우기) to expand the score across the browser viewport, and use **Restore score view** (악보 화면 복원) or Esc to return. Page proportions, zoom and following settings are preserved; existing `.magic` files work without re-export.
 
 
-Choose foreground (text) and background colors separately for light and dark mode using the desktop **화면 색상…** button or the web **화면 색상 설정** panel. Desktop previews are saved with **저장**; web changes apply and save immediately. Reset affects only the selected mode. Preferences stay on each PC/browser and do not recolor the score.
+Choose foreground (text) and background colors separately for light and dark mode using the **palette icon** beside the theme switch on desktop or web. Desktop previews are saved with **저장**; web changes apply and save immediately. Reset affects only the selected mode. Preferences stay on each PC/browser and do not recolor the score.
 
 Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor.
 
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.5.1** · Mac / Windows / web player
+Current version: **3.5.2** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -53,7 +65,7 @@ The large **재생** (Play) button is on the left of the fixed transport row at 
 
 ## Install and open
 
-Download the [3.5.1 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.1/Magic-Instrumental-3.5.1.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.5.2 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.2/Magic-Instrumental-3.5.2.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
@@ -116,7 +128,7 @@ When the app falls back to PDF measure/BPM timing, it follows printed order unle
 
 **If following does not resume when you turn it back on:** update to 3.0.0 or later. Existing measure positions support centered following at the current zoom and viewport size; this viewing change alone requires no new `.magic` export. Use **악보 사전 분석 → 기존 마디 시간표 유지 · 화면 이동 경로만 분석** only to add missing positions to an older analysis. This preserves reviewed timing without rerunning note recognition or audio alignment. To reread repeat/coda signs, clear that checkbox and run full analysis. A combined timing/scroll job switches to the new result only after both stages succeed.
 
-**Desktop metronome alone:** uncheck ‘음원과 연동’ (link to audio), then press ‘메트로놈 켜기’ (turn metronome on). No song is required. An always-visible hint and status show standalone playback, waiting for audio, linked playback, or other waiting states; mute and zero volume are also indicated.
+**Desktop metronome alone:** uncheck ‘음원과 연동’ (link to audio), then press ‘메트로놈 켜기’ (turn metronome on). No song is required. The settings panel shows guidance and status for standalone playback, waiting for audio, linked playback, or other waiting states; mute and zero volume are also indicated.
 
 On iPad, [open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) in Safari or Chrome; on Android, use Chrome. Open the web address first, tap **.magic 파일 열기** (open a .magic file), then choose the file saved on your computer. Other file types may also appear in the picker; an invalid file produces an error when opened.
 

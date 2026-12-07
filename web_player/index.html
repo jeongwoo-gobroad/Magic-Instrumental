@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.1"><meta name="magic-build" content="d2699fc8fc85f6489cd2dea6668f45bd9f381382305dd85dfbb28d1472fd0a4b"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.2"><meta name="magic-build" content="9c09bd5b5a8fb3e1461b2c8f97abbd58910b78e51451536b259f7ae7785544fa"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+/* Header settings stay out of the document flow, leaving room for the score. */
 /* The score keeps its aspect ratio while the viewing area uses the available screen. */
 body #scoreArea #viewport { min-height: 160px; }
 body.score-expanded { overflow: hidden; }
@@ -157,22 +158,83 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 #pageScroll { accent-color: var(--muted); }
 #scoreScroll { accent-color: var(--accent); }
 .scroll-controls input:disabled { opacity: .35; cursor: default; }
+
+.app-header { position: relative; display: grid; grid-template-columns: minmax(325px,360px) minmax(0,1fr); gap: 20px; padding: 14px 24px; min-height: 76px; }
+.header-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
+.app-header .header-start { min-width: 0; }
+.header-start, .header-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.app-brand { flex: 1; min-width: 0; }
+.app-header h1 { font-size: 22px; letter-spacing: -.04em; white-space: nowrap; margin: 0; }
+.brand-caption { color: var(--muted); font-size: 12px; }
+.app-header .icon-button { display: inline-flex; justify-content: center; align-items: center; width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--button); color: var(--ink); cursor: pointer; }
+.app-header svg { width: 22px; height: 22px; flex-shrink: 0; }
+.app-header summary { list-style: none; }
+.app-header summary::-webkit-details-marker { display: none; }
+.app-header summary:hover { filter: brightness(.96); }
+.app-header details[open] > summary, #metro[aria-pressed=true], #optionsToggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.app-header .metronome { display: flex; flex-wrap: nowrap; gap: 5px; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
+.app-header .metronome details { margin: 0; flex-basis: auto; }
+.app-header #metroSettings > summary { position: relative; display: grid; align-content: center; gap: 2px; width: 100px; height: 44px; min-height: 44px; padding: 2px 18px 2px 6px; border: 1px solid transparent; border-radius: 9px; }
+.app-header #effective { font-size: 12px; white-space: nowrap; }
+.app-header #dots { display: grid; grid-template-columns: repeat(8, 6px); gap: 3px; max-width: 69px; }
+.app-header .dot { width: 6px; height: 6px; border-width: 1px; }
+.metro-chevron { position: absolute; right: 5px; top: 8px; color: var(--muted); }
+.app-header .theme-settings { position: relative; margin: 0; padding: 0; border: 0; background: transparent; }
+.app-header .header-popover { position: absolute; z-index: 30; top: calc(100% + 10px); width: 340px; max-height: min(620px, calc(100dvh - 110px)); overflow: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 16px 48px #102c2928; }
+.app-header .metro-settings { left: -49px; right: auto; }
+.app-header .theme-controls { right: 0; display: flex; gap: 12px; }
+.app-header .header-popover > strong { display: block; width: 100%; font-size: 16px; margin-bottom: 8px; }
+.app-header .header-popover label { width: 100%; display: flex; justify-content: space-between; gap: 10px; }
+.app-header .header-popover .linked-choice { justify-content: flex-start; }
+.app-header .metro-state { display: block; margin: 8px 0; }
+.app-header .metro-help { line-height: 1.65; margin: 8px 0 14px; }
+.app-header .panel-close { margin-left: auto; display: block; }
+
+@media (min-width: 701px) { .workspace-toolbar { display: none; } }
+body.score-expanded .app-header { flex-shrink: 0; border-bottom: 1px solid var(--line); }
+body[data-session=member] .app-header .metro-settings label:has(#metroVolume) { display: flex; }
+body[data-session] .app-header .linked-choice { display: none; }
+@media (max-width: 900px) {
+  .app-header { padding: 12px 16px; grid-template-columns: 300px minmax(0,1fr); gap: 14px; }
+  .app-header h1 { font-size: 20px; }
+  .header-start, .header-end { gap: 6px; }
+}
+@media (max-width: 700px) {
+  .app-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px; }
+  .app-header h1 { font-size: clamp(13px, 3.8vw, 18px); white-space: normal; }
+  .header-controls { display: contents; }
+  .app-header .metronome { grid-column: 2; grid-row: 1; }
+  .brand-caption { display: none; }
+  .header-start { gap: 4px; }
+  .header-end { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; gap: 4px; }
+  .app-header #theme { width: 36px; min-height: 36px; padding: 5px; font-size: 0; }
+  .app-header #theme::before { content: '◐'; font-size: 20px; }
+  .header-end .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
+  .app-header #metroSettings > summary { width: 82px; padding-left: 2px; }
+  body.options-hidden .app-header .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
+  body.options-hidden .app-header #metroSettings > summary { width: 60px; height: 36px; min-height: 36px; padding-right: 0; }
+  body.options-hidden .app-header #effective { font-size: 10px; }
+  body.options-hidden .app-header #dots { grid-template-columns: repeat(8, 4px); gap: 2px; }
+  body.options-hidden .app-header .dot { width: 4px; height: 4px; }
+  body.options-hidden .app-header .metro-chevron { display: none; }
+  .app-header .header-popover { position: fixed; top: 112px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 128px); padding: 18px; }
+  .workspace-toolbar { margin-bottom: 0; }
+  .workspace-toolbar:has(.practice-links a) { margin-bottom: 8px; }
+}
 </style></head>
 <body>
 
-<header><div><span class="eyebrow">MAGIC INSTRUMENTAL</span><h1 id="appHeading">나의 속도로, 한 마디씩.</h1></div><button id="theme" aria-label="밝은 화면과 어두운 화면 전환">☼ 화면</button></header>
-<details class="theme-settings" id="themeSettings"><summary>화면 색상 설정</summary><div class="theme-controls">
+<header class="app-header"><div class="header-start"><button id="optionsToggle" class="icon-button" aria-controls="optionsSidebar" aria-expanded="true" aria-label="옵션 숨기기" title="옵션 숨기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><div class="app-brand"><h1 id="appHeading">Magic Instrumental</h1><span class="brand-caption">나의 속도로, 한 마디씩.</span></div></div><div class="header-controls"><section class="metronome" aria-label="메트로놈"><button id="metro" class="icon-button" aria-label="메트로놈 켜기" title="메트로놈 켜기" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 18H4zM12 16l5-10M8 17h8"/></svg></button><details id="metroSettings"><summary aria-label="메트로놈 설정" title="메트로놈 설정"><span id="effective">120 BPM</span><span id="dots" aria-label="박자 표시"></span><span class="metro-chevron" aria-hidden="true">⌄</span></summary><div class="metro-settings header-popover"><strong>메트로놈 설정</strong><label>원곡 BPM <input id="bpm" type="number" step="0.1" min="20" max="400" value="120"></label><label>박자 <input id="beats" type="number" min="1" max="16" value="4"> / <select id="unit"><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label><label>첫 박 (초) <input id="origin" type="number" min="-30" max="1800" value="0" step=".001"></label><button id="firstBeat">지금을 첫 박으로</button><label>메트로놈 음량 <input id="metroVolume" type="range" min="0" max="100" value="55"></label><label class="linked-choice"><input id="linked" type="checkbox" checked> 반주와 함께</label><span id="metroState" class="metro-state" role="status">꺼짐</span><p class="metro-help">메트로놈만 쓰려면 <b>‘반주와 함께’를 해제</b>하세요. 체크하면 반주가 재생되는 동안에만 소리가 납니다.</p><button type="button" class="panel-close">닫기</button></div></details></section><div class="header-end"><button id="theme" aria-label="밝은 화면과 어두운 화면 전환">다크 모드로</button><details class="theme-settings" id="themeSettings"><summary class="icon-button" aria-label="화면 색상 설정" title="화면 색상 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.7 1.7 0 0 1 1-3.1h2a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><path d="M7 10h.01M10 6.5h.01M15 7h.01M17.5 10.5h.01"/></svg></summary><div class="theme-controls header-popover"><strong>화면 색상 설정</strong>
 <label>모드 <select id="themeMode"><option value="light">라이트 모드</option><option value="dark">다크 모드</option></select></label>
 <label for="themeForeground">전경색 (글자) <input id="themeForeground" type="color" value="#1b302d"><span id="themeForegroundValue"></span></label>
 <label for="themeBackground">배경색 <input id="themeBackground" type="color" value="#f0f2ef"><span id="themeBackgroundValue"></span></label>
 <p id="themePreview">미리 보기 · 나의 속도로, 한 마디씩</p>
 <p class="small">모드별로 바로 적용하고 저장합니다. 글자가 잘 보이는 조합인지 확인하세요. 악보 원본 색상은 유지됩니다.</p>
 <button id="themeReset">이 모드 기본 색상으로</button><span id="themeColorStatus" role="status" aria-live="polite"></span>
-</div></details>
+<button type="button" class="panel-close">닫기</button></div></details></div></div></header>
 <section id="appUpdate" class="app-update" aria-label="웹앱 업데이트" hidden><div><strong id="updateTitle" role="status" aria-live="polite"></strong><p id="updateNotice">적용하면 화면이 다시 열립니다. 현재 .magic 파일은 다시 선택해 주세요. 연습을 마친 뒤 적용하세요.</p><p id="updateActionStatus" role="status" aria-live="polite"></p></div><button id="applyUpdate" class="primary" aria-describedby="updateNotice">업데이트 적용 · 다시 열기</button></section>
-<section class="metronome" aria-label="메트로놈"><button id="metro" aria-pressed="false">메트로놈 켜기</button><div id="dots" aria-label="박자 표시"></div><span id="effective">120 BPM</span><label class="linked-choice"><input id="linked" type="checkbox" checked> 반주와 함께</label><span id="metroState" class="metro-state" role="status">꺼짐</span><details><summary>박자 설정</summary><div class="metro-settings"><label>원곡 BPM <input id="bpm" type="number" step="0.1" min="20" max="400" value="120"></label><label>박자 <input id="beats" type="number" min="1" max="16" value="4"> / <select id="unit"><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label><label>첫 박 (초) <input id="origin" type="number" min="-30" max="1800" value="0" step=".001"></label><button id="firstBeat">지금을 첫 박으로</button><label>메트로놈 음량 <input id="metroVolume" type="range" min="0" max="100" value="55"></label></div></details><p class="metro-help">메트로놈만 쓰려면 <b>‘반주와 함께’를 해제</b>하세요. 체크하면 반주가 재생되는 동안에만 소리가 납니다.</p></section>
 <div id="sessionBanner" hidden><div><strong id="sessionRole"></strong><span id="sessionReadiness" role="status"></span><span id="sessionLive" role="status"></span></div><div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
-<div class="workspace-toolbar"><button id="optionsToggle" aria-controls="optionsSidebar" aria-expanded="true">옵션 숨기기</button><nav class="practice-links" aria-label="연습 화면 바로가기"><a href="#playerControls">재생 조절로</a><a href="#scoreArea">악보로</a></nav></div>
+<div class="workspace-toolbar"><nav class="practice-links" aria-label="연습 화면 바로가기"><a href="#playerControls">재생 조절로</a><a href="#scoreArea">악보로</a></nav></div>
 <main><aside id="optionsSidebar" aria-label="연습 옵션"><section id="sessionSong" class="card" hidden><span class="step">SESSION · 지금 함께 연습하는 곡</span><h2 id="sessionTitle"></h2><p id="sessionClock"></p><p id="sessionFileStatus" class="small" role="status"></p><div class="session-actions"><button id="shareFile" hidden>내 GP 전체 파트 파일 공유</button><button id="getShared" class="primary" hidden>리더 파일 받기</button><label id="sessionOpenFile" class="file-button">내 .magic 파일 선택<input id="sessionFile" type="file"></label></div><label id="sessionVolumeLabel">내 반주 음량<input id="sessionVolume" type="range" min="0" max="100" value="75"></label></section>
 <!-- iPad can filter out .magic files. Validate archive contents after selection. -->
 <section class="card" id="soloFile"><span class="step">01 · 연습 파일</span><h2 id="title">준비한 곡을 열어 주세요</h2><p id="part">파일 목록에서 컴퓨터로 만든 .magic 파일을 선택하세요.</p><label class="file-button">.magic 파일 열기<input id="file" type="file"></label><p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
@@ -206,7 +268,7 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 <span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
 <button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
 </div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
-<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.1</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
+<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.2</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
 <footer class="support-footer">버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
 <nav id="scrollControls" class="scroll-controls" aria-label="화면과 악보 스크롤">
 <label for="pageScroll">화면<input id="pageScroll" type="range" min="0" max="0" value="0" step="1" aria-label="전체 화면 스크롤" disabled></label>
@@ -1429,7 +1491,9 @@ function tick() {
   clickUntil = to;
 }
 function updateMetro() {
-  $('metro').textContent = metro ? '메트로놈 끄기' : '메트로놈 켜기';
+  const action = metro ? '메트로놈 끄기' : '메트로놈 켜기';
+  $('metro').setAttribute('aria-label', action);
+  $('metro').title = action;
   $('metro').setAttribute('aria-pressed', String(metro));
   const beats = Math.round(number('beats', 1, 16, 4)); $('beats').value = beats;
   if ($('dots').children.length !== beats) $('dots').replaceChildren(...Array.from({length: beats}, () => {
@@ -1448,7 +1512,11 @@ function updateMetroState() {
     else if (nowPosition() < number('origin', -30, 1800, 0)) text = '설정한 첫 박을 기다리는 중';
     else text = '반주와 함께 재생 중';
   }
-  if ($('metroState').textContent !== text) $('metroState').textContent = text;
+  if ($('metroState').textContent !== text) {
+    $('metroState').textContent = text;
+    $('metro').title = $('metro').getAttribute('aria-label') + ' · ' + text;
+    $('metroSettings').querySelector('summary').title = '메트로놈 설정 · ' + text;
+  }
 }
 function updateDots() {
   let beat = null;
@@ -1991,17 +2059,23 @@ const scrollControlsObserver = new ResizeObserver(scheduleScrollControls);
 for (const element of [document.documentElement, document.body, $('viewport'), $('paper')])
   scrollControlsObserver.observe(element);
 let scoreExpanded = false, inertBefore = [];
+const appHeader = document.querySelector('.app-header'), headerHome = document.createComment('app-header');
+appHeader.before(headerHome);
 function expandScore(expanded) {
+  if (expanded === scoreExpanded) return;
   scoreExpanded = expanded;
   document.body.classList.toggle('score-expanded', expanded);
   $('scoreExpand').textContent = expanded ? '악보 화면 복원' : '악보 화면 채우기';
   $('scoreExpand').setAttribute('aria-pressed', String(expanded));
   if (expanded) {
+    // Move the same header, so its metronome keeps its position, state and clock.
+    $('scoreArea').prepend(appHeader);
     const outside = [...document.body.children].filter(element => !['MAIN', 'SCRIPT'].includes(element.tagName));
     outside.push($('optionsSidebar'));
     inertBefore = outside.map(element => [element, element.inert]);
     outside.forEach(element => { element.inert = true; });
   } else {
+    headerHome.after(appHeader);
     inertBefore.forEach(([element, inert]) => { element.inert = inert; });
     inertBefore = [];
   }
@@ -2010,7 +2084,9 @@ function expandScore(expanded) {
 }
 $('scoreExpand').onclick = () => expandScore(!scoreExpanded);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && scoreExpanded) { event.preventDefault(); expandScore(false); }
+  if (event.key === 'Escape' && scoreExpanded && !appHeader.querySelector('details[open]')) {
+    event.preventDefault(); expandScore(false);
+  }
 });
 scheduleScoreFit();
 let resizeFrame = 0;
@@ -2045,7 +2121,9 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   for (const {element, home} of optionHomes) {
     if (visible) home.after(element); else $('focusControls').append(element);
   }
-  $('optionsToggle').textContent = visible ? '옵션 숨기기' : '옵션 펼치기';
+  const action = visible ? '옵션 숨기기' : '옵션 펼치기';
+  $('optionsToggle').setAttribute('aria-label', action);
+  $('optionsToggle').title = action;
   $('optionsToggle').setAttribute('aria-expanded', String(visible));
   if (persist) {
     try { localStorage.setItem('magic-options-visible', String(visible)); } catch (_) {}
@@ -2124,6 +2202,35 @@ $('themeReset').onclick = () => {
   themeColors[document.documentElement.dataset.theme] = {};
   saveThemeColors();
 };
+// Keep settings over the workspace; opening a menu must not move the score.
+const headerPanels = [...document.querySelectorAll('.app-header details')];
+function closeHeaderPanel(panel, restoreFocus = false) {
+  panel.open = false;
+  if (restoreFocus) panel.querySelector('summary').focus({preventScroll: true});
+}
+for (const panel of headerPanels) {
+  panel.addEventListener('toggle', () => {
+    if (panel.open) for (const other of headerPanels) {
+      if (other !== panel) closeHeaderPanel(other);
+    }
+  });
+  panel.querySelector('.panel-close').onclick = () => closeHeaderPanel(panel, true);
+}
+document.addEventListener('pointerdown', event => {
+  for (const panel of headerPanels) {
+    if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const panel = headerPanels.find(item => item.open);
+  if (panel) { event.preventDefault(); closeHeaderPanel(panel, true); }
+});
+document.addEventListener('focusin', event => {
+  for (const panel of headerPanels) {
+    if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
+  }
+});
 function suspendAudio() {
   audioGeneration++; ensemble?.unready(); pause(); metro = false; updateMetro();
   if (ctx && ctx.state !== 'closed') ctx.suspend().catch(() => {});
@@ -2623,10 +2730,12 @@ class Ensemble {
     if (active) document.body.dataset.session = this.role; else delete document.body.dataset.session;
     $('playerControls').querySelector('.step').textContent = leader ? 'SESSION · 팀 전체 재생 조작' : '02 · 듣고 연습하기';
     $('loopControls').querySelector('.step').textContent = leader ? 'SESSION · 함께 반복 연습' : '03 · 어려운 구간 반복';
-    setText(document.querySelector('.metronome summary'), member ? '내 메트로놈 음량' : '박자 설정');
+    document.querySelector('.metronome summary').setAttribute('aria-label',
+      member ? '내 메트로놈 음량' : '메트로놈 설정');
     $('sessionBanner').hidden = !active; $('sessionSong').hidden = !active;
     $('sessionRole').textContent = `Session · ${leader ? '리더' : '멤버'} 활성 · ${this.code}`;
-    $('appHeading').textContent = active ? (leader ? '우리의 합주를 이끄는 화면' : '나의 파트에 집중하는 화면') : '나의 속도로, 한 마디씩.';
+    setText(document.querySelector('.brand-caption'),
+      active ? (leader ? '우리의 합주를 이끄는 화면' : '나의 파트에 집중하는 화면') : '나의 속도로, 한 마디씩.');
     if (active) {
       const readiness = this.readinessText();
       if ($('sessionReadiness').textContent !== readiness) $('sessionReadiness').textContent = readiness;

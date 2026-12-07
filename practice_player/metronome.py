@@ -8,12 +8,14 @@ import struct
 import time
 import wave
 
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QPoint, Qt, QTimer, QUrl
 from PySide6.QtMultimedia import QMediaPlayer, QSoundEffect
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QDoubleSpinBox,
+    QFormLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -217,6 +219,91 @@ class MetronomeBar(QWidget):
         self.timer.timeout.connect(self.tick)
         self.mode_changed()
 
+    def compact_header(self, parent):
+        # Reuse the controls and clock; only their layout changes in the popup.
+        keep = (self.toggle, self.volume, self.beats, self.unit, self.bpm_label, self.bpm,
+                self.linked, self.effective, self.dots, self.origin, self.align, self.mute,
+                self.state_label, self.help_label)
+
+        def clear_layout(layout):
+            while layout.count():
+                item = layout.takeAt(0)
+                if item.layout():
+                    clear_layout(item.layout())
+                elif item.widget():
+                    widget = item.widget()
+                    widget.hide()
+                    if widget not in keep:
+                        widget.deleteLater()
+
+        clear_layout(self.layout())
+        self.setFixedWidth(360)
+        form = QFormLayout()
+        meter = QHBoxLayout()
+        meter.addWidget(self.beats)
+        meter.addWidget(self.unit)
+        form.addRow(self.bpm_label, self.bpm)
+        form.addRow("박자", meter)
+        form.addRow("첫 박", self.origin)
+        form.addRow("음량", self.volume)
+        self.layout().addLayout(form)
+        for widget in (self.linked, self.align, self.mute, self.dots, self.toggle,
+                       self.state_label, self.help_label):
+            self.layout().addWidget(widget)
+        for widget in keep:
+            widget.setVisible(widget is not self.effective)
+        self.settings_panel = QDialog(parent, Qt.WindowType.Popup)
+        self.settings_panel.setObjectName("metronomeSettings")
+        self.settings_panel.setWindowTitle("메트로놈 설정")
+        panel_layout = QVBoxLayout(self.settings_panel)
+        panel_layout.addWidget(self)
+        close = QPushButton("닫기")
+        close.clicked.connect(self.settings_panel.hide)
+        panel_layout.addWidget(close, 0, Qt.AlignmentFlag.AlignRight)
+        self.settings_panel.hide()
+        compact = QWidget(parent)
+        compact.setObjectName("miniMetronome")
+        row = QHBoxLayout(compact)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(5)
+        self.mini_toggle = QPushButton()
+        self.mini_toggle.setObjectName("headerIcon")
+        self.mini_toggle.setFixedSize(40, 40)
+        self.mini_toggle.setCheckable(True)
+        self.mini_toggle.clicked.connect(self.toggle.click)
+        row.addWidget(self.mini_toggle)
+        self.settings_button = QPushButton()
+        self.settings_button.setObjectName("metroSummary")
+        self.settings_button.setMinimumHeight(40)
+        self.settings_button.setAccessibleName("메트로놈 설정")
+        self.settings_button.clicked.connect(self.show_settings)
+        row.addWidget(self.settings_button)
+        self.toggle.toggled.connect(self.update_compact)
+        self.update_compact()
+        return compact
+
+    def show_settings(self):
+        self.settings_panel.adjustSize()
+        anchor = self.settings_button.mapToGlobal(QPoint(0, self.settings_button.height() + 6))
+        bounds = self.settings_button.screen().availableGeometry()
+        anchor.setX(max(bounds.left(), min(anchor.x(), bounds.right()
+                                         - self.settings_panel.width() + 1)))
+        anchor.setY(max(bounds.top(), min(anchor.y(), bounds.bottom()
+                                        - self.settings_panel.height() + 1)))
+        self.settings_panel.move(anchor)
+        self.settings_panel.show()
+        self.bpm.setFocus()
+
+    def update_compact(self, *_):
+        if not hasattr(self, "mini_toggle"):
+            return
+        self.mini_toggle.setChecked(self.enabled)
+        action = "메트로놈 끄기" if self.enabled else "메트로놈 켜기"
+        self.mini_toggle.setAccessibleName(action)
+        self.mini_toggle.setToolTip(f"{action} · {self.state_label.text()}")
+        self.settings_button.setText(self.effective.text() + " ▾")
+        self.settings_button.setToolTip("메트로놈 설정 · " + self.state_label.text())
+
     def bind_track(self, settings_path):
         import json
 
@@ -336,6 +423,7 @@ class MetronomeBar(QWidget):
     def update_label(self):
         rate = self.player.playbackRate() if self.linked.isChecked() else 1
         self.effective.setText(f"{self.bpm.value() * rate:g} BPM")
+        self.update_compact()
         self.update_status()
 
     def update_status(self):
@@ -360,6 +448,7 @@ class MetronomeBar(QWidget):
                 text += " · 음량 0%"
         if self.state_label.text() != text:
             self.state_label.setText(text)
+            self.update_compact()
 
     def set_running(self, running):
         self.enabled = running

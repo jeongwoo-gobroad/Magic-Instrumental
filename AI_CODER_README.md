@@ -1,6 +1,32 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.1**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.2**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.2 compact header
+
+Desktop `MetronomeBar.compact_header` moves the existing controls into a bounded nonmodal
+Qt popup and supplies an icon toggle and BPM settings button. Keep one clock and the same
+controls/preferences; opening/closing a popup must never call reset or change transport.
+The logo, options toggle, theme selector and palette icon live outside the collapsible sidebar.
+Anchor the metronome to the expanded score-divider position to the right of the logo. Desktop
+tracks the last expanded splitter fraction; collapsing options does not move it. Web retains
+the normal sidebar column in the header grid and reparents the same header into scoreArea in
+expanded mode before applying outside inert states. Restore its home on exit. Escape dismisses
+an open header menu before leaving expanded mode. Do not recreate metronome or timer objects.
+`icons.py` draws original SVG pictograms in the current text color. Icon-only actions retain
+accessible names, tooltips and checked state. The full metronome status/help lives in its popup.
+
+Web settings use header `details` popovers outside document flow, with Escape, close-button,
+outside-pointer and focus-leave dismissal. Keep the metronome SVG, BPM and beat-dot DOM nodes
+stable: Session refresh changes the summary accessible label, never its textContent. Session
+role copy goes in the brand caption; the logo remains unchanged. Preserve member volume control
+and linked/tempo restrictions. Mobile controls accommodate the 3.5.1 vertical-scroll gutter.
+The default palettes and saved color formats are unchanged. The landing screenshot uses an
+explicit local light-mode blue/white preference and wholly authored study data; reproduce with
+tools/capture_header_screenshots.py. No score, archive, audio clock or analysis-format change.
+tests/test_header.py and test_web_header.py cover compact geometry, actual clicks, popup lifetime,
+unchanged clock, mobile overflow, both themes and unchanged score origin. Existing theme,
+metronome, Session, follow, scroll, annotation and update gates remain required.
 
 ## v3.5.1 independent page and score scroll controls
 

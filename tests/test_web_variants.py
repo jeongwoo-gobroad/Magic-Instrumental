@@ -501,7 +501,7 @@ def test_single_available_audio_and_options_preference_survive_reload_and_blocke
     page.reload()
     page.wait_for_function("typeof MagicPlayer !== 'undefined'")
     assert page.locator("#optionsSidebar").is_hidden()
-    assert page.locator("#optionsToggle").inner_text() == "옵션 펼치기"
+    assert page.locator("#optionsToggle").get_attribute("aria-label") == "옵션 펼치기"
     assert page.locator("#focusControls #play").is_disabled()
     assert page.locator("#audioChoice").is_hidden()
     page.locator("#optionsToggle").click()
