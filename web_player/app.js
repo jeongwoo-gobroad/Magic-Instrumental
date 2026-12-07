@@ -868,7 +868,8 @@ function expandScore(expanded) {
 }
 $('scoreExpand').onclick = () => expandScore(!scoreExpanded);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && scoreExpanded && !appHeader.querySelector('details[open]')) {
+  if (event.key === 'Escape' && scoreExpanded && !$('headerGuide').open &&
+      !appHeader.querySelector('details[open]')) {
     event.preventDefault(); expandScore(false);
   }
 });
@@ -1014,6 +1015,48 @@ document.addEventListener('focusin', event => {
   for (const panel of headerPanels) {
     if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
   }
+});
+const guideKey = 'magic-header-guide-v1';
+let guideOrigin = null;
+function positionHeaderGuide() {
+  if (!$('headerGuide').open) return;
+  const target = $('optionsToggle').getBoundingClientRect(), spot = $('guideSpotlight');
+  const card = $('headerGuide').querySelector('.guide-card');
+  spot.style.cssText = `left:${target.left - 5}px;top:${target.top - 5}px;width:${target.width + 10}px;height:${target.height + 10}px`;
+  const left = clamp(target.left, 12, Math.max(12, innerWidth - card.offsetWidth - 12));
+  const top = Math.max(12, Math.min(target.bottom + 18, innerHeight - card.offsetHeight - 12));
+  card.style.left = left + 'px'; card.style.top = top + 'px';
+}
+function showHeaderGuide(focus = document.activeElement) {
+  if ($('headerGuide').open) return;
+  guideOrigin = {focus, x: scrollX, y: scrollY};
+  for (const panel of headerPanels) closeHeaderPanel(panel);
+  if (!scoreExpanded) window.scrollTo({top: 0, behavior: 'instant'});
+  $('guideSpotlight').replaceChildren($('optionsToggle').querySelector('svg').cloneNode(true));
+  $('headerGuide').showModal();
+  positionHeaderGuide();
+}
+function dismissHeaderGuide() {
+  $('headerGuide').close();
+  try { localStorage.setItem(guideKey, 'seen'); } catch (_) {}
+  const origin = guideOrigin; guideOrigin = null;
+  if (origin) {
+    const focus = origin.focus?.tagName === 'BODY' ? $('optionsToggle') : origin.focus;
+    focus?.focus({preventScroll: true});
+    if (!scoreExpanded) window.scrollTo({left: origin.x, top: origin.y, behavior: 'instant'});
+  }
+}
+$('guideDone').onclick = dismissHeaderGuide;
+$('guideReplay').onclick = () => showHeaderGuide($('guideReplay'));
+$('headerGuide').addEventListener('cancel', event => {
+  event.preventDefault(); dismissHeaderGuide();
+});
+window.addEventListener('resize', positionHeaderGuide);
+window.visualViewport?.addEventListener('resize', positionHeaderGuide);
+requestAnimationFrame(() => {
+  let seen = false;
+  try { seen = localStorage.getItem(guideKey) === 'seen'; } catch (_) {}
+  if (!seen) showHeaderGuide();
 });
 function suspendAudio() {
   audioGeneration++; ensemble?.unready(); pause(); metro = false; updateMetro();

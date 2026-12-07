@@ -47,7 +47,13 @@
 <button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
 </div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
 <section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v/*VERSION*/</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
-<footer class="support-footer">버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
+<footer class="support-footer"><button id="guideReplay" type="button">버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
+<dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
+<div id="guideSpotlight" aria-hidden="true"></div>
+<div class="guide-card"><span class="step">처음 오셨나요?</span><h2 id="guideTitle">연습 옵션은 여기서 여닫아요</h2>
+<p id="guideDescription">로고 왼쪽의 조절 아이콘을 누르면 파일 열기·재생 설정이 있는 옵션 영역을 접거나 다시 펼칠 수 있어요. 악보를 더 넓게 보고 싶을 때 사용하세요.</p>
+<button id="guideDone" class="primary" type="button" autofocus>알겠어요</button></div>
+</dialog>
 <nav id="scrollControls" class="scroll-controls" aria-label="화면과 악보 스크롤">
 <label for="pageScroll">화면<input id="pageScroll" type="range" min="0" max="0" value="0" step="1" aria-label="전체 화면 스크롤" disabled></label>
 <label for="scoreScroll">악보<input id="scoreScroll" type="range" min="0" max="0" value="0" step="1" aria-label="악보 스크롤" aria-controls="viewport" disabled></label>

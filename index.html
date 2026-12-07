@@ -1,6 +1,16 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.2"><meta name="magic-build" content="9c09bd5b5a8fb3e1461b2c8f97abbd58910b78e51451536b259f7ae7785544fa"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.2"><meta name="magic-build" content="d2e9b1f93cfa84c6febc006a88bcf960dd1d73a5aad4b0c98c60617e7a72963c"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
 /* Header settings stay out of the document flow, leaving room for the score. */
+#headerGuide { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
+#headerGuide::backdrop { background: #101d32b8; }
+body:has(#headerGuide[open]) { overflow: hidden; }
+#guideSpotlight { position: fixed; display: grid; place-items: center; border: 3px solid white; border-radius: 15px; background: var(--soft); color: var(--accent); box-shadow: 0 0 0 6px #ffffff30; }
+#guideSpotlight svg { width: 22px; height: 22px; }
+.guide-card { position: fixed; width: min(350px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 20px 60px #0004; }
+.guide-card h2 { font-size: 21px; margin: 10px 0 12px; }
+.guide-card p { line-height: 1.7; }
+.guide-card button { width: 100%; }
+#guideReplay { font-size: 13px; margin-bottom: 8px; background: transparent; }
 /* The score keeps its aspect ratio while the viewing area uses the available screen. */
 body #scoreArea #viewport { min-height: 160px; }
 body.score-expanded { overflow: hidden; }
@@ -269,7 +279,13 @@ body[data-session] .app-header .linked-choice { display: none; }
 <button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
 </div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
 <section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.2</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
-<footer class="support-footer">버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
+<footer class="support-footer"><button id="guideReplay" type="button">버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
+<dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
+<div id="guideSpotlight" aria-hidden="true"></div>
+<div class="guide-card"><span class="step">처음 오셨나요?</span><h2 id="guideTitle">연습 옵션은 여기서 여닫아요</h2>
+<p id="guideDescription">로고 왼쪽의 조절 아이콘을 누르면 파일 열기·재생 설정이 있는 옵션 영역을 접거나 다시 펼칠 수 있어요. 악보를 더 넓게 보고 싶을 때 사용하세요.</p>
+<button id="guideDone" class="primary" type="button" autofocus>알겠어요</button></div>
+</dialog>
 <nav id="scrollControls" class="scroll-controls" aria-label="화면과 악보 스크롤">
 <label for="pageScroll">화면<input id="pageScroll" type="range" min="0" max="0" value="0" step="1" aria-label="전체 화면 스크롤" disabled></label>
 <label for="scoreScroll">악보<input id="scoreScroll" type="range" min="0" max="0" value="0" step="1" aria-label="악보 스크롤" aria-controls="viewport" disabled></label>
@@ -2084,7 +2100,8 @@ function expandScore(expanded) {
 }
 $('scoreExpand').onclick = () => expandScore(!scoreExpanded);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && scoreExpanded && !appHeader.querySelector('details[open]')) {
+  if (event.key === 'Escape' && scoreExpanded && !$('headerGuide').open &&
+      !appHeader.querySelector('details[open]')) {
     event.preventDefault(); expandScore(false);
   }
 });
@@ -2230,6 +2247,48 @@ document.addEventListener('focusin', event => {
   for (const panel of headerPanels) {
     if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
   }
+});
+const guideKey = 'magic-header-guide-v1';
+let guideOrigin = null;
+function positionHeaderGuide() {
+  if (!$('headerGuide').open) return;
+  const target = $('optionsToggle').getBoundingClientRect(), spot = $('guideSpotlight');
+  const card = $('headerGuide').querySelector('.guide-card');
+  spot.style.cssText = `left:${target.left - 5}px;top:${target.top - 5}px;width:${target.width + 10}px;height:${target.height + 10}px`;
+  const left = clamp(target.left, 12, Math.max(12, innerWidth - card.offsetWidth - 12));
+  const top = Math.max(12, Math.min(target.bottom + 18, innerHeight - card.offsetHeight - 12));
+  card.style.left = left + 'px'; card.style.top = top + 'px';
+}
+function showHeaderGuide(focus = document.activeElement) {
+  if ($('headerGuide').open) return;
+  guideOrigin = {focus, x: scrollX, y: scrollY};
+  for (const panel of headerPanels) closeHeaderPanel(panel);
+  if (!scoreExpanded) window.scrollTo({top: 0, behavior: 'instant'});
+  $('guideSpotlight').replaceChildren($('optionsToggle').querySelector('svg').cloneNode(true));
+  $('headerGuide').showModal();
+  positionHeaderGuide();
+}
+function dismissHeaderGuide() {
+  $('headerGuide').close();
+  try { localStorage.setItem(guideKey, 'seen'); } catch (_) {}
+  const origin = guideOrigin; guideOrigin = null;
+  if (origin) {
+    const focus = origin.focus?.tagName === 'BODY' ? $('optionsToggle') : origin.focus;
+    focus?.focus({preventScroll: true});
+    if (!scoreExpanded) window.scrollTo({left: origin.x, top: origin.y, behavior: 'instant'});
+  }
+}
+$('guideDone').onclick = dismissHeaderGuide;
+$('guideReplay').onclick = () => showHeaderGuide($('guideReplay'));
+$('headerGuide').addEventListener('cancel', event => {
+  event.preventDefault(); dismissHeaderGuide();
+});
+window.addEventListener('resize', positionHeaderGuide);
+window.visualViewport?.addEventListener('resize', positionHeaderGuide);
+requestAnimationFrame(() => {
+  let seen = false;
+  try { seen = localStorage.getItem(guideKey) === 'seen'; } catch (_) {}
+  if (!seen) showHeaderGuide();
 });
 function suspendAudio() {
   audioGeneration++; ensemble?.unready(); pause(); metro = false; updateMetro();
