@@ -769,12 +769,14 @@ $('partSelect').onchange = async () => {
   finally { $('partSelect').disabled = loading || !ready; }
 };
 $('zoom').onchange = resizePaper;
-// Measure the space below the actual controls, including wrapped labels and banners.
+// Use the document's layout origin: scrolling must not resize its own scroll range.
 function fitScoreViewport() {
   const view = $('viewport'), expanded = document.body.classList.contains('score-expanded');
   if (expanded || matchMedia('(min-width: 701px)').matches) {
     const height = window.visualViewport?.height || window.innerHeight;
-    const top = view.getBoundingClientRect().top;
+    const top = expanded ? view.getBoundingClientRect().top :
+      document.querySelector('main').getBoundingClientRect().top + window.scrollY +
+      view.getBoundingClientRect().top - $('scoreArea').getBoundingClientRect().top;
     const available = Math.max(expanded ? 1 : 160, Math.floor(height - top - (expanded ? 0 : 12)));
     if (view.style.height !== available + 'px') view.style.height = available + 'px';
   } else view.style.removeProperty('height');
@@ -784,13 +786,43 @@ function scheduleScoreFit() {
   if (!layoutFrame) layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; fitScoreViewport(); });
 }
 const layoutObserver = new ResizeObserver(scheduleScoreFit);
-for (const element of document.querySelectorAll('body > :not(script), .score-toolbar, #focusControls')) {
-  if (element.tagName !== 'MAIN') layoutObserver.observe(element);
+for (const element of document.querySelectorAll('body > :not(script), #scoreArea > :not(#viewport)')) {
+  if (element.tagName !== 'MAIN' && element.id !== 'scrollControls') layoutObserver.observe(element);
 }
 new MutationObserver(scheduleScoreFit).observe(document.body, {attributes: true, attributeFilter: ['class', 'data-session']});
 window.addEventListener('resize', scheduleScoreFit);
-window.addEventListener('scroll', scheduleScoreFit, {passive: true});
 window.visualViewport?.addEventListener('resize', scheduleScoreFit);
+// Keep two touch-friendly sliders independent of native overlay scrollbars.
+function syncScrollControls() {
+  const view = $('viewport'), page = document.scrollingElement;
+  for (const [id, position, maximum] of [
+    ['pageScroll', window.scrollY, page.scrollHeight - page.clientHeight],
+    ['scoreScroll', view.scrollTop, view.scrollHeight - view.clientHeight]
+  ]) {
+    const slider = $(id), limit = id === 'scoreScroll' && !archive ? 0 : Math.max(0, maximum);
+    slider.max = String(limit); slider.value = String(clamp(position, 0, limit));
+    slider.disabled = limit <= 0;
+    slider.setAttribute('aria-valuetext', Math.round(limit ? position / limit * 100 : 0) + '%');
+  }
+}
+let scrollControlsFrame = 0;
+function scheduleScrollControls() {
+  if (!scrollControlsFrame) scrollControlsFrame = requestAnimationFrame(() => {
+    scrollControlsFrame = 0; syncScrollControls();
+  });
+}
+$('pageScroll').oninput = event => {
+  window.scrollTo({top: Number(event.target.value), behavior: 'instant'});
+};
+$('scoreScroll').oninput = event => {
+  $('follow').checked = false; resetFollow();
+  $('viewport').scrollTop = Number(event.target.value);
+};
+window.addEventListener('scroll', scheduleScrollControls, {passive: true});
+$('viewport').addEventListener('scroll', scheduleScrollControls, {passive: true});
+const scrollControlsObserver = new ResizeObserver(scheduleScrollControls);
+for (const element of [document.documentElement, document.body, $('viewport'), $('paper')])
+  scrollControlsObserver.observe(element);
 let scoreExpanded = false, inertBefore = [];
 function expandScore(expanded) {
   scoreExpanded = expanded;

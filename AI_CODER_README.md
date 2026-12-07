@@ -1,6 +1,18 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.1**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.1 independent page and score scroll controls
+
+In the web player, hidden options expose two fixed vertical range inputs: pageScroll controls the
+outer document, scoreScroll controls viewport.scrollTop and disables following. ResizeObserver and
+passive scroll events synchronize both ranges, including lazy pages, zoom and automatic following.
+Keep their reserved right gutter out of expanded score mode. Native scroll, keyboard and touch remain
+available. Viewport fitting uses main's document origin plus the actual score-control heights, not
+its scroll-dependent sticky position. Never resize the score in response to outer scrolling: that
+changed document height and kept pushing the footer away. Observe annotation controls too.
+The desktop runtime and landing page only change version. tests/test_web_scroll.py checks PDF/GP,
+phone/tablet/desktop sizes, range dragging/keyboard, independent positions and stable bottom bounds.
 
 ## v3.5.0 timing edits and annotation modes
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.0"><meta name="magic-build" content="/*BUILD*/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/*STYLE*/</style></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.1"><meta name="magic-build" content="/*BUILD*/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/*STYLE*/</style></head>
 <body>
 
 <header><div><span class="eyebrow">MAGIC INSTRUMENTAL</span><h1 id="appHeading">나의 속도로, 한 마디씩.</h1></div><button id="theme" aria-label="밝은 화면과 어두운 화면 전환">☼ 화면</button></header>
@@ -50,4 +50,8 @@
 </div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
 <section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v/*VERSION*/</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
 <footer class="support-footer">버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
+<nav id="scrollControls" class="scroll-controls" aria-label="화면과 악보 스크롤">
+<label for="pageScroll">화면<input id="pageScroll" type="range" min="0" max="0" value="0" step="1" aria-label="전체 화면 스크롤" disabled></label>
+<label for="scoreScroll">악보<input id="scoreScroll" type="range" min="0" max="0" value="0" step="1" aria-label="악보 스크롤" aria-controls="viewport" disabled></label>
+</nav>
 <script>/*VENDOR*/</script><script>/*ARCHIVE*/</script><script>/*APP*/</script><script>/*ENSEMBLE*/</script></body></html>
