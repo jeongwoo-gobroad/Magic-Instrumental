@@ -60,6 +60,10 @@ aside, .card, .score-area, select { min-width: 0; }
 body[data-session] #audioChoice { order: -1; }
 .small, #status, .metro-help, .score-toolbar label, .score-toolbar select,
 .range-pair label, #clock, #effective { font-size: 13px; }
+#loopControls > .step { display: block; margin-bottom: 6px; }
+#loopControls > label { display: flex; gap: 10px; }
+#loopControls > label > input { flex: 0 0 23px; margin: 0; }
+#loopControls > .small { margin: 8px 0 0; }
 :root:not([data-theme=dark]) { --muted: #53665e; }
 .score-toolbar > div:has(#measure) { display: grid; margin-right: auto; }
 #partChoice { max-width: 100%; flex-wrap: wrap; }

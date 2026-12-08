@@ -1,6 +1,17 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.2**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.3**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.3 measure-loop layout
+
+The web loop card keeps its section title on a block line and each checkbox label on a
+separate flex row. Scope these rules to direct children of `#loopControls`; preserve
+Session member hiding and the start/end label grid. Keep checkbox dimensions fixed
+when text wraps. Desktop `RegionLoop` uses a standalone enable row, then start/end
+selectors, then the per-repeat count, with keyboard focus following that visual order.
+Signal connections, saved settings, timing and playback behavior remain unchanged.
+Regenerate web HTML/service worker, and keep the landing version/download links and
+current player preview synchronized.
 
 ## v3.5.2 compact header
 

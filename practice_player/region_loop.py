@@ -8,7 +8,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QHBoxLayout,
+    QGridLayout,
     QLabel,
     QPushButton,
     QVBoxLayout,
@@ -49,10 +49,26 @@ class RegionLoop(QWidget):
         self._updating = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
-        row = QHBoxLayout()
+        layout.setSpacing(8)
         self.enabled = QCheckBox("마디 구간 반복")
         self.enabled.setToolTip("시작·끝 마디를 고른 뒤 체크하고 재생하세요. 끝 마디도 포함합니다.")
+        layout.addWidget(self.enabled)
+        self.first, self.last = QComboBox(), QComboBox()
+        self.current_first, self.current_last = QPushButton("현재 마디"), QPushButton("현재 마디")
+        ranges = QGridLayout()
+        ranges.setColumnStretch(1, 1)
+        for row, (label, combo, button) in enumerate((
+            ("시작", self.first, self.current_first), ("끝", self.last, self.current_last)
+        )):
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(12)
+            combo.setMaxVisibleItems(16)
+            combo.setAccessibleName(f"구간 반복 {label} 마디와 연주 회차")
+            button.setAccessibleName(f"현재 마디를 구간 {label}으로 지정")
+            ranges.addWidget(QLabel(label), row, 0)
+            ranges.addWidget(combo, row, 1)
+            ranges.addWidget(button, row, 2)
+        layout.addLayout(ranges)
         self.count_each = QCheckBox("매회 드럼 카운트")
         self.count_each.setToolTip(
             "처음 진입과 매 반복마다 카운트합니다. 위의 카운트 마디 수·메트로놈 음량을 사용합니다."
@@ -60,24 +76,12 @@ class RegionLoop(QWidget):
         self.count_each.setChecked(
             str(preferences.value("region_loop/count_each", "false")).lower() in {"true", "1"}
         )
-        row.addWidget(self.enabled)
-        row.addWidget(self.count_each)
-        row.addStretch()
-        layout.addLayout(row)
-        self.first, self.last = QComboBox(), QComboBox()
-        self.current_first, self.current_last = QPushButton("현재 마디"), QPushButton("현재 마디")
-        for label, combo, button in (("시작", self.first, self.current_first),
-                                     ("끝", self.last, self.current_last)):
-            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-            combo.setMinimumContentsLength(12)
-            combo.setMaxVisibleItems(16)
-            combo.setAccessibleName(f"구간 반복 {label} 마디와 연주 회차")
-            button.setAccessibleName(f"현재 마디를 구간 {label}으로 지정")
-            line = QHBoxLayout()
-            line.addWidget(QLabel(label))
-            line.addWidget(combo, 1)
-            line.addWidget(button)
-            layout.addLayout(line)
+        layout.addWidget(self.count_each)
+        QWidget.setTabOrder(self.enabled, self.first)
+        QWidget.setTabOrder(self.first, self.current_first)
+        QWidget.setTabOrder(self.current_first, self.last)
+        QWidget.setTabOrder(self.last, self.current_last)
+        QWidget.setTabOrder(self.current_last, self.count_each)
         self.hint = QLabel()
         self.hint.setObjectName("muted")
         self.hint.setWordWrap(True)

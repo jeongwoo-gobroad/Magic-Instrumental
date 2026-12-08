@@ -1,5 +1,11 @@
 # Magic-Instrumental
 
+## 3.5.3: clearer measure-range controls
+
+The measure-loop checkbox now has its own row. Desktop and web place loop activation,
+start/end measures, and the per-repeat drum count in that order. The web section title
+sits above the controls, keeping labels and checkboxes aligned on small screens.
+
 ## 3.5.2: a compact practice header
 
 The metronome sits to the right of the logo, above the score divider of the expanded layout.
@@ -55,7 +61,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.5.2** · Mac / Windows / web player
+Current version: **3.5.3** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -68,7 +74,7 @@ The large **재생** (Play) button is on the left of the fixed transport row at 
 
 ## Install and open
 
-Download the [3.5.2 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.2/Magic-Instrumental-3.5.2.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.5.3 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.3/Magic-Instrumental-3.5.3.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 

@@ -1,8 +1,8 @@
 # Landing page — developer deployment branch
 
-## 3.5.2 compact header and blue/white hero
+## 3.5.3 version and downloads
 
-The landing version and immutable download URLs use 3.5.2. The hero is an actual web-player
+The landing version and immutable download URLs use 3.5.3. The hero is an actual web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`; this also writes desktop/phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The public image

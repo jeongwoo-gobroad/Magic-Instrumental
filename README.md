@@ -1,5 +1,11 @@
 # Magic-Instrumental
 
+## 3.5.3 · 정돈된 마디 구간 반복
+
+**마디 구간 반복** 체크박스를 독립된 줄에 배치했습니다.
+앱·웹 모두 반복 사용, 시작·끝 마디, 매회 드럼 카운트 순서로 조절합니다.
+웹에서는 구간 제목과 체크박스를 분리해 작은 화면에서도 자연스럽게 정렬합니다.
+
 ## 3.5.2 · 더 넓어진 연습 화면
 
 로고 오른쪽, **옵션을 펼쳤을 때의 악보 구분선 위**에 미니 메트로놈이 있습니다.
@@ -61,7 +67,7 @@ PDF 음표 인식 결과와 실제 마디 배치가 맞지 않고 별도 GP·Mus
 
 Mac·Windows에서 보컬·기타·드럼·베이스·키보드를 분리하고, 속도와 키를 바꾸며 연습하는 무료 오픈소스 프로그램입니다. PDF 악보 또는 Guitar Pro의 원하는 파트를 함께 볼 수 있습니다. **원곡과 원하는 분리 음원 여러 개, 악보를 `.magic` 파일 하나로 저장**해 PC·iPad·Android에서 골라 재생할 수 있습니다.
 
-현재 버전: **3.5.2** · Mac / Windows / 웹 재생기
+현재 버전: **3.5.3** · Mac / Windows / 웹 재생기
 
 [소개·설치 안내](https://music-helper.duckdns.org/) · [English](README.en.md) · [자세한 사용법](docs/USER_GUIDE.md) · [태블릿 사용법](web_player/README.md) · [업데이트 내역](CHANGELOG.md) · [개발자 문서](CONTRIBUTING.md)
 
@@ -80,7 +86,7 @@ Mac·Windows에서 보컬·기타·드럼·베이스·키보드를 분리하고,
 
 Python·Java를 따로 설치하거나 명령어를 입력할 필요가 없습니다. 처음에는 인터넷 연결과 수 GB의 빈 공간이 필요합니다.
 
-1. [3.5.2 설치 파일 받기](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.2/Magic-Instrumental-3.5.2.zip)를 눌러 설치 ZIP을 받습니다.
+1. [3.5.3 설치 파일 받기](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.3/Magic-Instrumental-3.5.3.zip)를 눌러 설치 ZIP을 받습니다.
 2. 받은 ZIP 파일을 **완전히 압축 해제**합니다.
 3. 아래 표의 **처음 한 번** 파일을 더블클릭합니다. **설치 완료**가 나올 때까지 기다립니다.
 4. 이후에는 **평소 실행** 파일을 더블클릭합니다.
