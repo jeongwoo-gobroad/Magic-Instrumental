@@ -15,6 +15,11 @@ Signal connections, saved settings, timing and playback behavior remain unchange
 Regenerate web HTML/service worker, and keep the landing version/download links and
 current player preview synchronized.
 
+The resize/wheel scroll regression waits for the rendered paper width and vertical
+padding to match the resized viewport before reading its baseline. A fixed 200 ms
+sleep could capture the previous score size on a busy runner. Keep the subsequent
+wheel input, 300 ms observation and all scroll/transport equality assertions intact.
+
 ## v3.5.2 compact header
 
 Desktop `MetronomeBar.compact_header` moves the existing controls into a bounded nonmodal

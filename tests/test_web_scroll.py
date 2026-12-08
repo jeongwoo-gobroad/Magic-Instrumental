@@ -96,7 +96,13 @@ def test_wheel_and_resize_keep_document_bottom_reachable(page, follow_files):
     page.locator("#follow").uncheck()
     for width, height in [(1180, 820), (1024, 768), (768, 1024)]:
         page.set_viewport_size({"width": width, "height": height})
-        page.wait_for_timeout(200)
+        # ResizeObserver가 악보 크기를 맞춘 뒤 휠 동작의 기준값을 읽는다.
+        page.wait_for_function("""() => {
+          const view = document.getElementById('viewport');
+          const paper = document.getElementById('paper');
+          return Math.abs(paper.clientWidth - view.clientWidth) <= 1 &&
+            Math.abs(parseFloat(getComputedStyle(paper).paddingTop) - view.clientHeight / 2) <= 1;
+        }""")
         page.evaluate("scrollTo(0, document.scrollingElement.scrollHeight)")
         wait_at_bottom(page, "page")
         before = scroll_state(page)
