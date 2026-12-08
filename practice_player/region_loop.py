@@ -4,7 +4,7 @@
 import hashlib
 import json
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -52,7 +52,7 @@ class RegionLoop(QWidget):
         layout.setSpacing(8)
         self.enabled = QCheckBox("마디 구간 반복")
         self.enabled.setToolTip("시작·끝 마디를 고른 뒤 체크하고 재생하세요. 끝 마디도 포함합니다.")
-        layout.addWidget(self.enabled)
+        layout.addWidget(self.enabled, 0, Qt.AlignmentFlag.AlignLeft)
         self.first, self.last = QComboBox(), QComboBox()
         self.current_first, self.current_last = QPushButton("현재 마디"), QPushButton("현재 마디")
         ranges = QGridLayout()
@@ -76,7 +76,7 @@ class RegionLoop(QWidget):
         self.count_each.setChecked(
             str(preferences.value("region_loop/count_each", "false")).lower() in {"true", "1"}
         )
-        layout.addWidget(self.count_each)
+        layout.addWidget(self.count_each, 0, Qt.AlignmentFlag.AlignLeft)
         QWidget.setTabOrder(self.enabled, self.first)
         QWidget.setTabOrder(self.first, self.current_first)
         QWidget.setTabOrder(self.current_first, self.last)

@@ -9,6 +9,8 @@ separate flex row. Scope these rules to direct children of `#loopControls`; pres
 Session member hiding and the start/end label grid. Keep checkbox dimensions fixed
 when text wraps. Desktop `RegionLoop` uses a standalone enable row, then start/end
 selectors, then the per-repeat count, with keyboard focus following that visual order.
+Align both native checkboxes left at their content width so the widget center stays
+inside Qt's indicator/label hit area instead of unused row space.
 Signal connections, saved settings, timing and playback behavior remain unchanged.
 Regenerate web HTML/service worker, and keep the landing version/download links and
 current player preview synchronized.
