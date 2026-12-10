@@ -7,8 +7,10 @@ Source version: **3.5.4**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` 
 In the collapsed web layout, keep the score card in document flow and give the score viewport one
 screen of height. The page slider can then scroll the quick controls and score toolbar offscreen.
 Keep fullscreen fitting separate. On desktop, the outer QScrollArea scrolls the whole workspace.
-Only the collapsed layout gives PdfView a screen-height minimum. Restore the top and the regular
-splitter layout when reopening options. Page scrolling must preserve follow, score position and transport.
+Only the collapsed layout gives PdfView a screen-height minimum. With options open, size the
+workspace to the window so that small windows scroll inside the options and score tools.
+Restore the top and the splitter when reopening options. Page scrolling must preserve follow,
+score position and transport.
 
 ## v3.5.3 measure-loop layout
 

@@ -748,6 +748,7 @@ def test_collapsed_options_keep_audio_choices_transport_and_score_state(
     QTest.qWait(150)
     assert window.controller.isVisible()
     assert not outer_bar.isVisible() and outer_bar.value() == 0
+    assert window.page_scroll.widget().size() == window.page_scroll.viewport().size()
     assert abs(window.main_splitter.sizes()[0] - expanded_sizes[0]) <= 2
     QTest.mouseClick(window.options_toggle, Qt.MouseButton.LeftButton)
     window.preferences.sync()

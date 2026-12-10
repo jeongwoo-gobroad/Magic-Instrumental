@@ -880,7 +880,6 @@ class Window(QMainWindow):
         outer.addWidget(self.support)
         self.page_scroll = QScrollArea()
         self.page_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.page_scroll.setWidgetResizable(True)
         self.page_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.page_scroll.verticalScrollBar().setAccessibleName("전체 화면 스크롤")
         self.page_scroll.setWidget(container)
@@ -898,8 +897,11 @@ class Window(QMainWindow):
 
     def fit_page_scroll(self):
         # 악보 한 화면을 확보하면 바깥 스크롤로 위쪽 도구를 모두 올릴 수 있다.
-        height = 0 if self.options_toggle.isChecked() else self.page_scroll.height()
-        self.score_panel.view.setMinimumHeight(height)
+        if self.options_toggle.isChecked():
+            self.score_panel.view.setMinimumHeight(0)
+            self.page_scroll.widget().resize(self.page_scroll.size())
+        else:
+            self.score_panel.view.setMinimumHeight(self.page_scroll.height())
 
     def align_header(self, *_):
         if not hasattr(self, "header_brand"):
@@ -952,6 +954,7 @@ class Window(QMainWindow):
             if not self.score_visible.isChecked():
                 self.score_visible.setChecked(True)
         self.controller.setVisible(visible)
+        self.page_scroll.setWidgetResizable(not visible)
         self.page_scroll.setVerticalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff if visible
             else Qt.ScrollBarPolicy.ScrollBarAsNeeded
