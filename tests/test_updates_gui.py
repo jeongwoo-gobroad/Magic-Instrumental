@@ -208,7 +208,8 @@ def test_gui_update_button_preserves_busy_work_and_reports_launch_errors(
         assert len(calls) == 1 and not window.isVisible()
         assert bar.checker.closed
         assert "버그 및 개선 사항 제보:" in window.support.text()
-        assert "mailto:pps.jeongwoo@gmail.com" in window.support.text()
+        email = "jeongwoo.gobroad@gmail.com"
+        assert f'href="mailto:{email}">{email}</a>' in window.support.text()
     finally:
         window.worker = None
         window.close()

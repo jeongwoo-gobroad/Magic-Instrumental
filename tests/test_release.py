@@ -66,7 +66,7 @@ def test_public_bundle_excludes_media_settings_and_preserves_launch_modes(tmp_pa
     checksums = (tmp_path / 'dist/SHA256SUMS.txt').read_text()
     assert hashlib.sha256(helper.read_bytes()).hexdigest() in checksums
     # Only the user's explicitly authorized public support address is exempt.
-    (tmp_path / "README.md").write_text("pps.jeongwoo@gmail.com", encoding="utf-8")
+    (tmp_path / "README.md").write_text("jeongwoo.gobroad@gmail.com", encoding="utf-8")
     public_files(tmp_path)
     (tmp_path / "README.md").write_text("private" + "@" + "example.invalid", encoding="utf-8")
     with pytest.raises(ValueError, match="Email address"):

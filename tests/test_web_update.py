@@ -232,6 +232,9 @@ def verify_landing_layout(page):
     page.route("https://raw.githubusercontent.com/**/docs/images/web-hero.png",
                lambda route: route.fulfill(path=str(root / "docs/images/web-hero.png")))
     page.set_content((root / "landing/index.html").read_text(encoding="utf-8"))
+    contact = page.locator('footer a[href^="mailto:"]')
+    assert contact.inner_text() == "jeongwoo.gobroad@gmail.com"
+    assert contact.get_attribute("href") == "mailto:jeongwoo.gobroad@gmail.com"
     install = page.locator("#tablet-install")
     cards = install.locator(".platform")
     assert cards.locator("h3").all_text_contents() == [

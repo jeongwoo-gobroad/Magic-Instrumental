@@ -69,6 +69,8 @@ from .variants import (
     variant_label,
 )
 
+SUPPORT_EMAIL = "jeongwoo.gobroad@gmail.com"
+
 STYLE = """
 QWidget { background: #11151d; color: #e7edf7; font-size: 14px; }
 QMainWindow { background: #11151d; }
@@ -870,10 +872,7 @@ class Window(QMainWindow):
         self.feedback_row.addWidget(self.cancel_button)
         outer.addWidget(self.feedback_bar)
         outer.addWidget(self.main_splitter, 1)
-        self.support = QLabel(
-            '버그 및 개선 사항 제보: '
-            '<a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a>'
-        )
+        self.support = QLabel()
         self.support.setObjectName("muted")
         self.support.setOpenExternalLinks(True)
         self.support.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1653,8 +1652,7 @@ class Window(QMainWindow):
         link_color = colors.get("foreground", "#12624e" if mode == "light" else "#87ddc4")
         self.support.setText(
             '버그 및 개선 사항 제보: '
-            f'<a style="color:{link_color}" href="mailto:pps.jeongwoo@gmail.com">'
-            'pps.jeongwoo@gmail.com</a>'
+            f'<a style="color:{link_color}" href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a>'
         )
         self.preferences.setValue("theme", mode)
 

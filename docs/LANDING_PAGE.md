@@ -1,8 +1,8 @@
 # Landing page — developer deployment branch
 
-## 3.5.4 version and downloads
+## 3.5.5 version and downloads
 
-The landing version and immutable download URLs use 3.5.4. The hero is an actual web-player
+The landing version and immutable download URLs use 3.5.5. The hero is an actual web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`; this also writes desktop/phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The public image
@@ -15,7 +15,7 @@ This branch contains the independent introduction/install page for Magic-Instrum
 - `index.html`: standalone HTML/CSS; no account, upload, runtime JavaScript or application backend dependency.
 - `LICENSE`: GPL-3.0-only for original page code.
 - The visible Session link opens the existing GitHub Pages player.
-- The footer includes the requested public author/CV attribution and the main repository's third-party notice link.
+- The footer links to jeongwoo.gobroad@gmail.com for bug reports and suggestions, the author’s CV and the third-party notices.
 
 The integrated source is `landing/index.html` on `main`. Publish a reviewed copy here and deploy this branch to a separate static web root. Operator configuration belongs in developer documentation and private server files, never in the page. See the main branch's [deployment guide](https://github.com/jeongwoo-gobroad/Magic-Instrumental/blob/main/docs/DEPLOYMENT_BRANCHES.md).
 

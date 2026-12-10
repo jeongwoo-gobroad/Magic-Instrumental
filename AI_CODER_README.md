@@ -1,6 +1,6 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.4**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.5**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
 
 ## v3.5.4 page scrolling with options hidden
 
@@ -478,7 +478,7 @@ Playwright `fill()` on a range input emits both `input` and `change` (verified i
 
 `UpdateBar` always shows the current version. A newer release exposes notes and the explicit close-and-update button, disabled while a worker is active. OS handoff opens the existing visible updater launcher; a launch error stays inline and keeps the GUI open. Close normally saves preferences and releases native audio and process locks. Both native launchers now pass `--wait-for-app`: `update_lock` waits up to 60 seconds for GUI and bootstrap shared locks to release, then takes the exclusive lock. Never force-terminate another instance; timeout preserves files. Native self-replacement, process lock waiting and asynchronous network failures are regression tested. Old 2.2 updater path policy accepts this release; no new root program filename was introduced.
 
-Both desktop and web have the exact user-authorized public footer “버그 및 개선 사항 제보” and a mailto link. `tools/build_release.py` permits only the explicitly authorized public support address, retaining rejection of every other email address and private data. Do not infer permission to publish other operator contact details. Regenerate web index/service worker together and synchronize the mobile-player root copies. `docs/images/update-notice.png` is a real Qt capture with explicit example older/newer version metadata and no user media; `tools/capture_update_screenshot.py` reproduces it.
+The desktop app, web player and landing page display jeongwoo.gobroad@gmail.com in the “버그 및 개선 사항 제보” footer and use it as the mailto recipient. `tools/build_release.py` permits only the explicitly authorized public support address, retaining rejection of every other email address and private data. Do not infer permission to publish other operator contact details. Regenerate web index/service worker together and synchronize the mobile-player root copies. `docs/images/update-notice.png` is a real Qt capture with explicit example older/newer version metadata and no user media; `tools/capture_update_screenshot.py` reproduces it.
 
 
 ## v2.3.1 Windows startup isolation

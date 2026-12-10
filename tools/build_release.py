@@ -116,7 +116,7 @@ def public_files(root: Path = ROOT) -> list[Path]:
             raise ValueError(f"Possible credential in {path.relative_to(root)}")
         # Explicitly authorized public bug-report address; keep all other email checks.
         emails = re.findall(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", content)
-        if any(address != "pps.jeongwoo@gmail.com" for address in emails):
+        if any(address != "jeongwoo.gobroad@gmail.com" for address in emails):
             raise ValueError(f"Email address in {path.relative_to(root)}")
     return sorted(paths)
 
