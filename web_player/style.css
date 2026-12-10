@@ -114,6 +114,8 @@ body[data-session] #audioChoice { order: -1; }
 .audio-choice details p { margin: 4px 0 0; }
 .audio-choice #audioOriginalNotice { margin-top: 10px; }
 body.options-hidden main { grid-template-columns: minmax(0, 1fr); }
+body.options-hidden:not(.score-expanded) #scoreArea { position: relative; top: 0; }
+body.options-hidden:not(.score-expanded) #viewport { height: 100dvh; }
 .focus-controls { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 8px 24px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .focus-controls .audio-choice { grid-row: span 2; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
 .focus-controls .transport { margin: 0; }
@@ -122,9 +124,7 @@ body[data-session=member] .focus-controls #transportControls { display: none; }
 body[data-session=member] .focus-controls #status { align-self: center; }
 @media (min-width: 701px) {
   #viewport { height: calc(100dvh - 321px); }
-  body.options-hidden #viewport { height: calc(100dvh - 465px); min-height: 300px; }
   body[data-session] #viewport { height: calc(100dvh - 386px); }
-  body[data-session].options-hidden #viewport { height: calc(100dvh - 530px); min-height: 300px; }
 }
 @media (max-width: 900px) {
   .workspace-toolbar { margin: 0 16px 12px; }
