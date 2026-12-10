@@ -778,7 +778,9 @@ $('zoom').onchange = resizePaper;
 // Use the document's layout origin: scrolling must not resize its own scroll range.
 function fitScoreViewport() {
   const view = $('viewport'), expanded = document.body.classList.contains('score-expanded');
-  if (expanded || matchMedia('(min-width: 701px)').matches) {
+  // 접힌 화면은 악보 한 화면 높이를 확보해야 위쪽 옵션을 끝까지 밀어 올릴 수 있다.
+  const sidebarOpen = !document.body.classList.contains('options-hidden');
+  if (expanded || (sidebarOpen && matchMedia('(min-width: 701px)').matches)) {
     const height = window.visualViewport?.height || window.innerHeight;
     const top = expanded ? view.getBoundingClientRect().top :
       document.querySelector('main').getBoundingClientRect().top + window.scrollY +

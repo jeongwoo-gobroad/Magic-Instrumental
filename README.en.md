@@ -1,5 +1,11 @@
 # Magic-Instrumental
 
+## 3.5.4 · Scroll the controls out of view
+
+Hide the options, then move the **화면** (Page) slider on the web or the outermost scrollbar in the desktop app.
+The playback controls and score toolbar scroll up with the page. Scroll back to the top to use them again.
+The scrollbar inside the score moves through the music independently.
+
 ## 3.5.3: clearer measure-range controls
 
 The measure-loop checkbox now has its own row. Desktop and web place loop activation,
@@ -61,20 +67,20 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.5.3** · Mac / Windows / web player
+Current version: **3.5.4** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
 ![Desktop app with a project-authored GP study](docs/images/desktop-light.png)
 
-The large **재생** (Play) button is on the left of the fixed transport row at the top, beside seek, the clock and the audio selector. The restart button remains in the left panel. The whole row stays visible when the options sidebar is scrolled or hidden. In a small window, scroll down the left side to reach the save buttons. Drag the divider to widen the score. When preparing an original PDF/GP, press **준비 도구 접기** in the score panel to hide the setup controls and make the page taller, then press it again to restore them. If the setup controls do not all fit in a small window, scroll within their area. Imported `.magic` scores automatically use compact controls with part selection visible. On a phone, open your .magic file first, then tap **재생 조절로** for playback controls or **악보로** for the score.
+The large **재생** (Play) button is on the left of the transport row at the top, beside seek, the clock and the audio selector. The restart button remains in the left panel. The whole row stays visible while scrolling the open options sidebar. With options hidden, the row scrolls with the page. In a small window, scroll down the left side to reach the save buttons. Drag the divider to widen the score. When preparing an original PDF/GP, press **준비 도구 접기** in the score panel to hide the setup controls and make the page taller, then press it again to restore them. If the setup controls do not all fit in a small window, scroll within their area. Imported `.magic` scores automatically use compact controls with part selection visible. On a phone, open your .magic file first, then tap **재생 조절로** for playback controls or **악보로** for the score.
 
 
 **Score start sync:** open **시간표 · 보정** and adjust **악보 시작 싱크 · 전체 보정**. Positive seconds delay the score; negative seconds advance it. For a two-second drum intro, enter `+2.000`. Input precision is 0.001 seconds; arrows step by 0.01 seconds. Check the first-measure preview and Save. Reset returns this additional offset to zero; Cancel discards edits. All measures and the score end shift together without changing audio or playback speed. Newly exported `.magic` files preserve the offset for every GP part on desktop and web. Re-export older files from the original project. Metronome origin remains a separate setting.
 
 ## Install and open
 
-Download the [3.5.3 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.3/Magic-Instrumental-3.5.3.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.5.4 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.4/Magic-Instrumental-3.5.4.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 

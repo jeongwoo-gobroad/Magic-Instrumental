@@ -1,8 +1,8 @@
 # Landing page — developer deployment branch
 
-## 3.5.3 version and downloads
+## 3.5.4 version and downloads
 
-The landing version and immutable download URLs use 3.5.3. The hero is an actual web-player
+The landing version and immutable download URLs use 3.5.4. The hero is an actual web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`; this also writes desktop/phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The public image
@@ -35,7 +35,7 @@ Describe vocals, guitar, drums, bass and keyboard isolation and removal using th
 
 The desktop `상세 옵션` button sits directly below `처리 내역 보기`. Its separate dialog has editable `음원 캐시 폴더` and `악보 분석 캐시 폴더` fields with `폴더 선택…`, copy and open-folder actions. Use a short expandable landing explanation: open details, choose/type the folders, and press `저장`. Explain that saved locations persist and apply to subsequent preparation/discovery/analysis, while current files remain usable and old files are not moved or deleted. `기본 위치로` only resets the draft until saved. Actual current file paths appear under `현재 곡에 사용 중인 파일 보기`; full path and imported `.magic` storage details belong in the user guide. Keep the distinction between a configurable storage folder and the actual current file clear.
 
-Both desktop and web provide `옵션 숨기기` and `옵션 펼치기`. Desktop Play is a prominent button at the left of the fixed transport row, outside the scrollable/collapsible options panel. Explain that playback and audio selection remain reachable while the left sidebar is scrolled or closed and the score uses the available width. Preserve the user's score position and per-app preference. This viewing change requires no new audio processing or `.magic` export. The static web player uses audio prepared on the computer; do not imply browser-side model execution.
+Both desktop and web provide `옵션 숨기기` and `옵션 펼치기`. Desktop Play is a prominent button at the left of the transport row, outside the scrollable/collapsible options panel. Explain that playback and audio selection remain reachable while the left sidebar scrolls. With options hidden, the outer page scrollbar moves the transport and score tools together. Preserve the user's score position and per-app preference. This viewing change requires no new audio processing or `.magic` export. The static web player uses audio prepared on the computer; do not imply browser-side model execution.
 
 One `.magic` contains the original plus selected prepared choices from the base options and actual combined-removal tracks. The base options are the original recording and isolated/without-target versions for vocals, guitar, drums, bass, keyboard, piano and synthesizer. Users choose which ready separated versions to include and which audio opens first. Tell users to check the combined name, such as `(보컬 + 기타) 없는 반주`, in `함께 담을 분리 음원` when they want to carry that combination. PC and web select the saved version separately from the score part; changing audio pauses at the same original-media position and preserves practice settings. Session participants must press Ready again after changing audio. Do not suggest that a browser generates missing audio versions.
 

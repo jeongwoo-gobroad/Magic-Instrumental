@@ -1,6 +1,14 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.3**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.4**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.4 page scrolling with options hidden
+
+In the collapsed web layout, keep the score card in document flow and give the score viewport one
+screen of height. The page slider can then scroll the quick controls and score toolbar offscreen.
+Keep fullscreen fitting separate. On desktop, the outer QScrollArea scrolls the whole workspace.
+Only the collapsed layout gives PdfView a screen-height minimum. Restore the top and the regular
+splitter layout when reopening options. Page scrolling must preserve follow, score position and transport.
 
 ## v3.5.3 measure-loop layout
 

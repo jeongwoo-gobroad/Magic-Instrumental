@@ -730,9 +730,24 @@ def test_collapsed_options_keep_audio_choices_transport_and_score_state(
     assert panel.timeline is timeline
     assert_practice_state(window, position, key=0)
     assert_current_measure_visible(panel)
+    outer_bar = window.page_scroll.verticalScrollBar()
+    inner_bar = panel.view.verticalScrollBar()
+    inner_position = inner_bar.value()
+    playback_position = window.player.position()
+    top = window.transport_bar.mapTo(window, QPoint()).y()
+    assert outer_bar.isVisible() and outer_bar.maximum() > 0
+    QTest.keyClick(outer_bar, Qt.Key.Key_End)
+    assert outer_bar.value() == outer_bar.maximum()
+    assert window.transport_bar.mapTo(window, QPoint()).y() == top - outer_bar.value()
+    assert panel.view.mapTo(window, QPoint()).y() <= 1
+    assert inner_bar.value() == inner_position and panel.follow.isChecked()
+    assert window.player.position() == playback_position
+    QTest.keyClick(outer_bar, Qt.Key.Key_Home)
+    assert window.transport_bar.mapTo(window, QPoint()).y() == top
     QTest.mouseClick(window.options_toggle, Qt.MouseButton.LeftButton)
     QTest.qWait(150)
     assert window.controller.isVisible()
+    assert not outer_bar.isVisible() and outer_bar.value() == 0
     assert abs(window.main_splitter.sizes()[0] - expanded_sizes[0]) <= 2
     QTest.mouseClick(window.options_toggle, Qt.MouseButton.LeftButton)
     window.preferences.sync()

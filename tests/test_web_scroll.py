@@ -48,12 +48,21 @@ def test_hidden_options_have_independent_sliders_and_stable_bottom(page, follow_
     timing = page.evaluate("JSON.stringify(MagicPlayer.archive().timing)")
     # A real range drag must move only the outer document and keep following enabled.
     track = page.locator("#pageScroll").bounding_box()
+    initial = scroll_state(page)
+    toolbar = page.locator(".score-toolbar")
+    toolbar_y = toolbar.bounding_box()["y"]
     page.mouse.move(track["x"] + track["width"] / 2, track["y"] + 8)
     page.mouse.down()
     page.mouse.move(track["x"] + track["width"] / 2,
                     track["y"] + track["height"] - 8, steps=8)
     page.mouse.up()
     wait_at_bottom(page, "page")
+    scrolled = scroll_state(page)
+    moved = toolbar.bounding_box()
+    assert moved["y"] == pytest.approx(toolbar_y - (scrolled["page"] - initial["page"]), abs=1)
+    assert moved["y"] + moved["height"] <= 1
+    assert scrolled["score"] == pytest.approx(initial["score"], abs=1)
+    assert scrolled["follow"] and scrolled["position"] == initial["position"]
     page.locator("#pageScroll").press("Home")
     page.wait_for_function("scrollY === 0")
     page.locator("#pageScroll").press("ArrowDown")

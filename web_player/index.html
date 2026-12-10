@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.3"><meta name="magic-build" content="6a06febbba65f9c52c434af3069fcf8381f7166a9a55c76b7db94c1221986775"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.4"><meta name="magic-build" content="b364dd832d2a440519bdea87627df8c5e1d50c15ec6f87ef9d49e54cc04c87e6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
 /* Header settings stay out of the document flow, leaving room for the score. */
 #headerGuide { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
 #headerGuide::backdrop { background: #101d32b8; }
@@ -115,6 +115,8 @@ body[data-session] #audioChoice { order: -1; }
 .audio-choice details p { margin: 4px 0 0; }
 .audio-choice #audioOriginalNotice { margin-top: 10px; }
 body.options-hidden main { grid-template-columns: minmax(0, 1fr); }
+body.options-hidden:not(.score-expanded) #scoreArea { position: relative; top: 0; }
+body.options-hidden:not(.score-expanded) #viewport { height: 100dvh; }
 .focus-controls { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 8px 24px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .focus-controls .audio-choice { grid-row: span 2; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
 .focus-controls .transport { margin: 0; }
@@ -123,9 +125,7 @@ body[data-session=member] .focus-controls #transportControls { display: none; }
 body[data-session=member] .focus-controls #status { align-self: center; }
 @media (min-width: 701px) {
   #viewport { height: calc(100dvh - 321px); }
-  body.options-hidden #viewport { height: calc(100dvh - 465px); min-height: 300px; }
   body[data-session] #viewport { height: calc(100dvh - 386px); }
-  body[data-session].options-hidden #viewport { height: calc(100dvh - 530px); min-height: 300px; }
 }
 @media (max-width: 900px) {
   .workspace-toolbar { margin: 0 16px 12px; }
@@ -282,7 +282,7 @@ body[data-session] .app-header .linked-choice { display: none; }
 <span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
 <button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
 </div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
-<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.3</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
+<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.4</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
 <footer class="support-footer"><button id="guideReplay" type="button">버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a></footer>
 <dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
 <div id="guideSpotlight" aria-hidden="true"></div>
@@ -2014,7 +2014,9 @@ $('zoom').onchange = resizePaper;
 // Use the document's layout origin: scrolling must not resize its own scroll range.
 function fitScoreViewport() {
   const view = $('viewport'), expanded = document.body.classList.contains('score-expanded');
-  if (expanded || matchMedia('(min-width: 701px)').matches) {
+  // 접힌 화면은 악보 한 화면 높이를 확보해야 위쪽 옵션을 끝까지 밀어 올릴 수 있다.
+  const sidebarOpen = !document.body.classList.contains('options-hidden');
+  if (expanded || (sidebarOpen && matchMedia('(min-width: 701px)').matches)) {
     const height = window.visualViewport?.height || window.innerHeight;
     const top = expanded ? view.getBoundingClientRect().top :
       document.querySelector('main').getBoundingClientRect().top + window.scrollY +

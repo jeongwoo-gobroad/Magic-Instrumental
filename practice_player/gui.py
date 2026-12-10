@@ -870,7 +870,6 @@ class Window(QMainWindow):
         self.feedback_row.addWidget(self.cancel_button)
         outer.addWidget(self.feedback_bar)
         outer.addWidget(self.main_splitter, 1)
-        self.set_options_visible(self.options_toggle.isChecked())
         self.support = QLabel(
             '버그 및 개선 사항 제보: '
             '<a href="mailto:pps.jeongwoo@gmail.com">pps.jeongwoo@gmail.com</a>'
@@ -879,20 +878,34 @@ class Window(QMainWindow):
         self.support.setOpenExternalLinks(True)
         self.support.setAlignment(Qt.AlignmentFlag.AlignCenter)
         outer.addWidget(self.support)
-        self.setCentralWidget(container)
+        self.page_scroll = QScrollArea()
+        self.page_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.page_scroll.setWidgetResizable(True)
+        self.page_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.page_scroll.verticalScrollBar().setAccessibleName("전체 화면 스크롤")
+        self.page_scroll.setWidget(container)
+        self.setCentralWidget(self.page_scroll)
+        self.set_options_visible(self.options_toggle.isChecked())
         self.update_measure_controls()
         self.apply_theme()
         QTimer.singleShot(0, self, self.align_header)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if hasattr(self, "header_brand"):
+        if hasattr(self, "page_scroll"):
+            self.fit_page_scroll()
             QTimer.singleShot(0, self, self.align_header)
+
+    def fit_page_scroll(self):
+        # 악보 한 화면을 확보하면 바깥 스크롤로 위쪽 도구를 모두 올릴 수 있다.
+        height = 0 if self.options_toggle.isChecked() else self.page_scroll.height()
+        self.score_panel.view.setMinimumHeight(height)
 
     def align_header(self, *_):
         if not hasattr(self, "header_brand"):
             return
-        width = self.main_splitter.width()
+        margins = self.page_scroll.widget().layout().contentsMargins()
+        width = self.page_scroll.width() - margins.left() - margins.right()
         if width <= 0:
             return
         if self.controller.isVisible() and self.score_panel.isVisible():
@@ -939,7 +952,13 @@ class Window(QMainWindow):
             if not self.score_visible.isChecked():
                 self.score_visible.setChecked(True)
         self.controller.setVisible(visible)
+        self.page_scroll.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff if visible
+            else Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+        self.fit_page_scroll()
         if visible:
+            self.page_scroll.verticalScrollBar().setValue(0)
             self.main_splitter.restoreState(self._expanded_splitter_state)
         action = "옵션 숨기기" if visible else "옵션 펼치기"
         self.options_toggle.setAccessibleName(action)
