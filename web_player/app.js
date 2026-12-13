@@ -189,23 +189,30 @@ function nowPosition(time = ctx?.currentTime) {
   if (upcoming && time >= upcoming.countStart) { segment = upcoming; upcoming = null; }
   return clamp(segment.input + Math.max(0, time - segment.out) * segment.rate, 0, segment.end);
 }
+function setPlayLabel(preparing = false) {
+  const name = preparing ? '소리 준비 중…' : playing ? '일시정지' : '재생';
+  setText($('playLabel'), preparing ? name : (playing ? 'Ⅱ ' : '▶ ') + name);
+  $('play').classList.toggle('playing', playing);
+  $('play').setAttribute('aria-label', name);
+  $('play').title = name;
+}
 function pause() {
   position = nowPosition(); playing = false; segment = upcoming = null; token++;
   if (stretch && ctx) scheduleNode(false, ctx.currentTime, position);
-  silenceClicks(); $('play').textContent = '▶ 재생';
+  silenceClicks(); setPlayLabel();
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 async function play(count = $('count').checked || ($('loop').checked && $('loopCount').checked)) {
   if (!ready || loading) return;
   const generation = ++token;
-  $('play').textContent = '소리 준비 중…';
+  setPlayLabel(true);
   try {
     if (!await preparePlayback()) return;
   } catch (error) {
     if (generation === token) throw error;
     return;
   } finally {
-    if (generation === token) $('play').textContent = '▶ 재생';
+    if (generation === token) setPlayLabel();
   }
   if (generation !== token) return;
   requireMagic(ctx.state === 'running', '소리가 일시정지되었습니다. 재생을 다시 눌러 주세요.');
@@ -213,7 +220,7 @@ async function play(count = $('count').checked || ($('loop').checked && $('loopC
   if (position < lo || position >= hi - .001) position = lo;
   silenceClicks();
   segment = createSegment(position, ctx.currentTime + Math.max(.12, latency + .03), count);
-  upcoming = null; playing = true; tick(); $('play').textContent = 'Ⅱ 일시정지';
+  upcoming = null; playing = true; tick(); setPlayLabel();
   setStatus(archive.timing.reviewed ? '재생 중입니다.' : '재생 중 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(lock => {
     if (playing) wakeLock = lock; else lock.release();
@@ -788,6 +795,13 @@ function fitScoreViewport() {
     const available = Math.max(expanded ? 1 : 160, Math.floor(height - top - (expanded ? 0 : 12)));
     if (view.style.height !== available + 'px') view.style.height = available + 'px';
   } else view.style.removeProperty('height');
+  const controls = $('focusControls');
+  // 버튼 자리를 제외한 원래 높이로 판단해 스크롤할 때 문서 길이가 바뀌지 않게 한다.
+  const reserved = controls.classList.contains('float-space') ? 80 : 0;
+  const sheetTop = view.getBoundingClientRect().top + scrollY - reserved;
+  controls.classList.toggle('float-space', !expanded && !sidebarOpen &&
+    !document.body.matches('[data-session=member]') && sheetTop > innerHeight - 68);
+  placeTransport();
 }
 let layoutFrame = 0;
 function scheduleScoreFit() {
@@ -865,6 +879,8 @@ function expandScore(expanded) {
     inertBefore.forEach(([element, inert]) => { element.inert = inert; });
     inertBefore = [];
   }
+  updateOptionsToggle(!expanded && !$('optionsSidebar').hidden);
+  moveTransport();
   fitScoreViewport();
   $('scoreExpand').focus({preventScroll: true});
 }
@@ -894,7 +910,77 @@ $('highlightEnabled').onchange = () => {
   try { localStorage.setItem('magic-measure-highlight', String($('highlightEnabled').checked)); } catch (_) {}
   showHighlight(archive?.timing.cues[cueAt(nowPosition())]);
 };
-// Move the same controls between layouts so playback and Session keep one state.
+// 버튼 자체를 옮겨야 합주 리더 권한과 준비 상태가 그대로 이어진다.
+const transport = $('floatingTransport');
+const transportHomes = ['back', 'play', 'forward'].map(id => {
+  const button = $(id), home = document.createComment(id);
+  button.before(home);
+  return {button, home};
+});
+function moveTransport() {
+  const floating = scoreExpanded || $('optionsSidebar').hidden;
+  if (floating === !transport.hidden) return;
+  transport.hidden = !floating;
+  for (const {button, home} of transportHomes) {
+    if (floating) transport.append(button);
+    else home.after(button);
+  }
+}
+function nameMeasureButtons() {
+  const count = Math.round(number('step', 1, 10000, 1));
+  for (const [id, action] of [['back', '되감기'], ['forward', '넘기기']]) {
+    const name = count + '마디 ' + action;
+    $(id).title = name;
+    $(id).setAttribute('aria-label', name);
+  }
+}
+$('step').addEventListener('input', nameMeasureButtons);
+nameMeasureButtons();
+setPlayLabel();
+
+const floatKey = 'magic-floating-transport-v1';
+const corner = $('floatCorner'), transparency = $('floatTransparency');
+try {
+  const saved = JSON.parse(localStorage.getItem(floatKey));
+  if ([...corner.options].some(item => item.value === saved?.corner)) corner.value = saved.corner;
+  if (Number.isInteger(saved?.transparency) && saved.transparency >= 0 && saved.transparency <= 80)
+    transparency.value = saved.transparency;
+} catch (_) {}
+function placeTransport() {
+  if (transport.hidden) return;
+  // 화면과 악보가 겹치는 부분에 두면 위쪽 도구와 오른쪽 스크롤을 가리지 않는다.
+  const view = $('viewport'), rect = view.getBoundingClientRect();
+  const w = transport.offsetWidth, h = transport.offsetHeight;
+  const area = $('scoreArea'), origin = area.getBoundingClientRect();
+  const top = Math.max(0, rect.top), bottom = Math.min(innerHeight, rect.top + view.clientHeight);
+  const gap = 12;
+  const x = corner.value.endsWith('left') ? rect.left + gap : rect.left + view.clientWidth - w - gap;
+  // 좁은 화면에서 악보가 아직 아래에 있어도 바로 일시정지할 수 있어야 한다.
+  const upper = corner.value.startsWith('top');
+  const slot = $('focusControls').getBoundingClientRect();
+  const aboveScore = $('focusControls').classList.contains('float-space');
+  const y = aboveScore && slot.top >= 0 && slot.top + h + gap <= innerHeight ?
+    slot.top + gap : upper ? Math.min(top + gap, innerHeight - h - gap) : bottom - h - gap;
+  transport.style.left = x - origin.left - area.clientLeft + 'px';
+  transport.style.top = Math.max(gap, y - origin.top - area.clientTop) + 'px';
+}
+function setFloatingStyle(persist = true) {
+  const percent = Number(transparency.value);
+  $('floatValue').value = percent + '%';
+  transparency.setAttribute('aria-valuetext', percent + '%');
+  transport.style.opacity = (100 - percent) / 100;
+  placeTransport();
+  if (persist) {
+    try {
+      localStorage.setItem(floatKey, JSON.stringify({corner: corner.value, transparency: percent}));
+    } catch (_) {}
+  }
+}
+corner.onchange = transparency.oninput = () => setFloatingStyle();
+setFloatingStyle(false);
+window.addEventListener('scroll', placeTransport, {passive: true});
+new ResizeObserver(placeTransport).observe($('viewport'));
+
 const optionHomes = ['audioChoice', 'transportControls', 'status'].map(id => {
   const element = $(id), home = document.createComment(id);
   element.before(home); return {element, home};
@@ -908,10 +994,8 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   for (const {element, home} of optionHomes) {
     if (visible) home.after(element); else $('focusControls').append(element);
   }
-  const action = visible ? '옵션 숨기기' : '옵션 펼치기';
-  $('optionsToggle').setAttribute('aria-label', action);
-  $('optionsToggle').title = action;
-  $('optionsToggle').setAttribute('aria-expanded', String(visible));
+  moveTransport();
+  updateOptionsToggle(visible && !scoreExpanded);
   if (persist) {
     try { localStorage.setItem('magic-options-visible', String(visible)); } catch (_) {}
   }
@@ -921,7 +1005,17 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   fitScoreViewport();
   resizePaper();
 }
-$('optionsToggle').onclick = () => setOptionsVisible($('optionsSidebar').hidden);
+function updateOptionsToggle(visible) {
+  const action = visible ? '옵션 숨기기' : '옵션 펼치기';
+  $('optionsToggle').setAttribute('aria-label', action);
+  $('optionsToggle').title = action;
+  $('optionsToggle').setAttribute('aria-expanded', String(visible));
+}
+$('optionsToggle').onclick = () => {
+  const open = scoreExpanded || $('optionsSidebar').hidden;
+  if (scoreExpanded) expandScore(false);
+  setOptionsVisible(open);
+};
 document.querySelector('.practice-links a[href="#playerControls"]').onclick = () => setOptionsVisible(true);
 let optionsVisible = true;
 try { optionsVisible = localStorage.getItem('magic-options-visible') !== 'false'; } catch (_) {}
@@ -1018,7 +1112,7 @@ document.addEventListener('focusin', event => {
     if (panel.open && !panel.contains(event.target)) closeHeaderPanel(panel);
   }
 });
-const guideKey = 'magic-header-guide-v1';
+const guideKey = 'magic-header-guide-v2';
 let guideOrigin = null;
 function positionHeaderGuide() {
   if (!$('headerGuide').open) return;
