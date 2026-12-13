@@ -18,8 +18,11 @@ body.score-expanded #scoreArea {
   z-index: 20; width: auto; border: 0; border-radius: 0; display: flex; flex-direction: column;
 }
 body.score-expanded #scoreArea #viewport { flex: 1; min-height: 0; }
-body.score-expanded .score-toolbar { flex-shrink: 0; max-height: 45dvh; overflow: auto; }
+body.score-expanded .score-toolbar { flex-shrink: 0; max-height: min(45dvh, max(54px, calc(100dvh - 220px))); overflow: auto; }
 body.score-expanded #focusControls { display: none; }
+body.score-expanded .ink-toolbar { max-height: 22dvh; overflow: auto; }
+body.score-expanded #inkStatus { flex: 0 0 auto; max-height: 10dvh; overflow: auto; }
+body.score-expanded #inkStatus:empty { display: none; }
 #scoreExpand[aria-pressed=true] { background: var(--accent); color: var(--card); }
 .theme-settings{margin:12px 24px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .theme-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0}
@@ -220,8 +223,6 @@ body[data-session] .app-header .linked-choice { display: none; }
   .brand-caption { display: none; }
   .header-start { gap: 4px; }
   .header-end { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; gap: 4px; }
-  .app-header #theme { width: 36px; min-height: 36px; padding: 5px; font-size: 0; }
-  .app-header #theme::before { content: '◐'; font-size: 20px; }
   .header-end .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
   .app-header #metroSettings > summary { width: 82px; padding-left: 2px; }
   body.options-hidden .app-header .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
@@ -234,3 +235,48 @@ body[data-session] .app-header .linked-choice { display: none; }
   .workspace-toolbar { margin-bottom: 0; }
   .workspace-toolbar:has(.practice-links a) { margin-bottom: 8px; }
 }
+
+/* 악보 영역 바깥에서 클릭과 스크롤을 받도록 버튼만 띄운다. */
+#play svg, #back svg, #forward svg, .focus-controls #home,
+#floatingTransport button span, #play.playing .play-mark, #play:not(.playing) .pause-mark { display: none; }
+#floatingTransport {
+  position: absolute; z-index: 8; display: flex; align-items: center; gap: 4px;
+  padding: 5px; border-radius: 40px; background: #102c2b;
+  border: 1px solid #ffffff5c; box-shadow: 0 3px 14px #081e2940;
+}
+#floatingTransport[hidden], body[data-session=member] #floatingTransport { display: none; }
+#floatingTransport button {
+  display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: white; touch-action: manipulation;
+}
+#floatingTransport #play { background: #99eed2; color: #102c2b; }
+#floatingTransport button svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+#floatingTransport button:enabled:hover { box-shadow: inset 0 0 0 2px #ffffffaa; }
+#floatingTransport button:enabled:active { transform: scale(.94); }
+#floatingTransport button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.app-header .float-settings { right: 0; }
+.float-settings p { margin: 0 0 12px; }
+.float-settings label { align-items: center; margin-top: 10px; }
+.float-settings output { font-weight: 700; font-variant-numeric: tabular-nums; }
+#floatTransparency { margin: 0 0 10px; width: 100%; }
+@media (max-width: 850px) {
+  .app-header #theme { width: 36px; min-height: 36px; padding: 5px; font-size: 0; }
+  .app-header #theme::before { content: '◐'; font-size: 20px; }
+}
+@media (min-width: 701px) and (max-width: 780px) {
+  body.options-hidden .header-controls { gap: 4px; }
+  body.options-hidden .header-end { gap: 3px; }
+  body.options-hidden .header-end .icon-button { width: 36px; padding: 6px; }
+}
+@media (max-width: 700px) {
+  .app-header .float-settings { right: 12px; }
+  body.options-hidden .focus-controls { padding: 8px 12px; gap: 4px; }
+  .focus-controls .audio-choice p { margin: 4px 0 0; }
+  .focus-controls .audio-choice details { margin-top: 2px; }
+  .focus-controls .audio-choice details summary { min-height: 28px; }
+  .focus-controls .audio-choice-heading { margin: 0; }
+  .focus-controls #audioBundleSummary { margin: 0 0 4px; }
+  body.options-hidden .score-toolbar { gap: 4px 8px; }
+}
+.focus-controls.float-space::before { content: ""; grid-column: 1 / -1; height: 72px; }
+@media (max-width: 700px) { .focus-controls.float-space::before { height: 76px; } }

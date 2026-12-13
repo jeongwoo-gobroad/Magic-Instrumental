@@ -6,6 +6,15 @@ from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 PATHS = {
+    "gear": '<path d="M10 1h4l.5 2.3 2.1.9 2-1.2 2.8 2.8-1.2 2 .8 2.1 2 .4v3.5'
+            'l-2 .4-.8 2.1 1.2 2-2.8 2.8-2-1.2-2.1.8L14 23h-4l-.5-2.3-2.1-.8-2 1.2'
+            '-2.8-2.8 1.2-2L3 14.2l-2-.4v-3.5l2-.4.8-2.1-1.2-2L5.4 3l2 1.2 2.1-.9z"/>'
+            '<circle cx="12" cy="12" r="3.7"/>',
+    "play": '<path d="M7 4l13 8-13 8z" fill="#102c2b"/>',
+    "pause": '<path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="#102c2b"/>',
+    "cancel": '<path d="M5 5h14v14H5z" fill="#102c2b"/>',
+    "previous": '<path d="M5 5v14M19 5v14L9 12z" fill="white"/>',
+    "next": '<path d="M19 5v14M5 5v14l10-7z" fill="white"/>',
     "metronome": '<path d="M8 3h8l4 18H4zM12 16l5-10M8 17h8"/>',
     "options": '<path d="M4 6h16M4 12h16M4 18h16"/>'
                '<circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/>'

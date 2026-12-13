@@ -20,7 +20,7 @@ def test_compact_header_keeps_controls_reachable_and_clock_running(tmp_path):
         header_bottom = window.app_header.mapTo(window, QPoint(0, window.app_header.height()))
         assert window.app_header.height() <= 60
         for button in (metro.mini_toggle, metro.settings_button, window.options_toggle,
-                       window.theme, window.theme_colors):
+                       window.theme, window.theme_colors, window.float_settings):
             center = button.mapTo(window, button.rect().center())
             assert window.rect().contains(center)
             assert window.childAt(center) is button

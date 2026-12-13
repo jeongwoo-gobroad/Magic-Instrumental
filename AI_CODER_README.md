@@ -1,6 +1,27 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.5**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.6**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.6 floating score transport
+
+Desktop Window.layout_workspace distinguishes the regular, scrollable collapsed and temporary
+filled layouts. Escape restores the previous options state, splitter and outer scroll. Keep
+the gear beside the palette and make the guide dismissible. FloatingTransport follows the
+intersection of the outer viewport and PdfView. It forwards clicks to the same Qt actions,
+mirrors enabled state, count cancellation and measure step, and saves corner, transparency
+and guide acknowledgement under floating/ in ui.ini. Do not tie these to a song or archive.
+
+On web, move the original back/play/forward nodes into #floatingTransport inside #scoreArea
+in either mode. Keep home out of the compact controls and playLabel separate from the SVG.
+Use setPlayLabel for both Session and solo playback. Preserve member restrictions, disabled
+states, pointer input and the existing clock. The overlay stays outside the scrollable
+paper and ink layers. Recompute its position on outer scrolling, layout and resize.
+The gear edits magic-floating-transport-v1 in guarded localStorage. The v2 guide introduces
+the gear to new and returning players once. Both clients allow 0–80% transparency and
+50/60/70/75/80/90% zoom using existing geometry. Web zoom is relative to fit width.
+Desktop numeric zoom is absolute. No timeline, audio, cache or archive changes.
+Run test_gui_variants.py, test_header.py and the opt-in test_web_header.py, test_web_scroll.py,
+test_web_follow.py and test_web_variants.py for layout, playback and Session regressions.
 
 ## v3.5.4 page scrolling with options hidden
 
@@ -50,7 +71,7 @@ stable: Session refresh changes the summary accessible label, never its textCont
 role copy goes in the brand caption; the logo remains unchanged. Preserve member volume control
 and linked/tempo restrictions. Mobile controls accommodate the 3.5.1 vertical-scroll gutter.
 The first web visit opens a modal dialog highlighting the options icon. Dismissal stores
-`magic-header-guide-v1=seen` in localStorage (guard failures); footer replay preserves focus and
+`magic-header-guide-v2=seen` in localStorage (guard failures); footer replay preserves focus and
 page scroll. Resize repositions the highlight and card. The dialog traps outside interaction
 and Escape dismisses it before fullscreen handling. Browser fixtures acknowledge the real guide;
 `first_visit` tests retain it for persistence, replay and blocked-storage coverage.

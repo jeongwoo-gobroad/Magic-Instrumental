@@ -246,7 +246,7 @@ class Ensemble {
     this.pending = null; upcoming = null; resetFollow();
     if (p.next) { segment = p.next; playing = true; position = p.next.input; }
     else { segment = null; playing = false; position = p.data.action === 'pause' ? saved : p.data.state.position; }
-    $('play').textContent = playing ? 'Ⅱ 일시정지' : '▶ 재생';
+    setPlayLabel();
     this.status(playing ? '합주 재생 중 · 리더가 조작합니다.' : '합주 일시정지 · 리더가 이어서 시작할 수 있습니다.');
     if (playing && navigator.wakeLock) navigator.wakeLock.request('screen').then(lock => {
       if (playing) wakeLock = lock; else lock.release();

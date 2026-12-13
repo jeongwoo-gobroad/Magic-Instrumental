@@ -723,7 +723,8 @@ def test_collapsed_options_keep_audio_choices_transport_and_score_state(
     QTest.qWait(150)
     assert not window.controller.isVisible() and panel.width() > score_width
     assert window.options_toggle.accessibleName() == "옵션 펼치기"
-    assert window.play_button.isVisible() and window.clock.isVisible()
+    assert window.play_button.isHidden() and window.clock.isVisible()
+    assert window.floating.play.isVisible() and window.float_guide.isVisible()
     assert window.playback_variants.isVisible() and window.playback_variants.isEnabled()
     select_option(window.playback_variants, "guitar")
     finish(window, app)
@@ -759,7 +760,8 @@ def test_collapsed_options_keep_audio_choices_transport_and_score_state(
         QTest.qWait(100)
         assert not reopened.controller.isVisible()
         assert reopened.score_panel.isVisible() and reopened.options_toggle.isVisible()
-        assert reopened.play_button.isVisible() and reopened.playback_variants.isVisible()
+        assert reopened.floating.play.isVisible() and reopened.playback_variants.isVisible()
+        assert reopened.play_button.isHidden()
         QTest.mouseClick(reopened.score_visible, Qt.MouseButton.LeftButton)
         assert reopened.controller.isVisible() and not reopened.score_panel.isVisible()
         assert reopened.options_toggle.isChecked()
@@ -809,6 +811,8 @@ def test_play_seek_and_clock_remain_reachable_with_options_scrolled_or_hidden(
             rectangles = {}
             for name in ("play_button", "seek", "clock", "playback_variants", "options_toggle"):
                 widget = getattr(window, name)
+                if name == "play_button" and not expanded:
+                    widget = window.floating.play
                 rectangle = QRect(widget.mapTo(window, QPoint()), widget.size())
                 rectangles[name] = rectangle
                 assert widget.isVisible() and widget.width() > 0 and widget.height() > 0
@@ -819,19 +823,26 @@ def test_play_seek_and_clock_remain_reachable_with_options_scrolled_or_hidden(
                     on_screen = QRect(widget.mapToGlobal(QPoint()), widget.size())
                     assert available.contains(on_screen), (name, on_screen, available)
             play, seek = rectangles["play_button"], rectangles["seek"]
-            assert play.right() < seek.left()
-            assert play.top() <= seek.center().y() <= play.bottom()
-            assert play.width() >= 92 and play.height() >= 40
+            assert window.play_button.isVisible() == expanded
+            assert window.floating.isVisible() != expanded
+            if expanded:
+                assert play.right() < seek.left()
+                assert play.top() <= seek.center().y() <= play.bottom()
+                assert play.width() >= 92 and play.height() >= 40
+            else:
+                assert play.width() >= 44 and play.height() >= 44
+                assert play.top() > seek.bottom()
             assert seek.width() >= 120
             assert window.playback_variants.width() >= 130
             assert window.play_button.isEnabled() and window.play_button.text() == "재생"
             window.seek_to(0)
-            QTest.mouseClick(window.play_button, Qt.MouseButton.LeftButton)
+            button = window.play_button if expanded else window.floating.play
+            QTest.mouseClick(button, Qt.MouseButton.LeftButton)
             wait_until(app, lambda: window.player.isPlaying() and window.player.position() > 50)
-            assert window.play_button.text() == "일시정지"
-            QTest.mouseClick(window.play_button, Qt.MouseButton.LeftButton)
+            assert window.play_button.text() == window.floating.play.accessibleName() == "일시정지"
+            QTest.mouseClick(button, Qt.MouseButton.LeftButton)
             wait_until(app, lambda: not window.player.isPlaying())
-            assert window.play_button.text() == "재생"
+            assert window.play_button.text() == window.floating.play.accessibleName() == "재생"
     finally:
         dispose(window, app)
 
@@ -905,3 +916,74 @@ def test_cache_model_switch_commits_catalog_only_after_success(
         assert window.active_variant == before[4]
     finally:
         dispose(window, app)
+
+
+def test_score_floating_transport_and_zoom(native_window, app):
+    window = native_window
+    panel, bar = window.score_panel, window.floating
+    click = Qt.MouseButton.LeftButton
+    window.resize(1000, 800)
+    window.measure_step.setValue(2)
+    window.seek_to(0)
+    QTest.mouseClick(panel.expand, click)
+    QTest.qWait(160)
+    assert bar.isVisible() and not window.controller.isVisible()
+    assert window.transport_bar.isHidden() and window.float_guide.isVisible()
+    assert not panel.tools.isVisible() and not window.page_scroll.verticalScrollBar().isVisible()
+    QTest.mouseClick(window.guide_done, click)
+    QTest.mouseClick(window.float_settings, click)
+    assert bar.panel.isVisible()
+    bar.slider.setValue(40)
+    assert bar.effect.opacity() == pytest.approx(.6)
+    for button in bar.positions.buttons():
+        QTest.mouseClick(button, click)
+        app.processEvents()
+        viewport = panel.view.viewport()
+        area = QRect(viewport.mapTo(window, QPoint()), viewport.size())
+        outer = QRect(bar.mapTo(window, QPoint()), bar.size())
+        assert area.contains(outer)
+        assert (outer.center().x() < area.center().x()) == ("왼쪽" in button.text())
+        assert (outer.center().y() < area.center().y()) == ("위" in button.text())
+    QTest.mouseClick(bar.positions.buttons()[0], click)
+    QTest.keyClick(bar.slider, Qt.Key.Key_Escape)
+    assert panel.expand.isChecked() and not bar.panel.isVisible()
+    for zoom in (.5, .75, .9):
+        panel.zoom.setCurrentIndex(panel.zoom.findData(zoom))
+        QTest.qWait(120)
+        assert panel.view.label.width() == round(panel.view.page_sizes[0][0] * zoom)
+        assert_current_measure_visible(panel)
+    assert bar.forward.accessibleName() == "2마디 넘기기"
+    QTest.mouseClick(bar.forward, click)
+    wait_until(app, lambda: abs(window.player.position() - 4000) < 50)
+    QTest.mouseClick(bar.back, click)
+    wait_until(app, lambda: window.player.position() < 50)
+    QTest.mouseClick(bar.play, click)
+    wait_until(app, lambda: window.player.isPlaying() and window.player.position() > 60)
+    QTest.keyClick(bar.play, Qt.Key.Key_Escape)
+    assert window.controller.isVisible() and not bar.isVisible()
+    assert window.player.isPlaying() and panel.zoom.currentData() == .9
+    QTest.mouseClick(window.options_toggle, click)
+    QTest.mouseClick(bar.play, click)
+    wait_until(app, lambda: not window.player.isPlaying())
+    assert bar.isVisible() and not window.float_guide.isVisible()
+    QTest.qWait(100)
+    scroll = window.page_scroll.verticalScrollBar()
+    scroll.setValue(scroll.maximum() // 2)
+    previous = scroll.value()
+    assert previous > 0
+    QTest.mouseClick(panel.expand, click)
+    QTest.qWait(100)
+    QTest.mouseClick(panel.expand, click)
+    QTest.qWait(120)
+    assert bar.isVisible() and scroll.value() == previous and panel.follow.isChecked()
+    window.preferences.sync()
+    reopened = Window(window.paths)
+    try:
+        reopened.show()
+        app.processEvents()
+        assert reopened.floating.corner == "top-left"
+        assert reopened.floating.slider.value() == 40 and not reopened.float_guide.isVisible()
+        assert not reopened.floating.play.isEnabled()
+        assert not reopened.floating.back.isEnabled() and not reopened.floating.forward.isEnabled()
+    finally:
+        dispose(reopened, app)

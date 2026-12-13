@@ -200,7 +200,7 @@ def test_select_audio_lazily_preserves_score_clock_and_settings(page, variant_fi
     assert page.locator("#focusControls #audioVariant").is_visible()
     assert page.locator("#focusControls #audioVariantCount").is_visible()
     assert page.locator("#focusControls #audioVariantScope").is_visible()
-    assert page.locator("#focusControls #play").is_visible()
+    assert page.locator("#floatingTransport #play").is_visible()
     assert page.evaluate("MagicPlayer.state().playing")
     assert page.evaluate("MagicPlayer.state().position >= beforeHidePosition")
     page.evaluate("""() => {
@@ -502,7 +502,7 @@ def test_single_available_audio_and_options_preference_survive_reload_and_blocke
     page.wait_for_function("typeof MagicPlayer !== 'undefined'")
     assert page.locator("#optionsSidebar").is_hidden()
     assert page.locator("#optionsToggle").get_attribute("aria-label") == "옵션 펼치기"
-    assert page.locator("#focusControls #play").is_disabled()
+    assert page.locator("#floatingTransport #play").is_disabled()
     assert page.locator("#audioChoice").is_hidden()
     page.locator("#optionsToggle").click()
     assert page.locator("#soloFile .file-button").is_visible()

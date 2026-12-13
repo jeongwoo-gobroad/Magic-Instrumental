@@ -14,6 +14,7 @@ from PySide6.QtCore import (
     QProcess,
     QProcessEnvironment,
     QSettings,
+    QSignalBlocker,
     Qt,
     QTimer,
     QUrl,
@@ -54,6 +55,7 @@ from .cache_locations import save_cache_locations
 from .cli import EVENT_PREFIX
 from .config import MODELS, ROOT, Paths
 from .count_in import CountIn
+from .floating_transport import FloatingTransport
 from .icons import header_icon
 from .metronome import MetronomeBar
 from .region_loop import RegionLoop
@@ -76,6 +78,7 @@ QWidget { background: #11151d; color: #e7edf7; font-size: 14px; }
 QMainWindow { background: #11151d; }
 QLabel#title { font-size: 22px; font-weight: 700; }
 QPushButton#headerIcon { padding: 8px; }
+QComboBox#themeMode { padding: 6px 5px; }
 QPushButton#headerIcon:checked { background: #304b50; border-color: #87ddc4; }
 QPushButton#metroSummary { font-size: 12px; padding: 4px 8px; }
 QLabel#subtitle, QLabel#muted { color: #99a9bf; }
@@ -436,8 +439,11 @@ class Window(QMainWindow):
         layout.setSpacing(8)
         title = QLabel("Magic-Instrumental")
         title.setObjectName("title")
+        title.setMinimumWidth(180)
         heading = QHBoxLayout()
         self.theme = QComboBox()
+        self.theme.setObjectName("themeMode")
+        self.theme.setMinimumWidth(90)
         self.theme.addItem("밝은 화면", "light")
         self.theme.addItem("어두운 화면", "dark")
         self.theme.setCurrentIndex(self.theme.findData(self.preferences.value("theme", "dark")))
@@ -818,15 +824,34 @@ class Window(QMainWindow):
         brand.addStretch(1)
         self.header_controls = QWidget()
         controls = QHBoxLayout(self.header_controls)
+        controls.setSpacing(3)
         controls.setContentsMargins(0, 0, 0, 0)
         controls.addWidget(self.metronome.compact_header(self))
         controls.addStretch(1)
         controls.addWidget(self.theme)
         controls.addWidget(self.theme_colors)
+        self.float_settings = QPushButton()
+        self.float_settings.setObjectName("headerIcon")
+        self.float_settings.setFixedSize(40, 40)
+        self.float_settings.setAccessibleName("플로팅 버튼 설정")
+        self.float_settings.setToolTip("플로팅 버튼 위치와 투명도 설정")
+        self.float_settings.clicked.connect(self.open_float_settings)
+        controls.addWidget(self.float_settings)
         heading.addWidget(self.header_brand)
         heading.addWidget(self.header_controls, 1)
         self._header_divider_fraction = .5
         outer.addWidget(self.app_header)
+        self.float_guide = QWidget()
+        guide = QHBoxLayout(self.float_guide)
+        guide.setContentsMargins(8, 0, 8, 0)
+        hint = QLabel("악보 위에서 마디를 옮기고 재생하세요. "
+                      "팔레트 옆 톱니바퀴로 버튼 위치와 투명도를 바꿔 보세요.")
+        hint.setWordWrap(True)
+        guide.addWidget(hint, 1)
+        self.guide_done = QPushButton("알겠어요")
+        self.guide_done.clicked.connect(self.dismiss_float_guide)
+        guide.addWidget(self.guide_done)
+        outer.addWidget(self.float_guide)
         self.score_visible = QCheckBox("악보 표시")
         self.score_visible.setToolTip("가운데 경계를 드래그하면 옵션과 악보의 너비를 조절합니다.")
         self.score_visible.setChecked(self.preferences.value("score_visible", True, type=bool))
@@ -883,6 +908,8 @@ class Window(QMainWindow):
         self.page_scroll.verticalScrollBar().setAccessibleName("전체 화면 스크롤")
         self.page_scroll.setWidget(container)
         self.setCentralWidget(self.page_scroll)
+        self.floating = FloatingTransport(self)
+        self.score_panel.expand.toggled.connect(self.expand_score)
         self.set_options_visible(self.options_toggle.isChecked())
         self.update_measure_controls()
         self.apply_theme()
@@ -896,7 +923,7 @@ class Window(QMainWindow):
 
     def fit_page_scroll(self):
         # 악보 한 화면을 확보하면 바깥 스크롤로 위쪽 도구를 모두 올릴 수 있다.
-        if self.options_toggle.isChecked():
+        if self.options_toggle.isChecked() or self.score_panel.expand.isChecked():
             self.score_panel.view.setMinimumHeight(0)
             self.page_scroll.widget().resize(self.page_scroll.size())
         else:
@@ -947,30 +974,90 @@ class Window(QMainWindow):
             self._expanded_splitter_state = self.main_splitter.saveState()
             self.preferences.setValue("splitter", self._expanded_splitter_state)
 
+    def dismiss_float_guide(self):
+        self.preferences.setValue("floating/guide_seen", True)
+        self.float_guide.hide()
+
+    def open_float_settings(self):
+        self.dismiss_float_guide()
+        self.floating.open_settings(self.float_settings)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape and self.score_panel.expand.isChecked():
+            self.score_panel.expand.setChecked(False)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def expand_score(self, expanded):
+        panel = self.score_panel
+        if expanded:
+            self.save_splitter_layout()
+            self._page_before_fill = self.page_scroll.verticalScrollBar().value()
+            self._options_before_fill = self.options_toggle.isChecked()
+        with QSignalBlocker(self.options_toggle):
+            self.options_toggle.setChecked(False if expanded else self._options_before_fill)
+        panel.expand.setText("악보 화면 복원" if expanded else "악보 화면 채우기")
+        panel.expand.setToolTip("Esc로 악보 화면 복원" if expanded else "악보를 창에 채웁니다.")
+        self.update_bar.setHidden(expanded)
+        self.transport_bar.setHidden(expanded)
+        self.support.setHidden(expanded)
+        panel.view_status_area.setHidden(expanded)
+        panel.tools_toggle.setVisible(not expanded and panel.portable_bundle is None)
+        panel.tools.setVisible(
+            not panel.tools_toggle.isHidden() and not panel.tools_toggle.isChecked()
+        )
+        self.layout_workspace()
+        if not expanded and not self.options_toggle.isChecked():
+            QTimer.singleShot(0, self, self.restore_page_scroll)
+
+    def restore_page_scroll(self):
+        if not self.score_panel.expand.isChecked():
+            self.page_scroll.verticalScrollBar().setValue(self._page_before_fill)
+
     def set_options_visible(self, visible):
         if not visible:
             self.save_splitter_layout()
             if not self.score_visible.isChecked():
                 self.score_visible.setChecked(True)
+        self.preferences.setValue("options_visible", visible)
+        if self.score_panel.expand.isChecked() and visible:
+            self._options_before_fill = True
+            self.score_panel.expand.setChecked(False)
+        else:
+            self.layout_workspace()
+
+    def layout_workspace(self):
+        expanded = self.score_panel.expand.isChecked()
+        visible = self.options_toggle.isChecked() and not expanded
+        scrollable = not visible and not expanded
         self.controller.setVisible(visible)
-        self.page_scroll.setWidgetResizable(not visible)
+        self.play_button.setVisible(visible)
+        self.floating.setVisible(not visible)
+        self.floating.raise_()
+        self.float_guide.setVisible(
+            not visible and not self.preferences.value("floating/guide_seen", False, type=bool)
+        )
+        self.page_scroll.setWidgetResizable(scrollable)
         self.page_scroll.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff if visible
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff if not scrollable
             else Qt.ScrollBarPolicy.ScrollBarAsNeeded
         )
         self.fit_page_scroll()
-        if visible:
+        if not scrollable:
             self.page_scroll.verticalScrollBar().setValue(0)
+        if visible:
             self.main_splitter.restoreState(self._expanded_splitter_state)
-        action = "옵션 숨기기" if visible else "옵션 펼치기"
+        action = "옵션 숨기기" if self.options_toggle.isChecked() else "옵션 펼치기"
         self.options_toggle.setAccessibleName(action)
         self.options_toggle.setToolTip(action)
-        self.preferences.setValue("options_visible", visible)
         self.update_feedback_location()
+        QTimer.singleShot(0, self.floating, self.floating.reposition)
         QTimer.singleShot(0, self, self.align_header)
 
     def update_feedback_location(self):
-        global_status = not self.options_toggle.isChecked() or self.worker is not None
+        compact = not self.options_toggle.isChecked() and not self.score_panel.expand.isChecked()
+        global_status = compact or self.worker is not None
         destination = self.feedback_row if global_status else self.status_slot
         if destination.indexOf(self.status) < 0:
             destination.insertWidget(0, self.status, 1)
@@ -1646,9 +1733,11 @@ class Window(QMainWindow):
         self.setStyleSheet(stylesheet(STYLE, mode, colors))
         color = self.palette().color(QPalette.ColorRole.WindowText).name()
         for button, icon in ((self.options_toggle, "options"), (self.theme_colors, "palette"),
+                             (self.float_settings, "gear"),
                              (self.metronome.mini_toggle, "metronome")):
             button.setIcon(header_icon(icon, color))
         self.metronome.settings_panel.setStyleSheet(self.styleSheet())
+        self.floating.panel.setStyleSheet(self.styleSheet())
         link_color = colors.get("foreground", "#12624e" if mode == "light" else "#87ddc4")
         self.support.setText(
             '버그 및 개선 사항 제보: '
@@ -2087,6 +2176,7 @@ class Window(QMainWindow):
             if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
             else "재생"
         )
+        self.floating.set_play_state(self.play_button.text())
 
     def duration_changed(self, duration):
         self.seek.setMaximum(duration)
@@ -2344,7 +2434,6 @@ class Window(QMainWindow):
         self.player.setSource(QUrl())
         self.save_splitter_layout()
         self.preferences.setValue("splitter", self._expanded_splitter_state)
-        self.preferences.setValue("options_visible", self.options_toggle.isChecked())
         self.preferences.setValue("score_visible", self.score_visible.isChecked())
         self.preferences.setValue("window_width", self.width())
         self.preferences.setValue("window_height", self.height())

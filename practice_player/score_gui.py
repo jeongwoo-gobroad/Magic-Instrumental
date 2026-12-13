@@ -510,6 +510,10 @@ class ScorePanel(QWidget):
             )
         )
         row.addWidget(self.tools_toggle)
+        self.expand = QPushButton("악보 화면 채우기")
+        self.expand.setCheckable(True)
+        self.expand.setToolTip("악보를 창에 채웁니다. Esc를 누르면 돌아갑니다.")
+        row.addWidget(self.expand)
         layout.addLayout(row)
         row = QHBoxLayout()
         row.addWidget(self.review)
@@ -586,6 +590,12 @@ class ScorePanel(QWidget):
         for label, value in [
             ("한 페이지", "page"),
             ("너비 맞춤", "width"),
+            ("50%", 0.5),
+            ("60%", 0.6),
+            ("70%", 0.7),
+            ("75%", 0.75),
+            ("80%", 0.8),
+            ("90%", 0.9),
             ("100%", 1.0),
             ("150%", 1.5),
             ("200%", 2.0),
