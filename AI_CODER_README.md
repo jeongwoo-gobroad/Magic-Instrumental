@@ -1,6 +1,13 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.5.6**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **3.5.7**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v3.5.7 web double taps
+
+Keep `touch-action: manipulation` on buttons, disclosure summaries, file pickers, practice
+shortcuts and the floating transport, including its gaps. Each tap still reaches its action.
+Preserve browser pinch zoom and the separate score, ink and slider gesture rules.
+`tests/test_web_header.py` checks touch styles, both taps and viewport scale on phone and tablet layouts.
 
 ## v3.5.6 floating score transport
 

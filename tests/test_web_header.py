@@ -140,6 +140,23 @@ def test_metronome_stays_right_of_logo_when_collapsed_and_expanded(page, width):
     assert not page.evaluate("MagicPlayer.state().playing || MagicPlayer.state().metro")
 
 
+@pytest.mark.parametrize("width", [390, 820])
+def test_double_tap_keeps_both_actions_without_zooming(page, width):
+    page.set_viewport_size({"width": width, "height": 1024})
+    player_tests.wait_for_player_install(page)
+    controls = page.locator("button, summary, .file-button, input[type=file], .practice-links a")
+    assert controls.evaluate_all("""els => els
+      .filter(el => getComputedStyle(el).touchAction !== 'manipulation')
+      .map(el => el.id || el.outerHTML.slice(0, 80))""") == []
+    scale = page.evaluate("visualViewport.scale")
+    toggle = page.locator("#optionsToggle")
+    toggle.tap()
+    assert page.locator("#floatingTransport").is_visible()
+    toggle.tap()
+    assert page.locator("#optionsSidebar").is_visible()
+    assert page.evaluate("visualViewport.scale") == scale
+
+
 @pytest.fixture(scope="module")
 def floating_study(tmp_path_factory):
     request, _, _ = portable_study(tmp_path_factory.mktemp("float"), kind="pdf", count=8)

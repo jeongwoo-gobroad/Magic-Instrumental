@@ -1,6 +1,11 @@
 # 사용 안내
 
-3.5.6 버그 및 개선 사항은 앱·웹·랜딩 페이지 하단의 제보 링크로 보내 주세요. [jeongwoo.gobroad@gmail.com](mailto:jeongwoo.gobroad@gmail.com)
+3.5.7 버그 및 개선 사항은 앱·웹·랜딩 페이지 하단의 제보 링크로 보내 주세요. [jeongwoo.gobroad@gmail.com](mailto:jeongwoo.gobroad@gmail.com)
+
+## 3.5.7 · 웹 재생기에서 버튼 연속 누르기
+
+태블릿이나 휴대폰에서 버튼을 빠르게 두 번 눌러도 화면이 확대되지 않습니다.
+예를 들어 이동 단위가 1마디일 때 **다음**을 두 번 누르면 2마디 앞으로 이동합니다.
 
 ## 3.5.6 · 악보 위에서 재생하고 마디 옮기기
 
