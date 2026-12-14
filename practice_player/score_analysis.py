@@ -703,6 +703,7 @@ def analyze_score(
     *,
     musicxml: Path | None = None,
     gp_track=1,
+    gp_encoding="auto",
     gp_display=None,
     mode="auto",
     bpm=120.0,
@@ -816,6 +817,7 @@ def analyze_score(
             return _analyze_notation(
                 audio, pdf, folder, audio_hash, pdf_hash, reader, report,
                 musicxml=musicxml, gp_track=gp_track, gp_display=gp_display, mode=mode,
+                gp_encoding=gp_encoding,
                 bpm=bpm, lead_in=lead_in, route_override=route_override, force=force,
                 meter_beats=meter_beats, meter_unit=meter_unit, validate_source=unchanged,
                 record_generated=record_generated, allow_fallback=allow_fallback,
@@ -840,7 +842,7 @@ def analyze_score(
 
 def _analyze_notation(
     audio, pdf, folder, audio_hash, pdf_hash, reader, report, *, musicxml, gp_track,
-    gp_display, mode, bpm, lead_in, route_override, force, meter_beats, meter_unit,
+    gp_display, gp_encoding, mode, bpm, lead_in, route_override, force, meter_beats, meter_unit,
     validate_source, record_generated, allow_fallback, selection, publish,
 ):
     from .guitar_pro import GP_EXTENSIONS, GP_VERSION, read_gp
@@ -867,12 +869,19 @@ def _analyze_notation(
         source_path = musicxml.resolve(strict=True)
         source_hash = hash_file(source_path)
         report("Guitar Pro의 음표·박자·반복을 직접 읽는 중…", None)
-        document, source_info = read_gp(source_path, gp_track)
+        if gp_display:
+            signature = gp_display["signature"]
+            if (signature["source"] != source_hash or signature["track"] != gp_track
+                    or gp_encoding not in ("auto", signature.get("encoding"))):
+                raise ValueError("표시 악보와 GP 원본·파트·인코딩이 다릅니다. 다시 열어 주세요.")
+            gp_encoding = signature.get("encoding", gp_encoding)
+        document, source_info = read_gp(source_path, gp_track, encoding=gp_encoding)
         if hash_file(source_path) != source_hash:
             raise ValueError("분석 중 Guitar Pro 파일이 변경되었습니다.")
         converted = folder / "notation"
         converted.mkdir(exist_ok=True)
-        musicxml = converted / f"{source_hash}-track{gp_track}-v{GP_VERSION}.musicxml"
+        codec = source_info["encoding"]
+        musicxml = converted / f"{source_hash}-track{gp_track}-{codec}-v{GP_VERSION}.musicxml"
         # Generated intermediate only; never rewrite the supplied score.
         temporary = musicxml.with_suffix(".tmp")
         temporary.write_bytes(document)

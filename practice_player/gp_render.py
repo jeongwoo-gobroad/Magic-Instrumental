@@ -4,6 +4,7 @@
 import json
 import os
 import sys
+import unicodedata
 import uuid
 from copy import deepcopy
 from hashlib import sha256
@@ -15,12 +16,14 @@ from filelock import FileLock
 
 from .cache import hash_file
 from .cache_locations import ensure_cache_directory
+from .gp_encoding import read_source
 from .guitar_pro import GP_VERSION, list_tracks, node, read_gp
 from .score import atomic_json
 
-RENDER_VERSION = 4
+RENDER_VERSION = 5
 VEROVIO_VERSION = "6.4.1"
 SVG = "{http://www.w3.org/2000/svg}"
+_ACCIDENTALS = str.maketrans("\uea64\uea65\uea66", "♭♮♯")
 _render_app = None
 
 
@@ -43,12 +46,36 @@ def render_application():
     return app
 
 
+def _assign_staff(note, number):
+    # MusicXML puts staff before notations and lyrics.
+    position = next(
+        (j for j, item in enumerate(note) if item.tag in {"notations", "lyric"}), len(note)
+    )
+    staff = XML.Element("staff")
+    staff.text = str(number)
+    note.insert(position, staff)
+
+
 def display_xml(data, metadata):
     """Add duplicate guitar TAB for display without duplicating alignment notes."""
     root = SafeXML.fromstring(data)
     previous_time = None
     for i, measure in enumerate(root.findall("part/measure")):
         attrs = measure.find("attributes")
+        # kind@text already has the full GP name. Verovio would add the
+        # accidental and slash bass again, even when marked print-object="no".
+        for root_note in measure.findall("harmony/root"):
+            for alter in root_note.findall("root-alter"):
+                root_note.remove(alter)
+        for harmony in measure.findall("harmony"):
+            for bass in harmony.findall("bass"):
+                harmony.remove(bass)
+        # Verovio measures unknown CJK glyphs at half width. Leave extra room
+        # for long words in this copy only. Outlining strips the trailing spaces.
+        for text in measure.findall("note/lyric/text"):
+            wide = sum(unicodedata.east_asian_width(c) in {"F", "W"} for c in text.text or "")
+            if wide > 2:
+                text.text += "\u2003" * wide
         # Verovio needs a visual duration for partial padding rests. The original
         # conversion keeps exact duration ticks for alignment; enrich display only.
         for note in measure.findall("note"):
@@ -104,11 +131,13 @@ def display_xml(data, metadata):
                 node(tuning, "tuning-octave", string["midi"] // 12 - 1)
         copies = [deepcopy(n) for n in measure if n.tag in {"note", "backup", "forward"}]
         for note in measure.findall("note"):
-            node(note, "staff", 1)
+            _assign_staff(note, 1)
         node(node(measure, "backup"), "duration", length)
         for child in copies:
             if child.tag == "note":
-                node(child, "staff", 2)
+                for lyric in child.findall("lyric"):
+                    child.remove(lyric)
+                _assign_staff(child, 2)
             measure.append(child)
     return XML.tostring(root, encoding="unicode")
 
@@ -131,6 +160,10 @@ def outline_svg_text(root):
             styles["font-style"] = "italic"
         if classes & {"ending", "fing", "reh", "tempo"}:
             styles["font-weight"] = "bold"
+        if "harm" in classes:
+            styles["harmony"] = True
+        if "syl" in classes:
+            styles["lyric"] = True
         for name in ("font-style", "font-weight", "font-size"):
             if name in element.attrib:
                 styles[name] = element.get(name)
@@ -140,12 +173,19 @@ def outline_svg_text(root):
             return
         spans = [e for e in element.iter() if e.tag in {SVG + "text", SVG + "tspan"}]
         value = "".join(e.text or "" for e in spans).strip()
+        if styles.get("harmony"):
+            # Verovio emits these accidentals as private Leipzig glyphs.
+            value = value.translate(_ACCIDENTALS)
         sizes = [e.get("font-size") for e in spans if e.get("font-size") not in (None, "0px")]
         size = float((sizes[0] if sizes else "324px").removesuffix("px"))
         if not 0 < size <= 4096:
             raise ValueError("GP 악보 글자 크기가 표시 범위를 벗어났습니다.")
         font = QFont()
-        font.setFamilies(["Times New Roman", "Times", "Liberation Serif", "DejaVu Serif"])
+        font.setFamilies([
+            "Times New Roman", "Times", "Liberation Serif", "DejaVu Serif",
+            "Segoe UI Symbol", "Apple Symbols",
+            "Yu Gothic", "Hiragino Sans", "Meiryo", "Noto Sans JP", "Malgun Gothic",
+        ])
         font.setStyleHint(QFont.StyleHint.Serif)
         font.setPixelSize(round(size))
         font.setItalic(styles.get("font-style") == "italic")
@@ -155,6 +195,9 @@ def outline_svg_text(root):
             return next((e.get(name) for e in spans if name in e.attrib), default)
 
         x, y = float(attribute("x", "0")), float(attribute("y", "0"))
+        if styles.get("lyric"):
+            # Full-height kana need more room below low notes than Latin x-height.
+            y += size * 0.25
         anchor = attribute("text-anchor", "start")
         advance = QFontMetricsF(font).horizontalAdvance(value)
         x -= advance * ({"middle": 0.5, "end": 1}.get(anchor, 0))
@@ -255,13 +298,15 @@ def flatten_svg(svg):
     return XML.tostring(root), bars
 
 
-def prepare_gp(source, paths, track=1, report=lambda *_: None):
+def prepare_gp(source, paths, track=1, report=lambda *_: None, *, encoding="auto", loaded=None):
     """Return verified display assets and track names; no audio alignment yet."""
     paths.require_cache_locations()
     ensure_cache_directory(paths.score_cache)
     source = Path(source).resolve(strict=True)
-    digest = hash_file(source)
+    loaded = loaded or read_source(source, encoding)
+    digest = loaded.digest
     settings = {
+        "encoding": loaded.encoding,
         "source": digest,
         "track": track,
         "render": RENDER_VERSION,
@@ -287,7 +332,7 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None):
                     "cached": True,
                 }
         report("GP 파트를 악보로 준비하고 있습니다…", None)
-        data, metadata = read_gp(source, track)
+        data, metadata = read_gp(source, track, loaded=loaded)
         import verovio
 
         renderer = verovio.toolkit()
@@ -300,6 +345,11 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None):
                 "svgBoundingBoxes": True,
                 "xmlIdSeed": 1,
                 "mnumInterval": 1,
+                "lyricSize": 4.0,
+                "lyricHeightFactor": 1.15,
+                "lyricTopMinMargin": 4.5,
+                "lyricWordSpace": 5.0,
+                "harmDist": 6.0,
                 "pageMarginLeft": 50,
                 "pageMarginRight": 50,
                 "pageMarginTop": 50,
@@ -369,7 +419,7 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None):
         info = {
             "signature": settings,
             "metadata": metadata,
-            "tracks": list_tracks(source),
+            "tracks": list_tracks(source, loaded=loaded),
             "bars": bars,
             "page_sizes": sizes,
             "files": files,

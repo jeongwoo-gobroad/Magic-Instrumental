@@ -75,6 +75,17 @@ python main.py magic-import --input practice.magic
 
 3.0.5의 일반 GUI `.magic` 저장은 `include_original: true`를 요청해 원곡 하나와 선택한 분리 음원을 함께 담습니다. 원곡은 실제 요청 `audio`에서 모델 실행 없이 준비하고, 분리 음원들과 동일한 키·공통 음량·시간 기준·음질을 적용합니다. 분리 음원을 모두 해제한 원곡 전용 파일도 허용합니다. 이 플래그를 생략한 기존 API 요청의 정확한 선택 목록과 형식 1~5 호환성은 유지합니다. 같은 곡의 캐시는 기존처럼 원본 전체 SHA-256을 기준으로 모으며, 가져온 `.magic`의 선언 해시로 일반 분리 캐시를 채우지 않습니다. 조합의 표시 이름은 `(보컬 + 기타) 없는 반주`처럼 제거 대상 전체를 괄호로 묶습니다. [요청 및 저장 계약](docs/MAGIC_FORMAT.md)을 함께 확인하세요.
 
+## GP 악보 판독과 검증
+
+`gp-prepare`와 `score-analyze`의 `--gp-encoding`은 `auto`(기본), `utf-8`, `cp932`, `cp949`, `cp1252`를 받습니다. PDF와 함께 `--notation`으로 GP를 지정한 경우에도 같은 설정을 사용합니다.
+
+```sh
+python main.py gp-prepare --gp score_targets/study.gp5 --gp-track 1 --gp-encoding cp932
+python main.py score-analyze --audio targets/study.wav --gp score_targets/study.gp5 --gp-encoding cp932 --mode tempo --bpm 120
+```
+
+준비 이벤트의 `requested_encoding`은 사용자 선택이고 `metadata.encoding`은 실제 판독 결과입니다. 표시 악보, 시간표 및 전체 파트 내보내기에서 같은 인코딩을 사용하세요. 변경 후 `tests/test_gp_encoding.py`, `tests/test_gp_text.py`, `tests/test_gp_render.py`와 PC·웹의 가져오기 테스트에서 헤더 오류, 코드·가사 위치와 파트별 페이지를 확인합니다.
+
 ## 의존성 갱신
 
 직접 의존성은 `requirements.txt`, 플랫폼 전체 잠금은 `requirements-macos.lock.txt`와 `requirements-windows.lock.txt`, Windows CUDA wheel은 `requirements-cuda.txt`입니다. 개발 도구는 `requirements-dev.txt`입니다. Python/uv 버전과 uv 배포물 SHA-256은 `installers/runtime.json`에 고정합니다. 최신 버전 문자열만 교체하지 말고 양쪽 플랫폼 wheel 제공 여부와 실제 설치를 확인하세요.

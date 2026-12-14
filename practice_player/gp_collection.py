@@ -11,7 +11,7 @@ from .cache import hash_file
 from .cache_locations import ensure_cache_directory
 from .score import ScoreTimeline, atomic_json
 
-COLLECTION_VERSION = 1
+COLLECTION_VERSION = 2
 MAX_COLLECTION_PAGES = 1000
 
 
@@ -35,11 +35,13 @@ def portable_timing(plan, bars, *, preserve_pages=True):
     }
 
 
-def prepare_all_gp(source, paths, selected=1, report=lambda *_: None):
+def prepare_all_gp(source, paths, selected=1, report=lambda *_: None, *, encoding="auto"):
+    from .gp_encoding import read_source
     from .gp_render import prepare_gp
     from .guitar_pro import list_tracks
 
-    tracks = list_tracks(source)
+    loaded = read_source(source, encoding)
+    tracks = list_tracks(source, loaded=loaded)
     if selected not in {t["number"] for t in tracks}:
         raise ValueError("선택한 GP 파트가 없습니다.")
     prepared = {}
@@ -47,9 +49,11 @@ def prepare_all_gp(source, paths, selected=1, report=lambda *_: None):
         number = track["number"]
         report(f"GP 전체 파트 준비 · {number}/{len(tracks)} · {track['name']}", None)
         try:
-            prepared[number] = prepare_gp(source, paths, number, report)
+            prepared[number] = prepare_gp(source, paths, number, report, loaded=loaded)
         except ValueError as error:
             raise ValueError(f"GP {number}번 파트({track['name']}) 준비 실패: {error}") from error
+    if hash_file(Path(source)) != loaded.digest:
+        raise ValueError("전체 파트 준비 중 GP 원본이 바뀌었습니다. 다시 열어 주세요.")
     if sum(len(p["page_sizes"]) for p in prepared.values()) > MAX_COLLECTION_PAGES:
         raise ValueError("GP 전체 파트는 합계 1,000페이지까지 지원합니다.")
     return [prepared[t["number"]] for t in tracks]
@@ -80,9 +84,10 @@ def prepare_collection(timeline_path, paths, report=lambda *_: None):
     if hash_file(source) != gp["signature"]["source"]:
         raise ValueError("GP 원본이 분석 이후 변경되었습니다. 다시 분석하세요.")
     selected = gp["signature"]["track"]
-    prepared = prepare_all_gp(source, paths, selected, report)
+    encoding = gp["signature"].get("encoding", "auto")
+    prepared = prepare_all_gp(source, paths, selected, report, encoding=encoding)
     signature = {
-        "version": COLLECTION_VERSION, "reference": reference_hash,
+        "version": COLLECTION_VERSION, "reference": reference_hash, "encoding": encoding,
         "source": gp["signature"]["source"], "gp": GP_VERSION, "render": RENDER_VERSION,
         "parts": [p["signature"] for p in prepared],
     }

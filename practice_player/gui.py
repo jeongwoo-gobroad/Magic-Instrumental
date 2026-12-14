@@ -20,7 +20,7 @@ from PySide6.QtCore import (
     QUrl,
     Signal,
 )
-from PySide6.QtGui import QDesktopServices, QPalette
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QApplication,
@@ -79,7 +79,7 @@ QMainWindow { background: #11151d; }
 QLabel#title { font-size: 22px; font-weight: 700; }
 QPushButton#headerIcon { padding: 8px; }
 QComboBox#themeMode { padding: 6px 5px; }
-QPushButton#headerIcon:checked { background: #304b50; border-color: #87ddc4; }
+QPushButton#headerIcon:checked { border-color: #87ddc4; }
 QPushButton#metroSummary { font-size: 12px; padding: 4px 8px; }
 QLabel#subtitle, QLabel#muted { color: #99a9bf; }
 QLabel#metronomeState { color: #87ddc4; font-size: 13px; font-weight: 600; }
@@ -1726,12 +1726,13 @@ class Window(QMainWindow):
             self.apply_theme()
 
     def apply_theme(self, *_):
-        from .theme import saved_colors, stylesheet
+        from .theme import DEFAULT_COLORS, saved_colors, stylesheet
 
         mode = self.theme.currentData() or "dark"
         colors = saved_colors(self.preferences, mode)
         self.setStyleSheet(stylesheet(STYLE, mode, colors))
-        color = self.palette().color(QPalette.ColorRole.WindowText).name()
+        # 첫 화면을 그리기 전에는 Qt 팔레트가 아직 시스템 색상일 수 있다.
+        color = colors.get("foreground", DEFAULT_COLORS[mode]["foreground"])
         for button, icon in ((self.options_toggle, "options"), (self.theme_colors, "palette"),
                              (self.float_settings, "gear"),
                              (self.metronome.mini_toggle, "metronome")):

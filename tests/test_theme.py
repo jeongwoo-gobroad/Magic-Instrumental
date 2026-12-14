@@ -19,6 +19,38 @@ def test_invalid_colors_and_one_pass_substitution(tmp_path):
     assert "background: #e7edf7; color: #11151d" in result
 
 
+def test_options_icon_stays_visible_on_startup_and_theme_changes(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    paths = Paths(tmp_path / "project")
+    paths.create()
+    settings = QSettings(str(paths.processed / "ui.ini"), QSettings.Format.IniFormat)
+    settings.setValue("theme_colors/dark/background", "#11002d")
+    settings.setValue("theme_colors/light/background", "#fff1dc")
+    settings.sync()
+    window = Window(paths)
+    window.show()
+    try:
+        button = window.options_toggle
+        for mode in ("dark", "light", "dark"):
+            window.theme.setCurrentIndex(window.theme.findData(mode))
+            for checked in (True, False):
+                button.setChecked(checked)
+                app.processEvents()
+                image = button.grab().toImage()
+                # 테두리는 빼고 실제로 그려진 아이콘과 바탕의 밝기를 비교한다.
+                edge = image.width() // 4
+                center = range(edge, image.width() - edge)
+                levels = [image.pixelColor(x, y).lightness() for x in center for y in center]
+                background = image.pixelColor(edge, edge).lightness()
+                if mode == "dark":
+                    assert background < 100 and max(levels) - background > 80
+                else:
+                    assert background > 150 and background - min(levels) > 80
+    finally:
+        window.close()
+        app.processEvents()
+
+
 def test_dialog_save_cancel_reset_and_restart(tmp_path, monkeypatch):
     app = QApplication.instance() or QApplication([])
     paths = Paths(tmp_path / "project")

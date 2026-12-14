@@ -1,5 +1,11 @@
 # Magic-Instrumental
 
+## 3.5.8 · GP 코드명과 일본어 가사
+
+GP3·4·5를 열면 코드명이 오선 위에, 가사가 해당 음표 아래에 표시됩니다. PC에서 **PDF / GP 열기**로 원본을 열고 **악보 사전 분석**을 다시 실행하세요. 웹에서 새 악보를 보려면 분석한 곡을 새 `.magic` 파일로 저장해 옮기세요.
+
+**문자 자동**은 UTF-8을 먼저 시도합니다. 파트명이나 가사가 깨지면 파트 옆에서 **일본어 CP932**, **한국어 CP949**, **CP1252** 또는 **UTF-8**을 선택하세요. 인코딩별로 악보를 따로 준비합니다. 어두운 화면에서도 옵션을 접고 펴는 아이콘이 배경과 구분됩니다.
+
 ## 3.5.7 · 웹 재생기에서 버튼 연속 누르기
 
 태블릿이나 휴대폰에서 버튼을 빠르게 두 번 눌러도 화면이 확대되지 않습니다.
@@ -92,7 +98,7 @@ PDF 음표 인식 결과와 실제 마디 배치가 맞지 않고 별도 GP·Mus
 
 Mac·Windows에서 보컬·기타·드럼·베이스·키보드를 분리하고, 속도와 키를 바꾸며 연습하는 무료 오픈소스 프로그램입니다. PDF 악보 또는 Guitar Pro의 원하는 파트를 함께 볼 수 있습니다. **원곡과 원하는 분리 음원 여러 개, 악보를 `.magic` 파일 하나로 저장**해 PC·iPad·Android에서 골라 재생할 수 있습니다.
 
-현재 버전: **3.5.7** · Mac / Windows / 웹 재생기
+현재 버전: **3.5.8** · Mac / Windows / 웹 재생기
 
 [소개·설치 안내](https://music-helper.duckdns.org/) · [English](README.en.md) · [자세한 사용법](docs/USER_GUIDE.md) · [태블릿 사용법](web_player/README.md) · [업데이트 내역](CHANGELOG.md) · [개발자 문서](CONTRIBUTING.md)
 
@@ -111,7 +117,7 @@ Mac·Windows에서 보컬·기타·드럼·베이스·키보드를 분리하고,
 
 Python·Java를 따로 설치하거나 명령어를 입력할 필요가 없습니다. 처음에는 인터넷 연결과 수 GB의 빈 공간이 필요합니다.
 
-1. [3.5.7 설치 파일 받기](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.7/Magic-Instrumental-3.5.7.zip)를 눌러 설치 ZIP을 받습니다.
+1. [3.5.8 설치 파일 받기](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.8/Magic-Instrumental-3.5.8.zip)를 눌러 설치 ZIP을 받습니다.
 2. 받은 ZIP 파일을 **완전히 압축 해제**합니다.
 3. 아래 표의 **처음 한 번** 파일을 더블클릭합니다. **설치 완료**가 나올 때까지 기다립니다.
 4. 이후에는 **평소 실행** 파일을 더블클릭합니다.

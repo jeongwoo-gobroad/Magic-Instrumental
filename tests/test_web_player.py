@@ -209,6 +209,7 @@ def study_files(tmp_path_factory):
     ):
         manifest = json.loads(source.read("manifest.json"))
         manifest["version"] = 1
+        manifest["score"].pop("encoding", None)
         manifest["practice"]["origin"] = -0.25
         manifest.pop("parts")
         manifest.pop("timing_basis")
@@ -999,6 +1000,53 @@ def test_pdf_count_loop_and_offline_reload(page, web_url, study_files):
     open_study(page, study_files["pdf"])
     page.locator("#play").click()
     page.wait_for_function("MagicPlayer.state().position > .2")
+
+
+def test_gp_header_and_encoding_errors_before_playback(page, tmp_path):
+    from tests.test_magic_import import change_package, make_package
+
+    source = make_package(tmp_path / "gp", gp=True)
+    change_package(source, lambda manifest: manifest["score"].update(encoding="bad"))
+    page.locator("#file").set_input_files(source)
+    page.wait_for_function("!MagicPlayer.state().loading")
+    assert "인코딩" in page.locator("#status").inner_text()
+
+    def mismatch(files):
+        key = "score/source.gp5"
+        files[key] = files[key].replace(b"v5.10", b"v4.06")
+
+    second = make_package(tmp_path / "wrong", gp=True)
+    change_package(second, payload_change=mismatch)
+    page.locator("#file").set_input_files(second)
+    page.wait_for_function("!MagicPlayer.state().loading")
+    assert "확장자와 파일 헤더" in page.locator("#status").inner_text()
+
+    def wrong_hash(manifest):
+        manifest["entries"]["score/source.gp5"]["sha256"] = "0" * 64
+
+    third = make_package(tmp_path / "checksum", gp=True)
+    change_package(third, wrong_hash)
+    page.locator("#file").set_input_files(third)
+    page.wait_for_function("!MagicPlayer.state().loading")
+    assert "GP 원본 검증" in page.locator("#status").inner_text()
+    assert not page.evaluate("MagicPlayer.state().ready")
+
+
+def test_gp_lyrics_and_chords_load_the_verified_rendered_page(page, tmp_path, tone):
+    from tests.test_gp_render import labeled_gp_study
+
+    source, _ = labeled_gp_study(tmp_path, tone)
+    with zipfile.ZipFile(source) as archive:
+        expected = hashlib.sha256(archive.read("pages/0001.png")).hexdigest()
+    open_study(page, source)
+    assert "UTF-8" in page.locator("#part").get_attribute("title")
+    actual = page.locator(".score-page img").first.evaluate("""async img => {
+      await img.decode();
+      const bytes = await (await fetch(img.src)).arrayBuffer();
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      return Array.from(hash, n => n.toString(16).padStart(2, '0')).join('');
+    }""")
+    assert actual == expected
 
 
 def test_corrupt_packages_rejected_without_executing_text(page, study_files, tmp_path):

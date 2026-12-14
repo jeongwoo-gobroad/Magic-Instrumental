@@ -436,6 +436,7 @@ def export_magic(request, report=lambda *_: None):
                 manifest["audio_variants"] = portable_variants
                 manifest["default_audio_variant"] = request["default_audio_variant"]
             if gp:
+                manifest["score"]["encoding"] = gp["signature"]["encoding"]
                 manifest["parts"] = parts
                 manifest["timing_basis"] = {"track": gp["signature"]["track"], "shared": True}
             from .annotation_archive import attach_ink, project_ink_path, read_ink

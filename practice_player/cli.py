@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import __version__
 from .config import MODELS, ROOT, Paths, Settings
+from .gp_encoding import GP_ENCODINGS
 from .variants import ALL_VARIANTS, SUPPORTED_VARIANTS
 
 EVENT_PREFIX = "@@PRACTICE@@"
@@ -78,6 +79,11 @@ def parser() -> argparse.ArgumentParser:
     gp = sub.add_parser("gp-prepare", help="GP 파트 악보 준비")
     gp.add_argument("--gp", type=Path, required=True)
     gp.add_argument("--gp-track", type=int, default=1)
+    for command in (score, gp):
+        command.add_argument(
+            "--gp-encoding", choices=("auto", *GP_ENCODINGS), type=str.lower, default="auto",
+            help="GP 문자 인코딩 (자동 판독은 UTF-8 우선)",
+        )
     pitch = sub.add_parser("pitch", help="반주 키 변경")
     pitch.add_argument("--input", type=Path, required=True)
     pitch.add_argument("--semitones", type=int, required=True)
@@ -275,9 +281,13 @@ def main(argv=None) -> int:
         if args.command == "gp-prepare":
             from .gp_collection import prepare_all_gp
 
-            parts = prepare_all_gp(args.gp, Paths(args.root.resolve()), args.gp_track, progress)
+            parts = prepare_all_gp(
+                args.gp, Paths(args.root.resolve()), args.gp_track, progress,
+                encoding=args.gp_encoding,
+            )
             info = next(p for p in parts if p["signature"]["track"] == args.gp_track)
-            emit("gp_prepared", **{k: v for k, v in info.items() if k not in {"bars", "files"}})
+            emit("gp_prepared", requested_encoding=args.gp_encoding,
+                 **{k: v for k, v in info.items() if k not in {"bars", "files"}})
             return 0
         if args.command == "pitch":
             from .audio import inspect_audio
@@ -321,7 +331,9 @@ def main(argv=None) -> int:
             if args.gp:
                 from .gp_render import prepare_gp
 
-                prepared = prepare_gp(args.gp, paths, args.gp_track, progress)
+                prepared = prepare_gp(
+                    args.gp, paths, args.gp_track, progress, encoding=args.gp_encoding,
+                )
                 gp_display = {k: prepared[k] for k in ("pdf", "layout", "source", "signature")}
                 args.pdf, args.musicxml = Path(prepared["pdf"]), args.gp
             if args.pdf is None:
@@ -338,6 +350,7 @@ def main(argv=None) -> int:
                 progress,
                 musicxml=args.musicxml,
                 gp_track=args.gp_track,
+                gp_encoding=args.gp_encoding,
                 gp_display=gp_display,
                 mode=args.mode,
                 bpm=args.bpm,

@@ -20,6 +20,7 @@ from filelock import FileLock
 from .annotations import MAX_INK_BYTES, empty_ink, validate_ink
 from .cache_locations import ensure_cache_directory
 from .config import Paths
+from .gp_encoding import GP_ENCODINGS, MAX_GP_BYTES, validate_gp_header
 from .variants import (
     ALL_VARIANTS,
     MAX_PORTABLE_VARIANTS,
@@ -104,7 +105,9 @@ def _json(data):
 
     try:
         value = json.loads(data.decode("utf-8"), object_pairs_hook=pairs, parse_constant=invalid)
-    except (UnicodeError, RecursionError, json.JSONDecodeError) as error:
+    except UnicodeDecodeError as error:
+        raise ValueError("연습 파일의 JSON 문자 인코딩 오류입니다. UTF-8이 필요합니다.") from error
+    except (RecursionError, json.JSONDecodeError) as error:
         raise ValueError("연습 파일의 JSON 정보가 손상되었습니다.") from error
     _require(isinstance(value, dict), "연습 파일의 JSON 정보가 올바르지 않습니다.")
     return value
@@ -662,6 +665,14 @@ def _inspect_audio(path, audio, version):
     return info
 
 
+def _verify_gp(path, score):
+    if "encoding" in score:
+        _require(score["encoding"] in GP_ENCODINGS, "GP 문자 인코딩 정보가 올바르지 않습니다.")
+    _require(path.stat().st_size <= MAX_GP_BYTES, "Guitar Pro 파일은 최대 16 MB까지 지원합니다.")
+    with path.open("rb") as stream:
+        validate_gp_header(stream.read(31), path.suffix)
+
+
 def _verify_png(path, page):
     from PIL import Image
 
@@ -894,6 +905,8 @@ def load_imported(bundle_path: Path) -> dict:
             checked_path(page.get("path"))
     _require(isinstance(bundle.get("score"), dict), "가져온 악보 정보가 올바르지 않습니다.")
     checked_path(bundle["score"].get("path"))
+    if bundle["score"].get("kind") == "gp":
+        _verify_gp(Path(bundle["score"]["path"]), bundle["score"])
     if "annotations" in bundle:
         validate_ink(bundle["annotations"], parts)
     return bundle
@@ -992,6 +1005,8 @@ def import_magic(source: Path, paths: Paths, report=lambda *_: None) -> dict:
                     with target.open("xb") as output:
                         digest = _copy_entry(stream, entry, output, expected=expected)
                     records[f"assets/{name}"] = {"bytes": entry["bytes"], "sha256": digest}
+            if manifest["score"]["kind"] == "gp":
+                _verify_gp(stage / "assets" / manifest["score"]["path"], manifest["score"])
             ink = empty_ink()
             if "annotations" in manifest:
                 ink = validate_ink(_json((stage / "assets/annotations.json").read_bytes()), parts)

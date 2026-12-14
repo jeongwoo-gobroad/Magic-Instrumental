@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.7"><meta name="magic-build" content="bd631b773f1a4bbd4a955b12600eb871c425856c5eb7dc0fbad5d6fe1c43181d"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
+<html lang="ko"><head><meta charset="utf-8"><meta name="magic-version" content="3.5.8"><meta name="magic-build" content="5eed98d09443ed2a5ecfed0550e4f5ae81e17ce38f2d24a2d0a154cc00636b2c"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132c29"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magic Player"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
 /* 버튼을 연달아 눌러도 두 번 다 입력하고, 두 손가락 확대는 유지한다. */
 button, summary, .file-button, input[type=file], .practice-links a, #floatingTransport {
   touch-action: manipulation;
@@ -9,7 +9,7 @@ button, summary, .file-button, input[type=file], .practice-links a, #floatingTra
 #headerGuide { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
 #headerGuide::backdrop { background: #101d32b8; }
 body:has(#headerGuide[open]) { overflow: hidden; }
-#guideSpotlight { position: fixed; display: grid; place-items: center; border: 3px solid white; border-radius: 15px; background: var(--soft); color: var(--accent); box-shadow: 0 0 0 6px #ffffff30; }
+#guideSpotlight { position: fixed; display: grid; place-items: center; border: 3px solid white; border-radius: 15px; background: var(--soft); color: var(--ink); box-shadow: 0 0 0 6px #ffffff30; }
 #guideSpotlight svg { width: 22px; height: 22px; }
 .guide-card { position: fixed; width: min(350px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 20px 60px #0004; }
 .guide-card h2 { font-size: 21px; margin: 10px 0 12px; }
@@ -193,7 +193,8 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 .app-header summary { list-style: none; }
 .app-header summary::-webkit-details-marker { display: none; }
 .app-header summary:hover { filter: brightness(.96); }
-.app-header details[open] > summary, #metro[aria-pressed=true], #optionsToggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.app-header details[open] > summary, #metro[aria-pressed=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+#optionsToggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); }
 .app-header .metronome { display: flex; flex-wrap: nowrap; gap: 5px; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
 .app-header .metronome details { margin: 0; flex-basis: auto; }
 .app-header #metroSettings > summary { position: relative; display: grid; align-content: center; gap: 2px; width: 100px; height: 44px; min-height: 44px; padding: 2px 18px 2px 6px; border: 1px solid transparent; border-radius: 9px; }
@@ -342,7 +343,7 @@ body[data-session] .app-header .linked-choice { display: none; }
 <span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
 <button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
 </div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
-<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.7</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
+<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.5.8</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
 <footer class="support-footer"><button id="guideReplay" type="button">버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:jeongwoo.gobroad@gmail.com">jeongwoo.gobroad@gmail.com</a></footer>
 <dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
 <div id="guideSpotlight" aria-hidden="true"></div>
@@ -1133,6 +1134,16 @@ function validateVariantAudio(audio, identifier) {
   }
   requireMagic(Object.keys(audio).length === fields.length && fields.every(key => Object.hasOwn(audio, key)), '재생 음원 정보가 올바르지 않습니다.');
 }
+function validateGpHeader(bytes, score) {
+  requireMagic(score.encoding === undefined || ['utf-8', 'cp932', 'cp949', 'cp1252'].includes(score.encoding), 'GP 문자 인코딩 정보가 올바르지 않습니다.');
+  requireMagic(bytes.length === 31 && bytes[0] >= 1 && bytes[0] <= 30, 'GP 파일 헤더가 없거나 손상되었습니다.');
+  const header = String.fromCharCode(...bytes.subarray(1, 1 + bytes[0]));
+  const match = /^(?:FICHIER GUITAR PRO (?:v(3\.00|4\.00|4\.06|5\.00|5\.10)|L(4\.06))|CLIPBOARD GUITAR PRO (4\.0) \[c6\]|CLIPBOARD GP (5\.[012]))$/.exec(header);
+  requireMagic(match, '지원하지 않거나 손상된 GP 파일 헤더입니다.');
+  const version = match.slice(1).find(Boolean)[0];
+  requireMagic(score.path.endsWith('.gp' + version), 'GP 확장자와 파일 헤더가 일치하지 않습니다.');
+}
+
 class MagicArchive {
   constructor(file) { this.file = file; this.entries = new Map(); }
   async open() {
@@ -1238,6 +1249,10 @@ class MagicArchive {
       requireMagic(entry?.bytes === this.entries.get(name).bytes && /^[a-f0-9]{64}$/.test(entry.sha256), '파일 검증 정보가 올바르지 않습니다.');
     }
     this.manifest = manifest;
+    if (score.kind === 'gp') {
+      const bytes = await this.checkedBytes(score.path, 16 * 1024 * 1024, 'GP 원본');
+      validateGpHeader(new Uint8Array(bytes).subarray(0, 31), score);
+    }
     this.ink = manifest.annotations ? validateInk(await this.json('annotations.json', INK_LIMIT), this.parts) : emptyInk();
     const timing = await this.readTiming(this.parts.find(p => p.track === (score.track ?? 1)));
     this.baseTiming = timing; this.timing = timing;
@@ -1284,14 +1299,22 @@ class MagicArchive {
     requireMagic(((crc ^ 0xffffffff) >>> 0) === entry.crc, '파일 내용이 손상되었습니다. 원본에서 다시 가져와 주세요.');
     return blob;
   }
-  async json(name, limit) {
+  async checkedBytes(name, limit, label) {
     const blob = await this.blob(name, limit);
     const bytes = await blob.arrayBuffer();
     if (this.manifest && crypto.subtle) {
       const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
-      requireMagic(digest === this.manifest.entries[name].sha256, '마디 시간표 검증에 실패했습니다. 다시 가져와 주세요.');
+      requireMagic(digest === this.manifest.entries[name].sha256, label + ' 검증에 실패했습니다. 다시 가져와 주세요.');
     }
-    return JSON.parse(decoder.decode(bytes));
+    return bytes;
+  }
+  async json(name, limit) {
+    const bytes = await this.checkedBytes(name, limit, '마디 시간표');
+    let text;
+    try { text = decoder.decode(bytes); }
+    catch { throw new Error('연습 파일의 JSON 문자 인코딩 오류입니다. UTF-8이 필요합니다.'); }
+    try { return JSON.parse(text); }
+    catch { throw new Error('연습 파일의 JSON 정보가 손상되었습니다.'); }
   }
 }
 </script><script>/* SPDX-License-Identifier: GPL-3.0-only */
@@ -1970,6 +1993,8 @@ async function openFile(file) {
     showAudioChoices();
     $('title').textContent = next.manifest.title;
     $('part').textContent = next.manifest.score.kind === 'gp' ? `GP 파트 · ${next.manifest.score.part}` : 'PDF 악보';
+    const {kind, encoding} = next.manifest.score;
+    $('part').title = kind === 'gp' && encoding ? 'GP 문자 인코딩 · ' + encoding.toUpperCase() : '';
     $('partSelect').replaceChildren(...next.parts.map(part => {
       const option = document.createElement('option'); option.value = part.track;
       option.textContent = part.name + (part.percussion ? ' · 드럼' : ''); return option;
@@ -2004,6 +2029,7 @@ async function openFile(file) {
     $('pageText').textContent = '0 / 0';
     $('title').textContent = '준비한 곡을 열어 주세요';
     $('part').textContent = '컴퓨터에서 만든 .magic 파일을 선택하세요.';
+    $('part').title = '';
     $('partChoice').hidden = true;
     for (const id of ['partSelect', 'loopStart', 'loopEnd']) $(id).replaceChildren();
     $('loop').checked = false;

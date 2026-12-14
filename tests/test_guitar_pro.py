@@ -17,7 +17,7 @@ from practice_player.score_view import view_profile
 from tests.test_score_geometry import vector_pdf
 
 
-def gp_song(path, count=4, version=(5, 1, 0), configure=lambda _: None):
+def gp_song(path, count=4, version=(5, 1, 0), configure=lambda _: None, encoding="cp1252"):
     song = gp.Song(tempo=120)
     song.measureHeaders = []
     track = song.tracks[0]
@@ -32,7 +32,7 @@ def gp_song(path, count=4, version=(5, 1, 0), configure=lambda _: None):
         beat.notes = [gp.Note(beat, value=index + 1, string=1, type=gp.NoteType.normal)]
         measure.voices[0].beats.append(beat)
     configure(song)
-    guitarpro.write(song, path, version=version)
+    guitarpro.write(song, path, version=version, encoding=encoding)
     return path
 
 

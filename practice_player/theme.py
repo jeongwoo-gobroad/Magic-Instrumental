@@ -33,9 +33,12 @@ def stylesheet(base, mode, colors=None):
     mode = mode if mode in DEFAULT_COLORS else "dark"
     colors = {key: value for key, value in (colors or {}).items()
               if key in DEFAULT_COLORS[mode] and valid_color(value)}
+    checked_bg = "#d4eee7" if mode == "light" else "#304b50"
     if colors:
         palette = DEFAULT_COLORS[mode] | colors
         bg, fg = palette["background"], palette["foreground"]
+        # 선택한 목록과 달리 아이콘은 켜져 있어도 전경색을 그대로 쓴다.
+        checked_bg = blend(bg, fg, .12)
         replacements = {
             "#11151d": bg, "#e7edf7": fg, "#99a9bf": blend(bg, fg, .75),
             "#19212d": blend(bg, fg, .04), "#242e3e": blend(bg, fg, .08),
@@ -66,6 +69,7 @@ def stylesheet(base, mode, colors=None):
     return (
         base
         + f"""
+QPushButton#headerIcon:checked {{ background: {checked_bg}; }}
 QCheckBox {{ spacing: 8px; padding: 4px 0; }}
 QCheckBox::indicator {{ width: 21px; height: 21px; border: 2px solid #7c8ea8;
     border-radius: 5px; background: transparent; }}

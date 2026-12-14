@@ -14,6 +14,7 @@ from filelock import FileLock, Timeout
 
 from .cache import hash_file
 from .config import Paths
+from .gp_encoding import GP_EXTENSIONS
 from .score_view import camera_at, validate_scroll
 
 SCORE_VERSION = 1
@@ -66,27 +67,28 @@ def matching_score(audio: Path, paths: Paths, source_hash: str = "") -> Path | N
     matches = [
         p
         for p in paths.score_targets.rglob("*")
-        if p.suffix.lower() in {".pdf", ".gp3", ".gp4", ".gp5"} and name_key(p) == name_key(audio)
+        if p.suffix.lower() in {".pdf", *GP_EXTENSIONS} and name_key(p) == name_key(audio)
     ]
     return matches[0].resolve() if len(matches) == 1 else None
 
 
-def associate_score(pdf: Path, paths: Paths, source_hash: str, track=1) -> None:
+def associate_score(pdf: Path, paths: Paths, source_hash: str, track=1, encoding="auto") -> None:
     pdf = pdf.resolve(strict=True)
     try:
         location = str(pdf.relative_to(paths.root.resolve()))
     except ValueError:
         location = str(pdf)
-    atomic_json(
-        paths.processed / source_hash / "score-link.json", {"pdf": location, "track": track}
-    )
+    link = {"pdf": location, "track": track}
+    if encoding != "auto":
+        link["gp_encoding"] = encoding
+    atomic_json(paths.processed / source_hash / "score-link.json", link)
 
 
 def matching_musicxml(pdf: Path) -> Path | None:
     candidates = [
         p
         for p in pdf.parent.iterdir()
-        if p.suffix.lower() in {".musicxml", ".mxl", ".xml", ".gp3", ".gp4", ".gp5"}
+        if p.suffix.lower() in {".musicxml", ".mxl", ".xml", *GP_EXTENSIONS}
         and name_key(p) == name_key(pdf)
     ]
     return candidates[0] if len(candidates) == 1 else None

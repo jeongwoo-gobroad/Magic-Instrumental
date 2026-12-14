@@ -15,6 +15,24 @@ def installed_player(page):
     player_tests.wait_for_player_install(page)
 
 
+def test_options_icon_uses_theme_ink_when_open_and_closed(page):
+    toggle = page.locator("#optionsToggle")
+    for mode, background in (("dark", None), ("dark", "#11002d"), ("light", "#fff1dc")):
+        page.locator("#themeSettings summary").click()
+        page.locator("#themeMode").select_option(mode)
+        if background:
+            page.locator("#themeBackground").fill(background)
+        page.keyboard.press("Escape")
+        for expanded in ("true", "false"):
+            assert toggle.get_attribute("aria-expanded") == expanded
+            assert toggle.evaluate("""el => {
+              const ink = getComputedStyle(el.querySelector('svg')).stroke;
+              return ink === getComputedStyle(document.body).color &&
+                ink !== getComputedStyle(el).backgroundColor;
+            }""")
+            toggle.click()
+
+
 def test_mode_colors_persist_reset_and_mobile_layout(page):
     page.set_viewport_size({"width": 390, "height": 844})
     page.locator("#themeSettings summary").click()

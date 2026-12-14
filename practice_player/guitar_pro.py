@@ -5,8 +5,11 @@ import math
 from fractions import Fraction
 from xml.etree.ElementTree import Element, SubElement, tostring
 
-GP_VERSION = 2
-GP_EXTENSIONS = {".gp3", ".gp4", ".gp5"}
+from .gp_encoding import GP_EXTENSIONS as GP_EXTENSIONS
+from .gp_encoding import read_source
+from .gp_text import write_harmony, write_lyrics, xml_text
+
+GP_VERSION = 3
 
 
 def node(parent, tag, value=None, **attributes):
@@ -45,26 +48,16 @@ def navigation(measure, header):
         node(direction, "sound", **{key: value})
 
 
-def load_song(path):
-    import guitarpro
-
-    if path.stat().st_size > 16 * 1024 * 1024:
-        raise ValueError("Guitar Pro 파일은 최대 16 MB까지 지원합니다.")
-    try:
-        song = guitarpro.parse(path)
-    except Exception as error:
-        raise ValueError("GP3/GP4/GP5 파일을 읽지 못했습니다. 파일 형식을 확인하세요.") from error
-    if not 1 <= len(song.measureHeaders) <= 2000 or not 1 <= len(song.tracks) <= 64:
-        raise ValueError("Guitar Pro는 최대 2,000마디·64트랙까지 지원합니다.")
-    return song
+def load_song(path, encoding="auto"):
+    return read_source(path, encoding).song
 
 
-def list_tracks(path):
-    song = load_song(path)
+def list_tracks(path, encoding="auto", *, loaded=None):
+    song = (loaded or read_source(path, encoding)).song
     return [
         {
             "number": i + 1,
-            "name": t.name or f"파트 {i + 1}",
+            "name": xml_text(t.name) or f"파트 {i + 1}",
             "percussion": t.isPercussionTrack,
             "program": t.channel.instrument,
             "measures": len(t.measures),
@@ -96,8 +89,9 @@ def note_shape(target, duration):
         node(modification, "normal-notes", duration.tuplet.times)
 
 
-def read_gp(path, track_number=1):
-    song = load_song(path)
+def read_gp(path, track_number=1, encoding="auto", *, loaded=None):
+    loaded = loaded or read_source(path, encoding)
+    song = loaded.song
     if not 1 <= track_number <= len(song.tracks):
         raise ValueError(f"GP 트랙 번호를 1~{len(song.tracks)}에서 선택하세요.")
     track = song.tracks[track_number - 1]
@@ -113,11 +107,12 @@ def read_gp(path, track_number=1):
     if count > 200000 or scale > 4096:
         raise ValueError("Guitar Pro 음표 수 또는 잇단음표가 너무 복잡합니다.")
     root = Element("score-partwise", version="4.0")
-    node(node(root, "work"), "work-title", song.title or path.stem)
+    node(node(root, "work"), "work-title", xml_text(song.title) or xml_text(path.stem))
     listed = node(node(root, "part-list"), "score-part", id="P1")
-    node(listed, "part-name", track.name or "Guitar")
+    node(listed, "part-name", xml_text(track.name) or "Guitar")
     part = node(root, "part", id="P1")
     previous_notes = {}
+    attacks = []
     active_ending = None
     warnings = set()
     for index, source in enumerate(track.measures):
@@ -148,11 +143,16 @@ def read_gp(path, track_number=1):
         if ending and ending != active_ending:
             node(barline(measure, "left"), "ending", number=ending, type="start")
         active_ending = ending or None
-        voices = [
-            (i, v)
-            for i, v in enumerate(source.voices)
-            if any(b.status.name != "empty" for b in v.beats)
-        ]
+        harmonies = set()
+        voices = []
+        for i, voice in enumerate(source.voices):
+            if any(b.status.name != "empty" for b in voice.beats):
+                voices.append((i, voice))
+            else:
+                # A diagram can be the only thing written on a silent voice.
+                for beat in voice.beats:
+                    if beat.effect.chord:
+                        write_harmony(measure, beat.effect.chord, 0, harmonies)
         if not voices:
             rest = node(measure, "note")
             node(rest, "rest", measure="yes")
@@ -163,6 +163,8 @@ def read_gp(path, track_number=1):
             cursor = 0
             for beat in voice.beats:
                 if beat.status.name == "empty":
+                    if beat.effect.chord:
+                        write_harmony(measure, beat.effect.chord, cursor, harmonies)
                     continue
                 onset = int(Fraction(beat.start - header.start) * scale)
                 duration = int(Fraction(beat.duration.time) * scale)
@@ -170,9 +172,15 @@ def read_gp(path, track_number=1):
                     raise ValueError(f"GP {index + 1}마디의 음표 길이가 박자와 맞지 않습니다.")
                 if onset > cursor:
                     node(node(measure, "forward"), "duration", onset - cursor)
+                if beat.effect.chord:
+                    write_harmony(measure, beat.effect.chord, onset, harmonies)
                 pitched = [n for n in beat.notes if n.type.name in {"normal", "tie"}]
+                attack = next((n for n in pitched if n.type.name == "normal"), None)
                 for chord_index, note in enumerate(pitched or [None]):
                     target = node(measure, "note")
+                    # Even a chord with a tied top note advances the lyric just once.
+                    if sequence_index == 0 and attack is not None and note is attack:
+                        attacks.append((index + 1, target, beat.text))
                     if chord_index:
                         node(target, "chord")
                     if note is None:
@@ -240,12 +248,14 @@ def read_gp(path, track_number=1):
                 direction="backward",
                 times=str(header.repeatClose + 1),
             )
+    write_lyrics(song.lyrics, track_number, attacks, warnings)
     warnings.add("GP 음표·박자·반복을 직접 읽었습니다. 벤딩 등 연주 효과와 음원 일치를 확인하세요.")
     return tostring(root, encoding="utf-8", xml_declaration=True), {
         "method": "guitar-pro",
         "version": GP_VERSION,
+        "encoding": loaded.encoding,
         "track": track_number,
-        "track_name": track.name,
+        "track_name": xml_text(track.name),
         "measures": len(track.measures),
         "warnings": sorted(warnings),
         "percussion": track.isPercussionTrack,

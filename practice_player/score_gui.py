@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
 
 from .annotation_gui import InkEditor, InkPage
 from .cache import hash_file
+from .gp_encoding import GP_ENCODINGS, GP_EXTENSIONS
 from .score import (
     ScoreTimeline,
     associate_score,
@@ -486,7 +487,18 @@ class ScorePanel(QWidget):
         self.parts.setToolTip("연습할 파트를 이름으로 선택하세요. 변경 후 사전 분석이 필요합니다.")
         self.parts.setVisible(False)
         self.parts.activated.connect(self.change_part)
-        setup.addWidget(self.parts)
+        self.gp_encoding = QComboBox()
+        self.gp_encoding.setAccessibleName("GP 문자 인코딩")
+        self.gp_encoding.setToolTip("파트명이나 가사가 깨지면 문자 인코딩을 바꿔 보세요.")
+        self.gp_encoding.addItem("문자 자동", "auto")
+        for codec, label in zip(GP_ENCODINGS, ("UTF-8", "일본어 CP932", "한국어 CP949", "CP1252")):
+            self.gp_encoding.addItem(label, codec)
+        self.gp_encoding.hide()
+        self.gp_encoding.activated.connect(self.change_part)
+        self.part_row = QHBoxLayout()
+        self.part_row.addWidget(self.parts, 1)
+        self.part_row.addWidget(self.gp_encoding)
+        setup.addLayout(self.part_row)
         row = QHBoxLayout()
         self.analyze = QPushButton("악보 사전 분석")
         self.analyze.clicked.connect(self.analysis_options)
@@ -638,7 +650,7 @@ class ScorePanel(QWidget):
         self.ink.path = None
         if self.portable_bundle is not None:
             self.layout().removeWidget(self.parts)
-            self.setup.insertWidget(2, self.parts)
+            self.part_row.insertWidget(0, self.parts, 1)
             self.tools.setVisible(not self.tools_toggle.isChecked())
             self.tools_toggle.show()
         self.portable_bundle = None
@@ -646,6 +658,7 @@ class ScorePanel(QWidget):
         self._follow_index = None
         self.gp_source = self.gp_info = None
         self.parts.setVisible(False)
+        self.gp_encoding.hide()
         self.parts.setToolTip("")
         self.view.clear()
         self.page.setRange(1, 1)
@@ -674,11 +687,11 @@ class ScorePanel(QWidget):
             "악보 (*.pdf *.gp3 *.gp4 *.gp5);;PDF (*.pdf);;Guitar Pro (*.gp3 *.gp4 *.gp5)",
         )
         if filename:
-            self.open_pdf(Path(filename))
+            self.open_pdf(Path(filename), reset_encoding=True)
 
-    def open_pdf(self, pdf, prepared=None):
-        if pdf.suffix.lower() in {".gp3", ".gp4", ".gp5"}:
-            track = 1
+    def open_pdf(self, pdf, prepared=None, *, reset_encoding=False):
+        if pdf.suffix.lower() in GP_EXTENSIONS:
+            track, encoding = 1, "auto"
             try:
                 link = json.loads(
                     (self.paths.processed / self.source_hash / "score-link.json")
@@ -686,9 +699,13 @@ class ScorePanel(QWidget):
                 )
                 if (self.paths.root / link["pdf"]).resolve() == pdf.resolve():
                     track = int(link.get("track", 1))
+                    if not reset_encoding and link.get("gp_encoding") in GP_ENCODINGS:
+                        encoding = link["gp_encoding"]
             except (OSError, ValueError, KeyError, TypeError):
                 pass
-            self.gp_prepare_requested.emit({"gp": str(pdf), "gp-track": track})
+            self.gp_prepare_requested.emit({
+                "gp": str(pdf), "gp-track": track, "gp-encoding": encoding,
+            })
             return
         previous_pdf, previous_timeline = self.pdf, self.timeline_path
         try:
@@ -710,12 +727,19 @@ class ScorePanel(QWidget):
                 self.parts.setCurrentIndex(self.parts.findData(prepared["metadata"]["track"]))
             self.parts.blockSignals(False)
             self.parts.setVisible(bool(prepared))
+            self.gp_encoding.setVisible(bool(prepared))
+            encoding = prepared.get("requested_encoding", "auto") if prepared else "auto"
+            if prepared:
+                actual = prepared["metadata"]["encoding"].upper()
+                label = f"문자 자동 · {actual}" if encoding == "auto" else "문자 자동"
+                self.gp_encoding.setItemText(0, label)
+                self.gp_encoding.setCurrentIndex(self.gp_encoding.findData(encoding))
             source = self.gp_source or pdf
             associate_score(
                 source,
                 self.paths,
                 self.source_hash,
-                prepared["metadata"]["track"] if prepared else 1,
+                prepared["metadata"]["track"] if prepared else 1, encoding,
             )
             self.name.setText(source.name)
             self.name.setToolTip(str(source))
@@ -759,14 +783,15 @@ class ScorePanel(QWidget):
             return
         if self.gp_source and not self.busy:
             self.gp_prepare_requested.emit(
-                {"gp": str(self.gp_source), "gp-track": self.parts.currentData()}
+                {"gp": str(self.gp_source), "gp-track": self.parts.currentData(),
+                 "gp-encoding": self.gp_encoding.currentData()}
             )
 
     def bind_portable(self, bundle):
         self.clear_score()
         self.portable_bundle = bundle
         # Stored scores need only part selection; omit source-analysis controls.
-        self.setup.removeWidget(self.parts)
+        self.part_row.removeWidget(self.parts)
         self.layout().insertWidget(1, self.parts)
         self.tools.hide()
         self.tools_toggle.hide()
@@ -907,7 +932,10 @@ class ScorePanel(QWidget):
             "마디 건너뛰기·구간 이동·초 단위 세부 설정. 보정 후 .magic을 다시 저장하세요."
         )
         self.parts.setEnabled(not busy)
+        self.gp_encoding.setEnabled(not busy)
         if not busy and self.gp_info:
+            encoding = self.gp_info.get("requested_encoding", "auto")
+            self.gp_encoding.setCurrentIndex(self.gp_encoding.findData(encoding))
             self.parts.setCurrentIndex(self.parts.findData(self.gp_info["metadata"]["track"]))
 
     def change_zoom(self):
@@ -1222,6 +1250,7 @@ class ScorePanel(QWidget):
             if self.gp_source:
                 options["gp"] = str(self.gp_source)
                 options["gp-track"] = self.parts.currentData()
+                options["gp-encoding"] = self.gp_info["metadata"]["encoding"]
                 options["musicxml"] = ""
             self.analysis_requested.emit(options)
 

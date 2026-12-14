@@ -112,6 +112,7 @@ def test_portable_score_keeps_originals_and_safe_metadata(tmp_path, kind):
         assert rate == 44100 and decoded.shape == (16 * 44100, 2)
         assert "audio/instrumental.wav" not in archive.namelist()
         if kind == "gp":
+            assert manifest["score"]["encoding"] == "utf-8"
             assert manifest["score"]["part"] == "Lead Guitar"
             assert archive.read("score/source.gp5") == Path(prepared["source"]).read_bytes()
             assert [p["name"] for p in manifest["parts"]] == ["Rhythm Guitar", "Lead Guitar"]
@@ -303,6 +304,20 @@ def test_gui_native_part_selection_and_key_preserve_media_position(tmp_path):
         wait_until(app, lambda: window.worker is None)
         assert window.score_panel.gp_source == Path(prepared["source"])
         assert window.score_panel.parts.count() == 2
+        panel = window.score_panel
+        combo = panel.gp_encoding
+        assert "UTF-8" in combo.currentText() and not combo.isHidden()
+        combo.setCurrentIndex(combo.findData("cp932"))
+        combo.activated.emit(combo.currentIndex())
+        wait_until(app, lambda: window.worker is None)
+        assert panel.gp_info["signature"]["encoding"] == "cp932"
+        panel.find_pdf()
+        wait_until(app, lambda: window.worker is None)
+        assert combo.currentData() == "cp932"
+        combo.setCurrentIndex(0)
+        combo.activated.emit(0)
+        wait_until(app, lambda: window.worker is None)
+        assert panel.gp_info["signature"]["encoding"] == "utf-8"
         window.score_panel.parts.setCurrentIndex(1)
         window.score_panel.parts.activated.emit(1)
         wait_until(app, lambda: window.worker is None)

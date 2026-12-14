@@ -153,9 +153,11 @@ def make_package(root, version=4, *, gp=False, variants=None, floating=False):
     }
     files["timeline.json"] = encoded_json(timing)
     files["pages/0001.png"] = picture("white")
-    # Deliberately opaque originals: import must use included PNGs, not parse these.
+    # Only the GP header is readable. The body must never enter the GP parser.
     source = "score/source.gp5" if gp else "score/source.pdf"
-    files[source] = b"opaque original score; do not reanalyze during portable import"
+    header = b"FICHIER GUITAR PRO v5.10"
+    prefix = bytes([len(header)]) + header.ljust(30, b"\0") if gp else b""
+    files[source] = prefix + b"opaque original score; do not reanalyze during portable import"
     pages = [{"path": "pages/0001.png", "width": 64, "height": 80}]
     manifest = {
         "format": "Magic-Instrumental",
@@ -237,6 +239,20 @@ def change_package(
         manifest_change(manifest)
     files["manifest.json"] = encoded_json(manifest)
     write_package(path, files, **write_options)
+
+
+@pytest.mark.parametrize("fault,match", [("encoding", "인코딩"), ("version", "확장자.*헤더")])
+def test_portable_gp_header_and_encoding_checked_before_use(tmp_path, fault, match):
+    archive = make_package(tmp_path / "gp", gp=True)
+    if fault == "encoding":
+        change_package(archive, lambda manifest: manifest["score"].update(encoding="unknown"))
+    else:
+        def mismatch(files):
+            key = "score/source.gp5"
+            files[key] = files[key].replace(b"v5.10", b"v4.06")
+        change_package(archive, payload_change=mismatch)
+    with pytest.raises(ValueError, match=match):
+        import_magic(archive, workspace(tmp_path))
 
 
 def workspace(tmp_path):
