@@ -674,6 +674,8 @@ async function openFile(file) {
     showAudioChoices();
     $('title').textContent = next.manifest.title;
     $('part').textContent = next.manifest.score.kind === 'gp' ? `GP 파트 · ${next.manifest.score.part}` : 'PDF 악보';
+    const {kind, encoding} = next.manifest.score;
+    $('part').title = kind === 'gp' && encoding ? 'GP 문자 인코딩 · ' + encoding.toUpperCase() : '';
     $('partSelect').replaceChildren(...next.parts.map(part => {
       const option = document.createElement('option'); option.value = part.track;
       option.textContent = part.name + (part.percussion ? ' · 드럼' : ''); return option;
@@ -708,6 +710,7 @@ async function openFile(file) {
     $('pageText').textContent = '0 / 0';
     $('title').textContent = '준비한 곡을 열어 주세요';
     $('part').textContent = '컴퓨터에서 만든 .magic 파일을 선택하세요.';
+    $('part').title = '';
     $('partChoice').hidden = true;
     for (const id of ['partSelect', 'loopStart', 'loopEnd']) $(id).replaceChildren();
     $('loop').checked = false;

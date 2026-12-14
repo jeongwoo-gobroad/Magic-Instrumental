@@ -322,6 +322,16 @@ function validateVariantAudio(audio, identifier) {
   }
   requireMagic(Object.keys(audio).length === fields.length && fields.every(key => Object.hasOwn(audio, key)), '재생 음원 정보가 올바르지 않습니다.');
 }
+function validateGpHeader(bytes, score) {
+  requireMagic(score.encoding === undefined || ['utf-8', 'cp932', 'cp949', 'cp1252'].includes(score.encoding), 'GP 문자 인코딩 정보가 올바르지 않습니다.');
+  requireMagic(bytes.length === 31 && bytes[0] >= 1 && bytes[0] <= 30, 'GP 파일 헤더가 없거나 손상되었습니다.');
+  const header = String.fromCharCode(...bytes.subarray(1, 1 + bytes[0]));
+  const match = /^(?:FICHIER GUITAR PRO (?:v(3\.00|4\.00|4\.06|5\.00|5\.10)|L(4\.06))|CLIPBOARD GUITAR PRO (4\.0) \[c6\]|CLIPBOARD GP (5\.[012]))$/.exec(header);
+  requireMagic(match, '지원하지 않거나 손상된 GP 파일 헤더입니다.');
+  const version = match.slice(1).find(Boolean)[0];
+  requireMagic(score.path.endsWith('.gp' + version), 'GP 확장자와 파일 헤더가 일치하지 않습니다.');
+}
+
 class MagicArchive {
   constructor(file) { this.file = file; this.entries = new Map(); }
   async open() {
@@ -427,6 +437,10 @@ class MagicArchive {
       requireMagic(entry?.bytes === this.entries.get(name).bytes && /^[a-f0-9]{64}$/.test(entry.sha256), '파일 검증 정보가 올바르지 않습니다.');
     }
     this.manifest = manifest;
+    if (score.kind === 'gp') {
+      const bytes = await this.checkedBytes(score.path, 16 * 1024 * 1024, 'GP 원본');
+      validateGpHeader(new Uint8Array(bytes).subarray(0, 31), score);
+    }
     this.ink = manifest.annotations ? validateInk(await this.json('annotations.json', INK_LIMIT), this.parts) : emptyInk();
     const timing = await this.readTiming(this.parts.find(p => p.track === (score.track ?? 1)));
     this.baseTiming = timing; this.timing = timing;
@@ -473,13 +487,21 @@ class MagicArchive {
     requireMagic(((crc ^ 0xffffffff) >>> 0) === entry.crc, '파일 내용이 손상되었습니다. 원본에서 다시 가져와 주세요.');
     return blob;
   }
-  async json(name, limit) {
+  async checkedBytes(name, limit, label) {
     const blob = await this.blob(name, limit);
     const bytes = await blob.arrayBuffer();
     if (this.manifest && crypto.subtle) {
       const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
-      requireMagic(digest === this.manifest.entries[name].sha256, '마디 시간표 검증에 실패했습니다. 다시 가져와 주세요.');
+      requireMagic(digest === this.manifest.entries[name].sha256, label + ' 검증에 실패했습니다. 다시 가져와 주세요.');
     }
-    return JSON.parse(decoder.decode(bytes));
+    return bytes;
+  }
+  async json(name, limit) {
+    const bytes = await this.checkedBytes(name, limit, '마디 시간표');
+    let text;
+    try { text = decoder.decode(bytes); }
+    catch { throw new Error('연습 파일의 JSON 문자 인코딩 오류입니다. UTF-8이 필요합니다.'); }
+    try { return JSON.parse(text); }
+    catch { throw new Error('연습 파일의 JSON 정보가 손상되었습니다.'); }
   }
 }
