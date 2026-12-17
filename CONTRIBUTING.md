@@ -82,7 +82,12 @@ python main.py magic-import --input practice.magic
 ```sh
 python main.py gp-prepare --gp score_targets/study.gp5 --gp-track 1 --gp-encoding cp932
 python main.py score-analyze --audio targets/study.wav --gp score_targets/study.gp5 --gp-encoding cp932 --mode tempo --bpm 120
+python main.py score-analyze --audio targets/study.wav --gp score_targets/study.gp5 --mode duration --lead-in 1.5 --start-offset -0.125
 ```
+
+`--gp`에서 `audio`는 재생 전 음표와 원곡을 정렬합니다. `tempo`는 고정 BPM을 사용합니다. `duration`은 입력 BPM을 사용하지 않고 첫 박부터 원곡 PCM 끝까지를 실제 연주 순서의 누적 박 수에 비례해 나눕니다. `--lead-in`은 두 BPM 방식의 첫 박 시각입니다. `--start-offset`은 모든 GP 방식에서 재생 때 한 번 적용하는 별도 보정값입니다. 단위는 모두 원곡 초입니다. `--base-timeline`으로 화면만 다시 분석하면 기존 시간표를 유지합니다.
+
+GUI가 `gp-prepare`에 전달하는 내부 인자 `--audio-sha256`은 동일 음원과 동일 GP 파트에서 검토가 끝난 3.5.8 시간표를 찾을 때 사용합니다. 악보 내용과 배치가 일치해야 새 PDF에 복사합니다. `tests/test_gp_progression.py`와 `tests/test_score_start_sync.py`에서 변박·반복·부호가 있는 보정과 파트별 내보내기를 검사합니다.
 
 준비 이벤트의 `requested_encoding`은 사용자 선택이고 `metadata.encoding`은 실제 판독 결과입니다. 표시 악보, 시간표 및 전체 파트 내보내기에서 같은 인코딩을 사용하세요. 변경 후 `tests/test_gp_encoding.py`, `tests/test_gp_text.py`, `tests/test_gp_render.py`와 PC·웹의 가져오기 테스트에서 헤더 오류, 코드·가사 위치와 파트별 페이지를 확인합니다.
 

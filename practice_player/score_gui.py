@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QEvent,
     QPropertyAnimation,
     QRectF,
+    QSignalBlocker,
     QSize,
     Qt,
     QTimer,
@@ -889,6 +890,14 @@ class ScorePanel(QWidget):
                 "embedded": "PDF 내장 MusicXML", "omr": "PDF 음표·기호 인식",
             }.get(plan.data.get("notation_selection"), "MusicXML")
         method = " · ".join(part for part in (source, method) if part)
+        if plan.data.get("gp_display"):
+            alignment = plan.data.get("alignment", {})
+            timing = alignment.get("method")
+            if timing == "chroma-dtw":
+                method += " · 음표·음원 자동 정렬"
+            elif timing in {"fixed-tempo", "duration-tempo"}:
+                label = "고정" if timing == "fixed-tempo" else "전체 길이 · 평균"
+                method += f" · {label} {alignment['bpm']:.2f} BPM"
         if geometry.get("measure_count") is not None:
             method = " · ".join(filter(None, (method, f"원본 {geometry['measure_count']}마디")))
         review_lines = len({
@@ -1090,6 +1099,7 @@ class ScorePanel(QWidget):
             QLabel(f"{self.zoom.currentText()} · {profile['width']} × {profile['height']} px"),
         )
         reuse = QCheckBox("기존 마디 시간표 유지 · 화면 이동 경로만 분석")
+        reuse.setObjectName("scoreReuseTiming")
         stale_fallback = self.timeline is not None and stale_pdf_fallback(self.timeline.data)
         reuse.setChecked(self.timeline is not None and (
             not stale_fallback or self.timeline.data.get("reviewed")
@@ -1124,7 +1134,7 @@ class ScorePanel(QWidget):
                 # 자동 캐시를 명시적 선택으로 보내면 새 보정본이 가려진다.
                 previous_xml = None
         previous_mode = saved.get("mode")
-        if previous_mode not in {"auto", "audio", "tempo"}:
+        if previous_mode not in {"auto", "audio", "tempo", "duration"}:
             previous_mode = "auto"
         if previous_xml is not None:
             label = ("기존 인식 결과 · 일정 BPM으로 시간 계산" if previous_mode == "tempo"
@@ -1132,15 +1142,19 @@ class ScorePanel(QWidget):
             form.addRow("이어 쓸 분석", QLabel(label))
         mode = QComboBox()
         mode.setObjectName("scoreAlignmentMode")
+        percussion = self.gp_info and self.gp_info["metadata"]["percussion"]
         if not self.gp_source:
             mode.addItem("자동 · MusicXML 우선, 없으면 PDF 인식", "auto")
-        mode.addItem("음표와 음원을 자동 정렬 (추정)", "audio")
-        mode.addItem("일정 BPM으로 마디 시간 계산", "tempo")
-        previous_index = mode.findData(previous_mode)
-        mode.setCurrentIndex(max(0, previous_index))
-        if self.gp_info and self.gp_info["metadata"]["percussion"]:
-            mode.setCurrentIndex(mode.findData("tempo"))
-        form.addRow("정렬", mode)
+        if not percussion:
+            mode.addItem("음표와 음원을 자동 정렬 (추정)", "audio")
+        if self.gp_source:
+            mode.addItem("고정 BPM · 입력한 빠르기로 진행", "tempo")
+            mode.addItem("전체 길이 맞춤 · 평균 BPM 계산", "duration")
+        else:
+            mode.addItem("일정 BPM으로 마디 시간 계산", "tempo")
+        previous_index = max(0, mode.findData(previous_mode))
+        mode.setCurrentIndex(previous_index)
+        form.addRow("마디 진행" if self.gp_source else "정렬", mode)
         xml = browse = None
         if not self.gp_source:
             xml = QLineEdit(str(previous_xml) if previous_xml is not None else "")
@@ -1162,10 +1176,12 @@ class ScorePanel(QWidget):
             source_row.addWidget(browse)
             form.addRow("MusicXML (선택)", source_row)
         bpm = QDoubleSpinBox()
+        bpm.setObjectName("scoreBpm")
         bpm.setRange(20, 400)
         bpm.setDecimals(1)
         bpm.setSingleStep(0.1)
-        bpm.setValue(saved.get("bpm", self.bpm_provider()))
+        bpm.setValue(self.bpm_provider() if self.gp_source and previous_mode != "tempo"
+                     else saved.get("bpm", self.bpm_provider()))
         form.addRow("원곡 BPM ♩", bpm)
         meter_beats = QSpinBox()
         meter_beats.setObjectName("scoreMeterBeats")
@@ -1183,6 +1199,7 @@ class ScorePanel(QWidget):
         if not self.gp_source:
             form.addRow("마디 박자", meter)
         lead = QDoubleSpinBox()
+        lead.setObjectName("scoreLeadIn")
         lead.setRange(0, 1800)
         lead.setDecimals(3)
         lead.setValue(saved.get("lead_in", 0))
@@ -1194,34 +1211,62 @@ class ScorePanel(QWidget):
         form.addRow("연주 순서 직접 보정", route)
         force = QCheckBox("시간 정렬 다시 계산 (기존 보정본 보존)")
         form.addRow(force)
+        hint = QLabel()
+        hint.setWordWrap(True)
+        form.addRow(hint)
+        offset = self.timeline.data.get("offset", 0) if self.timeline else 0
 
         def controls_changed(*_):
             checked = reuse.isChecked()
-            for widget in (bpm, lead, route, meter_beats, meter_unit, force):
+            if checked and self.gp_source:
+                with QSignalBlocker(mode):
+                    mode.setCurrentIndex(previous_index)
+            for widget in (route, meter_beats, meter_unit, force):
                 widget.setEnabled(not checked)
-            if mode is not None:
-                mode.setEnabled(not checked and not (
-                    self.gp_info and self.gp_info["metadata"]["percussion"]
-                ))
+            bpm.setEnabled(not checked and (not self.gp_source or mode.currentData() == "tempo"))
+            lead.setEnabled(not checked and (not self.gp_source or mode.currentData() != "audio"))
+            if self.gp_source:
+                form.setRowVisible(bpm, mode.currentData() == "tempo")
+                form.setRowVisible(lead, mode.currentData() != "audio")
+                if checked:
+                    hint.setText("마디 진행을 바꾸면 시간표 유지가 해제됩니다. "
+                                 "기존 보정본은 별도로 남습니다.")
+                else:
+                    description = {
+                        "audio": "GP 음표와 원곡을 미리 비교해 마디별 시각을 추정합니다.",
+                        "tempo": "첫 박부터 입력한 BPM과 GP 박자표로 진행합니다. "
+                                 "음원 끝에 맞춰 늘이거나 줄이지 않습니다.",
+                        "duration": "첫 박부터 음원 끝까지 GP의 박 수에 따라 나눕니다. "
+                                    "끝에 무음이 길면 고정 BPM을 권장합니다.",
+                    }[mode.currentData()]
+                    if offset:
+                        description += f"\n기존 시작 싱크 {offset:+.3f}초도 적용됩니다."
+                    hint.setText(description)
+            else:
+                mode.setEnabled(not checked)
             if xml is not None:
                 xml.setEnabled(not checked)
                 browse.setEnabled(not checked)
 
+        def change_mode():
+            # 진행 방식을 고르면 저장된 시간표가 새 설정을 가리지 않게 한다.
+            reuse.setChecked(False)
+            controls_changed()
+
+        if self.gp_source:
+            hint.setMinimumHeight(hint.fontMetrics().lineSpacing() * (4 if offset else 3))
+            mode.currentIndexChanged.connect(change_mode)
+        else:
+            hint.setText(
+                "선택한 MusicXML과 기존 인식 결과를 우선 사용합니다.\n"
+                "원본이 없으면 PDF 내장 MusicXML을 확인한 뒤 음표·인쇄 기호를 읽습니다.\n"
+                "자동 모드의 PDF 음표 인식 실패에만 마디선·BPM 추정을 사용합니다.\n"
+                "반복·이동 기호가 불완전하면 연주 순서 보정을 요청합니다. "
+                "못갖춘마디·박자/템포 변화는 시간표에서 보정하세요.\n"
+                "분석 후 마디 수·연주 순서·시간을 확인하고 자동 스크롤을 켜세요."
+            )
         reuse.toggled.connect(controls_changed)
         controls_changed()
-
-        hint = QLabel(
-            ("선택한 MusicXML과 기존 인식 결과를 우선 사용합니다.\n"
-             "원본이 없으면 PDF 내장 MusicXML을 확인한 뒤 음표·인쇄 기호를 읽습니다.\n"
-             "자동 모드의 PDF 음표 인식 실패에만 마디선·BPM 추정을 사용합니다.\n"
-             "반복·이동 기호가 불완전하면 연주 순서 보정을 요청합니다. "
-             "못갖춘마디·박자/템포 변화는 "
-             "시간표에서 보정하세요.\n" if not self.gp_source else
-             "GP의 음표·박자·반복을 직접 읽어 반주와 연결합니다.\n")
-            + "분석 후 마디 수·연주 순서·시간을 확인하고 자동 스크롤을 켜세요."
-        )
-        hint.setWordWrap(True)
-        form.addRow(hint)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -1248,6 +1293,8 @@ class ScorePanel(QWidget):
             if reuse.isChecked():
                 options["base-timeline"] = str(self.timeline_path)
             if self.gp_source:
+                if self.timeline and not reuse.isChecked():
+                    options["start-offset"] = offset
                 options["gp"] = str(self.gp_source)
                 options["gp-track"] = self.parts.currentData()
                 options["gp-encoding"] = self.gp_info["metadata"]["encoding"]

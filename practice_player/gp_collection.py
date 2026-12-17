@@ -2,6 +2,7 @@
 """Worker-only GP part preparation with one shared, reviewed media timeline."""
 
 import json
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -13,6 +14,93 @@ from .score import ScoreTimeline, atomic_json
 
 COLLECTION_VERSION = 2
 MAX_COLLECTION_PAGES = 1000
+
+
+def _cache_file(path):
+    if path.resolve() != path:
+        raise ValueError("연결된 GP 캐시 경로입니다.")
+    return path
+
+
+def _verified_display(root, signature):
+    key = sha256(json.dumps(signature, sort_keys=True).encode()).hexdigest()[:20]
+    folder = root / "gp-scores" / signature["source"] / key
+    manifest = _cache_file(folder / "display.json")
+    info = json.loads(manifest.read_text(encoding="utf-8"))
+    if info["signature"] != signature or any(
+        hash_file(_cache_file(folder / name)) != info["files"][name]
+        for name in ("score.pdf", "score.musicxml")
+    ):
+        raise ValueError("GP 표시 캐시가 달라졌습니다.")
+    return folder, info
+
+
+def recover_gp_timeline(prepared, paths, audio_hash):
+    """Carry a reviewed v5 timeline into the identical v6 layout, once, in gp-prepare."""
+    try:
+        signature = prepared["signature"]
+        hashes = audio_hash, signature["source"], prepared["files"]["score.pdf"]
+        if signature["render"] != 6 or not all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes):
+            return None
+        paths.require_cache_locations()
+        root = paths.score_cache.resolve()
+        scores = root / audio_hash / "scores"
+        folder = scores / prepared["files"]["score.pdf"]
+        latest = _cache_file(folder / "latest.json")
+        if latest.exists():
+            return None
+        # 예전 시간표 속 파일 경로는 쓰지 않고 같은 파트의 v5 캐시만 찾는다.
+        previous = {**signature, "render": 5}
+        _, old = _verified_display(root, previous)
+        old_folder = scores / old["files"]["score.pdf"]
+        pointer = _cache_file(old_folder / "latest.json")
+        key = json.loads(pointer.read_bytes())["analysis"]
+        if not re.fullmatch(r"(view-)?[0-9a-f]{20}(-[0-9]+)?", key):
+            return None
+        path = _cache_file(old_folder / key / "timeline.json")
+        raw = path.read_bytes()
+        plan = ScoreTimeline(json.loads(raw))
+        data = plan.data
+        if (data.get("reviewed") is not True or data["audio_sha256"] != audio_hash
+                or data["pdf_sha256"] != old_folder.name
+                or data["gp_display"]["signature"] != previous
+                or data["signature"]["gp_display"] != previous
+                or data["signature"]["source_sha256"] != signature["source"]
+                or data["notation_source"]["sha256"] != signature["source"]
+                or data["signature"]["source_import"] != old["metadata"]
+                or data["xml_sha256"] != old["files"]["score.musicxml"]
+                or data["signature"]["xml"] != data["xml_sha256"]):
+            return None
+        display, new = _verified_display(root, signature)
+        if (new["files"]["score.pdf"] != folder.name
+                or new["files"]["score.musicxml"] != data["xml_sha256"]
+                or old["metadata"] != new["metadata"]
+                or len(data["originals"]) != len(new["bars"])
+                or data["page_count"] != len(new["page_sizes"])
+                or old["page_sizes"] != new["page_sizes"] or old["bars"] != new["bars"]
+                or hash_file(Path(prepared["source"])) != signature["source"]):
+            return None
+        data["gp_display"] = {
+            "source": prepared["source"], "signature": signature,
+            "pdf": str(display / "score.pdf"), "layout": str(display / "display.json"),
+        }
+        data["signature"]["gp_display"] = signature
+        data["notation_source"]["path"] = prepared["source"]
+        data["pdf_sha256"] = folder.name
+        data["musicxml_path"] = str(display / "score.musicxml")
+        data.pop("view_signature", None)
+        digest = sha256(raw).hexdigest()
+        destination = _cache_file(folder / f"review-v5-{digest[:20]}" / "timeline.json")
+        ensure_cache_directory(folder)
+        with FileLock(str(_cache_file(folder / ".analysis.lock")), timeout=0):
+            if (latest.exists() or destination.exists() or hash_file(path) != digest
+                    or json.loads(pointer.read_bytes())["analysis"] != key):
+                return None
+            plan.save(destination)
+            atomic_json(latest, {"analysis": destination.parent.name})
+            return destination
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, OverflowError):
+        return None
 
 
 def portable_timing(plan, bars, *, preserve_pages=True):

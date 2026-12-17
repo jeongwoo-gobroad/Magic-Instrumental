@@ -1390,7 +1390,10 @@ class Window(QMainWindow):
                 self.load_imported(self.job_result)
             elif self.job_result["type"] == "gp_prepared":
                 self.score_panel.accept_gp(self.job_result)
-                self.status.setText("GP 파트가 준비되었습니다. 악보 사전 분석을 눌러 주세요.")
+                self.status.setText(
+                    "GP 악보와 저장된 시간표를 불러왔습니다." if self.score_panel.timeline
+                    else "GP 파트가 준비되었습니다. 악보 사전 분석을 눌러 주세요."
+                )
             elif self.job_result["type"] == "pitch_result":
                 self.load_pitch(self.job_result)
             elif self.job_result["type"] == "score_result":
@@ -1751,6 +1754,8 @@ class Window(QMainWindow):
             return
         self.player.pause()
         args = ["gp-prepare", "--root", str(self.paths.root), "--events"]
+        if self.score_panel.source_hash:
+            args.extend(["--audio-sha256", self.score_panel.source_hash])
         for key, value in options.items():
             args.extend([f"--{key}", str(value)])
         self.start_job(args)

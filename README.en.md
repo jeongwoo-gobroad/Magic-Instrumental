@@ -1,5 +1,11 @@
 # Magic-Instrumental
 
+## 3.5.9 · Guitar Pro timing and page numbers
+
+Open the original GP on Windows or macOS and choose **악보 사전 분석 → 마디 진행**. The default matches written pitches to the recording before playback. For a steady track, choose **고정 BPM** and enter the quarter-note BPM and first downbeat in original seconds. **전체 길이 맞춤** derives an average tempo from the time between that downbeat and the end of the recording. Both use the performed beat count, including repeats and meter changes. Trailing silence affects the average. Drum parts offer both BPM choices.
+
+Changing modes turns off timeline reuse and carries over the signed start correction. Check individual edits after recalculation. Use **시간표 · 보정 → 세부 설정 · 초 단위** to adjust the start. The update also fixes garbled dashes around page numbers. Reopen the original GP and export a new `.magic` file for the web player. Existing files retain their embedded images.
+
 ## 3.5.8 · Guitar Pro chord names and Japanese lyrics
 
 Open the original GP3/4/5 score on your computer and run pre-analysis again. Chord names appear above the staff and lyrics follow note attacks. Unspaced Japanese lyrics use approximate character groups. For precise placement, separate sung units with spaces in the original file. Prepare the score on a computer with Japanese font support.
@@ -90,7 +96,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.5.8** · Mac / Windows / web player
+Current version: **3.5.9** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -103,7 +109,7 @@ With options open, the large **재생** (Play) button is on the left of the tran
 
 ## Install and open
 
-Download the [3.5.8 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.8/Magic-Instrumental-3.5.8.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.5.9 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.9/Magic-Instrumental-3.5.9.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 

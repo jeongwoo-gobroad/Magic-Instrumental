@@ -1,13 +1,14 @@
 # Landing page — developer deployment branch
 
-## 3.5.8 version and downloads
+## 3.5.9 version and downloads
 
-The landing version and immutable download URLs use 3.5.8. The hero is an actual web-player
+The landing version and immutable download URLs use 3.5.9. The hero is an actual web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`; this also writes desktop/phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The public image
 URL is pinned to the release tag so an older landing page retains its matching screenshot.
-The page describes the mini metronome, BPM settings, options, palette and gear icons, floating playback and 50% zoom. It retains
+The page explains the GP timing choices and how to refresh embedded score images.
+It also describes the mini metronome, BPM settings, options, palette and gear icons, floating playback and 50% zoom. It retains
 the distinction between desktop timeline editing and web playback/annotation.
 
 This branch contains the independent introduction/install page for Magic-Instrumental. General users should open the page itself or the application's main README.

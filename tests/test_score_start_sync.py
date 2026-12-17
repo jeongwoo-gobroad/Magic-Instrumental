@@ -14,13 +14,73 @@ from PySide6.QtWidgets import (
     QTableWidget,
 )
 
+from practice_player import gp_render
 from practice_player.cache import hash_file
+from practice_player.gp_collection import recover_gp_timeline
 from practice_player.magic_bundle import export_magic
 from practice_player.magic_import import import_magic, load_imported
-from practice_player.score import ScoreTimeline
+from practice_player.score import ScoreTimeline, load_last_timeline
 from practice_player.score_gui import ScorePanel
+from practice_player.score_layout import analyze_scroll
+from practice_player.score_view import view_profile
+from practice_player.timeline_edit import corrected
 from tests.test_magic_bundle import portable_study
 from tests.test_region_loop import loop_window, wait_until  # noqa: F401
+
+
+def test_reviewed_gp_display_upgrade_keeps_timing_and_all_part_export(tmp_path, monkeypatch):
+    with monkeypatch.context() as old:
+        old.setattr(gp_render, "RENDER_VERSION", 5)
+        request, previous, paths = portable_study(tmp_path)
+    original = Path(request["timeline"])
+    plan = ScoreTimeline.load(original)
+    audio = Path(request["audio"])
+    digest = hash_file(audio)
+    monkeypatch.setattr(gp_render, "RENDER_VERSION", 6)
+    current = gp_render.prepare_gp(previous["source"], paths, 2)
+    pdf = Path(current["pdf"])
+    assert hash_file(pdf) != plan.data["pdf_sha256"]
+    assert recover_gp_timeline(current, paths, digest) is None  # No review yet.
+    edited = corrected(plan.data, 2, 2, skip=True)
+    edited = corrected(edited, 3, 6, shift=0.35)
+    edited["offset"] = -0.275
+    ScoreTimeline(edited).save(original)
+    before = original.read_bytes()
+    assert recover_gp_timeline(current, paths, "0" * 64) is None
+    other = gp_render.prepare_gp(previous["source"], paths, 1)
+    assert recover_gp_timeline(other, paths, digest) is None
+    alternate = gp_render.prepare_gp(previous["source"], paths, 2, encoding="cp932")
+    assert recover_gp_timeline(alternate, paths, digest) is None
+    display = Path(previous["layout"])
+    saved = display.read_bytes()
+    changed = json.loads(saved)
+    changed["bars"]["0"]["left"] += 0.001
+    display.write_text(json.dumps(changed), encoding="utf-8")
+    assert recover_gp_timeline(current, paths, digest) is None
+    display.write_bytes(saved)
+    xml = Path(previous["pdf"]).with_name("score.musicxml")
+    notation = xml.read_bytes()
+    xml.write_bytes(notation + b" ")
+    assert recover_gp_timeline(current, paths, digest) is None
+    xml.write_bytes(notation)
+    assert load_last_timeline(pdf, paths, digest) is None
+    restored = recover_gp_timeline(current, paths, digest)
+    path, copy = load_last_timeline(pdf, paths, digest)
+    assert path.resolve() == restored.resolve() != original.resolve()
+    for key in ("offset", "cues", "end", "reviewed", "reviewed_source_route", "scroll"):
+        assert copy.data[key] == edited[key]
+    new_view = analyze_scroll(audio, pdf, paths, path, view_profile("page", 820, 600))
+    assert recover_gp_timeline(current, paths, digest) is None
+    assert load_last_timeline(pdf, paths, digest)[0] == new_view
+    output = export_magic({**request, "pdf": str(pdf), "timeline": str(new_view)})
+    with zipfile.ZipFile(output) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert len(manifest["parts"]) == 2
+        for part in manifest["parts"]:
+            timing = json.loads(archive.read(part["timeline"]))
+            assert [cue["start"] for cue in timing["cues"]] == copy.starts
+            assert timing["end"] == copy.end and timing["offset"] == -0.275
+    assert original.read_bytes() == before
 
 
 @pytest.mark.parametrize("offset", [2.125, -0.375])

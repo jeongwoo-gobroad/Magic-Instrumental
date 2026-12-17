@@ -61,13 +61,16 @@ def parser() -> argparse.ArgumentParser:
     score.add_argument("--gp", type=Path, help="PDF 없이 GP 파트로 표시·분석")
     score.add_argument("--musicxml", "--notation", type=Path, help="MusicXML 또는 GP3/4/5")
     score.add_argument("--gp-track", type=int, default=1, help="Guitar Pro 트랙 번호 (1부터)")
-    score.add_argument("--mode", choices=["auto", "audio", "tempo", "pdf"], default="auto",
-                       help="auto: 음표 인식 후 실패하면 마디선·BPM 사용; pdf: 마디선만 사용")
+    score.add_argument("--mode", choices=["auto", "audio", "tempo", "duration", "pdf"],
+                       default="auto", help="audio: 음표와 음원 정렬, tempo: 고정 BPM, "
+                       "duration: GP 첫 박부터 음원 끝까지 평균 BPM, pdf: 마디선만 사용")
     score.add_argument("--bpm", type=float, default=120)
     score.add_argument("--meter-beats", type=int, default=4, help="PDF 모드 박자표 분자 (1~32)")
     score.add_argument("--meter-unit", type=int, default=4,
                        choices=[1, 2, 4, 8, 16, 32], help="PDF 모드 박자표 분모")
     score.add_argument("--lead-in", type=float, default=0)
+    score.add_argument("--start-offset", type=float,
+                       help="GP 전체 시작 싱크 보정(초, 양수는 늦게, 음수는 빠르게)")
     score.add_argument("--route", default="")
     score.add_argument("--force", action="store_true")
     score.add_argument("--zoom", help="page, width 또는 배율 0.5~6 (예: 2.5)")
@@ -79,6 +82,7 @@ def parser() -> argparse.ArgumentParser:
     gp = sub.add_parser("gp-prepare", help="GP 파트 악보 준비")
     gp.add_argument("--gp", type=Path, required=True)
     gp.add_argument("--gp-track", type=int, default=1)
+    gp.add_argument("--audio-sha256", help=argparse.SUPPRESS)
     for command in (score, gp):
         command.add_argument(
             "--gp-encoding", choices=("auto", *GP_ENCODINGS), type=str.lower, default="auto",
@@ -279,13 +283,16 @@ def main(argv=None) -> int:
             emit("magic_imported", **imported)
             return 0
         if args.command == "gp-prepare":
-            from .gp_collection import prepare_all_gp
+            from .gp_collection import prepare_all_gp, recover_gp_timeline
 
+            paths = Paths(args.root.resolve())
             parts = prepare_all_gp(
-                args.gp, Paths(args.root.resolve()), args.gp_track, progress,
+                args.gp, paths, args.gp_track, progress,
                 encoding=args.gp_encoding,
             )
             info = next(p for p in parts if p["signature"]["track"] == args.gp_track)
+            if args.audio_sha256 and recover_gp_timeline(info, paths, args.audio_sha256):
+                progress("새 GP 악보에 기존 시간표와 시작 싱크를 유지했습니다.", 1.0)
             emit("gp_prepared", requested_encoding=args.gp_encoding,
                  **{k: v for k, v in info.items() if k not in {"bars", "files"}})
             return 0
@@ -336,6 +343,8 @@ def main(argv=None) -> int:
                 )
                 gp_display = {k: prepared[k] for k in ("pdf", "layout", "source", "signature")}
                 args.pdf, args.musicxml = Path(prepared["pdf"]), args.gp
+                if args.mode == "auto" and prepared["metadata"]["percussion"]:
+                    args.mode = "tempo"
             if args.pdf is None:
                 raise ValueError("PDF 또는 GP 악보를 선택하세요.")
             profile = (
@@ -357,6 +366,7 @@ def main(argv=None) -> int:
                 meter_beats=args.meter_beats,
                 meter_unit=args.meter_unit,
                 lead_in=args.lead_in,
+                start_offset=args.start_offset,
                 route_override=args.route,
                 force=args.force,
                 publish=profile is None,
@@ -364,6 +374,7 @@ def main(argv=None) -> int:
             if profile:
                 path = analyze_scroll(
                     args.audio, args.pdf, paths, path, profile, progress, musicxml=args.musicxml,
+                    force=bool(args.gp and args.force and not args.base_timeline),
                 )
             if args.gp:
                 from .gp_collection import prepare_collection

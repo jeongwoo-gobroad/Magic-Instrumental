@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import zipfile
 from collections import Counter
@@ -498,8 +499,6 @@ def align_audio(audio: Path, notation: dict, report) -> tuple[list[float], float
 
     report("음원과 악보의 마디 위치를 사전 정렬 중…", None)
     # FFmpeg accepts the same broad input formats as the separation pipeline.
-    import tempfile
-
     import soundfile as sf
 
     from .audio import run_ffmpeg
@@ -581,6 +580,32 @@ def align_audio(audio: Path, notation: dict, report) -> tuple[list[float], float
             "audio_duration": duration,
         },
     )
+
+
+def _fit_gp_duration(audio, notation, lead_in, report):
+    from .audio import decode, inspect_audio
+
+    report("첫 박부터 원곡 끝까지의 길이로 평균 BPM을 계산 중…", None)
+    # 내보내기와 같은 PCM 길이를 써야 압축 음원의 끝에서도 마디가 맞는다.
+    with tempfile.TemporaryDirectory(prefix="practice-duration-") as scratch:
+        decoded = Path(scratch) / "recording.wav"
+        decode(audio, decoded)
+        end = inspect_audio(decoded)["duration"]
+    if lead_in >= end:
+        raise ValueError("악보 첫 박은 음원이 끝나기 전으로 지정하세요.")
+    # 반복을 펼친 뒤의 누적 박을 쓴다. 변박이 있어도 각 마디의 길이 비율을 유지한다.
+    seconds_per_beat = (end - lead_in) / notation["beats"]
+    bpm = 60 / seconds_per_beat
+    starts = [lead_in + cue["beat"] * seconds_per_beat for cue in notation["cues"]]
+    notation["warnings"].append(
+        f"첫 박부터 음원 끝까지 평균 {bpm:.2f} BPM으로 나눴습니다. "
+        "끝부분의 여백과 연주 순서를 확인하세요."
+    )
+    if not 20 <= bpm <= 400:
+        notation["warnings"].append("평균 BPM이 메트로놈 범위(20~400)를 벗어났습니다.")
+    return starts, end, {
+        "method": "duration-tempo", "bpm": bpm, "lead_in": lead_in, "audio_duration": end,
+    }
 
 
 def _analyze_pdf_timing(
@@ -710,6 +735,7 @@ def analyze_score(
     meter_beats=4,
     meter_unit=4,
     lead_in=0.0,
+    start_offset=None,
     route_override="",
     force=False,
     publish=True,
@@ -723,9 +749,12 @@ def analyze_score(
     if reader.is_encrypted or not 1 <= len(reader.pages) <= 200:
         raise ValueError("암호가 없는 1~200페이지 PDF가 필요합니다.")
     audio_hash, pdf_hash = hash_file(audio), hash_file(pdf)
-    if (mode not in {"auto", "audio", "tempo", "pdf"}
-            or not 20 <= bpm <= 400 or not 0 <= lead_in <= 1800):
+    if (mode not in {"auto", "audio", "tempo", "duration", "pdf"}
+            or not 20 <= bpm <= 400 or not 0 <= lead_in <= 1800
+            or (start_offset is not None and not -3600 <= start_offset <= 3600)):
         raise ValueError("정렬 설정이 올바르지 않습니다.")
+    if (mode == "duration" or start_offset is not None) and not gp_display:
+        raise ValueError("전체 길이 맞춤과 시작 싱크 승계는 GP 원본 악보에서만 지원합니다.")
     if mode in {"auto", "pdf"} and (
         type(meter_beats) is not int or not 1 <= meter_beats <= 32
         or type(meter_unit) is not int or meter_unit not in (1, 2, 4, 8, 16, 32)
@@ -818,6 +847,7 @@ def analyze_score(
                 audio, pdf, folder, audio_hash, pdf_hash, reader, report,
                 musicxml=musicxml, gp_track=gp_track, gp_display=gp_display, mode=mode,
                 gp_encoding=gp_encoding,
+                start_offset=start_offset,
                 bpm=bpm, lead_in=lead_in, route_override=route_override, force=force,
                 meter_beats=meter_beats, meter_unit=meter_unit, validate_source=unchanged,
                 record_generated=record_generated, allow_fallback=allow_fallback,
@@ -842,7 +872,8 @@ def analyze_score(
 
 def _analyze_notation(
     audio, pdf, folder, audio_hash, pdf_hash, reader, report, *, musicxml, gp_track,
-    gp_display, gp_encoding, mode, bpm, lead_in, route_override, force, meter_beats, meter_unit,
+    gp_display, gp_encoding, mode, bpm, lead_in, start_offset, route_override, force,
+    meter_beats, meter_unit,
     validate_source, record_generated, allow_fallback, selection, publish,
 ):
     from .guitar_pro import GP_EXTENSIONS, GP_VERSION, read_gp
@@ -907,6 +938,13 @@ def _analyze_notation(
         "source_import": source_info,
         "gp_display": gp_display["signature"] if gp_display else None,
     }
+    if mode == "duration":
+        signature.pop("bpm")
+        signature["alignment"] = "gp-duration-tempo-v1"
+    elif mode == "tempo" and gp_display:
+        signature["alignment"] = "gp-fixed-tempo-v1"
+    if start_offset is not None:
+        signature["start_offset"] = start_offset
     if mode == "auto":
         signature.update(meter_beats=meter_beats, meter_unit=meter_unit,
                          automatic=AUTO_ANALYSIS_VERSION)
@@ -915,10 +953,12 @@ def _analyze_notation(
     if not force and (destination / "timeline.json").exists():
         try:
             plan = ScoreTimeline.load(destination / "timeline.json")
-            if plan.data["audio_sha256"] == audio_hash and plan.data["pdf_sha256"] == pdf_hash:
+            if (plan.data["audio_sha256"] == audio_hash and plan.data["pdf_sha256"] == pdf_hash
+                    and (start_offset is None or plan.data.get("offset", 0) == start_offset)):
                 cached = destination / "timeline.json"
             else:
                 cached = None
+                force = True
         except (ValueError, KeyError, OSError):
             cached = None
         if cached:
@@ -1023,6 +1063,8 @@ def _analyze_notation(
         raise _NavigationError(message)
     if mode in {"auto", "audio"}:
         starts, end, alignment = align_audio(audio, notation, report)
+    elif mode == "duration":
+        starts, end, alignment = _fit_gp_duration(audio, notation, lead_in, report)
     else:
         starts = [lead_in + cue["beat"] * 60 / bpm for cue in notation["cues"]]
         end = lead_in + notation["beats"] * 60 / bpm
@@ -1068,7 +1110,7 @@ def _analyze_notation(
             "gp_display": gp_display,
             "pdf_symbols_added": additions,
             "reviewed": False,
-            "offset": 0.0,
+            "offset": start_offset or 0.0,
         }
     )
     # Do not overwrite an edited timeline when explicitly re-running analysis.

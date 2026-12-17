@@ -2,6 +2,7 @@
 """Offline PDF staff detection and zoom-specific camera planning."""
 
 import json
+import time
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
@@ -259,7 +260,8 @@ def plan_camera(cues, end, page_sizes, bars, profile, *, keep_system=False):
 
 
 def analyze_scroll(
-    audio, pdf, paths, timeline_path, profile, report=lambda *_: None, *, musicxml=None,
+    audio, pdf, paths, timeline_path, profile, report=lambda *_: None, *,
+    musicxml=None, force=False,
 ):
     paths.require_cache_locations()
     ensure_cache_directory(paths.score_cache)
@@ -308,9 +310,17 @@ def analyze_scroll(
             try:
                 cached = ScoreTimeline.load(destination)
                 if cached.data.get("view_signature") == signature:
-                    atomic_json(folder / "latest.json", {"analysis": key})
-                    report("같은 배율·악보 영역의 스크롤 분석을 불러왔습니다.", 1)
-                    return destination
+                    # 다른 진행 방식에서 가져온 시작 싱크를 예전 화면 캐시로 덮지 않는다.
+                    different_offset = (
+                        "start_offset" in data.get("signature", {})
+                        and cached.data.get("offset", 0) != data.get("offset", 0)
+                    )
+                    if not force and not different_offset:
+                        atomic_json(folder / "latest.json", {"analysis": key})
+                        report("같은 배율·악보 영역의 스크롤 분석을 불러왔습니다.", 1)
+                        return destination
+                    key += f"-{time.time_ns()}"
+                    destination = folder / key / "timeline.json"
             except (ValueError, KeyError, TypeError, OSError):
                 pass
         if data.get("gp_display"):
