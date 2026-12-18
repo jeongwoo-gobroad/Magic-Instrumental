@@ -58,6 +58,22 @@ def test_measure_seek_intro_outro_clamps_and_partial_audio():
     assert ScoreTimeline(data).measure_target(0, 1, 10) is None
 
 
+def test_decimal_sync_at_exact_media_boundary_advances_on_second_click():
+    data = deepcopy(performed_score().data)
+    data["cues"] = data["cues"][:3]
+    for cue, start in zip(data["cues"], [1, 2.5, 4]):
+        cue["start"] = start
+    data.update(offset=0.15, end=5.5)
+    plan = ScoreTimeline(data)
+    assert plan.index_at(1.149, 0.15) is None
+    assert plan.index_at(1.15, 0.15) == 0
+    assert plan.index_at(5.65, 0.15) is None
+    assert plan.measure_target(0, 1, 6) == (0, 1150)
+    assert plan.measure_target(1.15, 1, 6) == (1, 2650)
+    assert plan.measure_target(2.65, -1, 6) == (0, 1150)
+    assert plan.measure_range(0, 1, 6) == (1150, 4150)
+
+
 def test_repeated_clicks_do_not_stick_before_fractional_boundaries():
     data = deepcopy(performed_score().data)
     data["cues"] = data["cues"][:3]

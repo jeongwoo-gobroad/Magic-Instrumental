@@ -582,7 +582,7 @@ def align_audio(audio: Path, notation: dict, report) -> tuple[list[float], float
     )
 
 
-def _fit_gp_duration(audio, notation, lead_in, report):
+def _fit_duration(audio, notation, lead_in, report):
     from .audio import decode, inspect_audio
 
     report("첫 박부터 원곡 끝까지의 길이로 평균 BPM을 계산 중…", None)
@@ -610,7 +610,7 @@ def _fit_gp_duration(audio, notation, lead_in, report):
 
 def _analyze_pdf_timing(
     audio, pdf, folder, audio_hash, pdf_hash, page_count, report,
-    *, bpm, lead_in, route_override, meter_beats, meter_unit, force,
+    *, bpm, lead_in, route_override, meter_beats, meter_unit, force, start_offset, mode,
     automatic=None, cache_only=False, validate_source=lambda: None, publish=True,
 ):
     """Use visible bars and an explicit meter, without OMR or note alignment."""
@@ -624,6 +624,12 @@ def _analyze_pdf_timing(
         "meter_beats": meter_beats, "meter_unit": meter_unit, "route": route_override,
         "pdf_recognition": LAYOUT_VERSION, "timing": "pdf-bars-fixed-tempo-v1",
     }
+    fit = mode in {"duration", "pdf-duration"}
+    if fit:
+        signature.pop("bpm")
+        signature.update(mode=mode, timing="pdf-bars-duration-tempo-v1")
+    if start_offset is not None:
+        signature["start_offset"] = start_offset
     if automatic is not None:
         signature.update(mode="auto", automatic=automatic["request"])
     key = sha256(json.dumps(signature, sort_keys=True).encode()).hexdigest()[:20]
@@ -633,10 +639,12 @@ def _analyze_pdf_timing(
             plan = ScoreTimeline.load(destination / "timeline.json")
             if (plan.data["audio_sha256"] == audio_hash
                     and plan.data["pdf_sha256"] == pdf_hash
-                    and plan.data.get("signature") == signature):
+                    and plan.data.get("signature") == signature
+                    and (start_offset is None or plan.data.get("offset", 0) == start_offset)):
                 cached = destination / "timeline.json"
             else:
                 cached = None
+                force = True
         except (ValueError, KeyError, OSError, TypeError):
             cached = None
         if cached:
@@ -675,13 +683,12 @@ def _analyze_pdf_timing(
     visits, cues = Counter(), []
     for position, index in enumerate(route):
         visits[index] += 1
-        beat = position * quarter_beats
-        cues.append({**originals[index], "visit": visits[index], "beat": beat,
-                     "start": round(lead_in + beat * 60 / bpm, 4)})
-    end = lead_in + len(route) * quarter_beats * 60 / bpm
+        cues.append({**originals[index], "visit": visits[index], "beat": position * quarter_beats})
+    beats = len(route) * quarter_beats
     warnings = list(layout.get("warnings", [])) + [
-        "PDF 마디선과 입력한 BPM·박자로 계산한 시간 추정입니다. "
-        "음원과 맞는지 시간표에서 확인하세요.",
+        ("PDF 마디선과 입력 박자를 기준으로 음원 길이에 맞춘 추정입니다." if fit else
+         "PDF 마디선과 입력한 BPM·박자로 계산한 시간 추정입니다. "
+         "음원과 맞는지 시간표에서 확인하세요."),
         "못갖춘마디·박자/템포 변화·복합 쉼표는 자동 해석하지 않습니다. "
         "해당 구간의 시간을 보정하세요.",
         ("사용자가 입력한 연주 순서를 사용합니다. 반복·D.C./D.S.·코다를 포함하는지 확인하세요."
@@ -689,6 +696,18 @@ def _analyze_pdf_timing(
          "PDF의 마디를 인쇄 순서대로 한 번씩 진행합니다. "
          "반복·D.C./D.S.·코다는 연주 순서에 직접 입력하세요."),
     ]
+    if fit:
+        starts, end, alignment = _fit_duration(
+            audio, {"beats": beats, "cues": cues, "warnings": warnings}, lead_in, report,
+        )
+        alignment["method"] = "pdf-duration-tempo"
+    else:
+        starts = [lead_in + cue["beat"] * 60 / bpm for cue in cues]
+        end = lead_in + beats * 60 / bpm
+        alignment = {"method": "pdf-fixed-tempo", "bpm": bpm, "lead_in": lead_in}
+    alignment.update(meter_beats=meter_beats, meter_unit=meter_unit)
+    for cue, start in zip(cues, starts):
+        cue["start"] = round(start, 4)
     fallback = automatic.get("fallback") if automatic is not None else None
     if navigation_warning:
         warnings.insert(0, navigation_warning)
@@ -703,10 +722,9 @@ def _analyze_pdf_timing(
         "pdf_name": pdf.name, "page_count": page_count,
         "notation_source": {"method": "pdf-geometry", "version": 1},
         "signature": signature, "cues": cues, "end": end,
-        "alignment": {"method": "pdf-fixed-tempo", "bpm": bpm, "lead_in": lead_in,
-                      "meter_beats": meter_beats, "meter_unit": meter_unit},
+        "alignment": alignment,
         "warnings": warnings, "originals": originals, "pdf_layout": layout,
-        "reviewed": False, "offset": 0.0,
+        "reviewed": False, "offset": start_offset or 0.0,
         **({"analysis_fallback": fallback} if fallback else {}),
     })
     if destination.exists() and force:
@@ -749,20 +767,19 @@ def analyze_score(
     if reader.is_encrypted or not 1 <= len(reader.pages) <= 200:
         raise ValueError("암호가 없는 1~200페이지 PDF가 필요합니다.")
     audio_hash, pdf_hash = hash_file(audio), hash_file(pdf)
-    if (mode not in {"auto", "audio", "tempo", "duration", "pdf"}
+    if (mode not in {"auto", "audio", "tempo", "duration", "pdf", "pdf-duration"}
             or not 20 <= bpm <= 400 or not 0 <= lead_in <= 1800
             or (start_offset is not None and not -3600 <= start_offset <= 3600)):
         raise ValueError("정렬 설정이 올바르지 않습니다.")
-    if (mode == "duration" or start_offset is not None) and not gp_display:
-        raise ValueError("전체 길이 맞춤과 시작 싱크 승계는 GP 원본 악보에서만 지원합니다.")
-    if mode in {"auto", "pdf"} and (
+    if mode in {"auto", "pdf", "pdf-duration", "duration"} and (
         type(meter_beats) is not int or not 1 <= meter_beats <= 32
         or type(meter_unit) is not int or meter_unit not in (1, 2, 4, 8, 16, 32)
     ):
         raise ValueError("마디 박자는 분자 1~32, 분모 1·2·4·8·16·32로 입력하세요.")
     if route_override:
         parse_route_override(route_override, 2000)
-    if mode == "pdf" and (musicxml is not None or gp_display is not None):
+    bars_only = mode in {"pdf", "pdf-duration"}
+    if bars_only and (musicxml is not None or gp_display is not None):
         raise ValueError(
             "PDF 마디선 모드에서는 PDF만 선택하세요. MusicXML/GP 정렬은 다른 모드를 사용하세요."
         )
@@ -773,10 +790,11 @@ def analyze_score(
     with FileLock(str(folder / ".analysis.lock"), timeout=3600):
         pdf_options = dict(bpm=bpm, lead_in=lead_in, route_override=route_override,
                            meter_beats=meter_beats, meter_unit=meter_unit, force=force,
-                           publish=publish)
-        if mode == "pdf":
+                           start_offset=start_offset, mode=mode, publish=publish)
+        if bars_only:
             return _analyze_pdf_timing(
-                audio, pdf, folder, audio_hash, pdf_hash, len(reader.pages), report, **pdf_options,
+                audio, pdf, folder, audio_hash, pdf_hash, len(reader.pages), report,
+                **pdf_options,
             )
         from .guitar_pro import GP_EXTENSIONS
 
@@ -798,6 +816,11 @@ def analyze_score(
             musicxml = embedded_musicxml(reader, folder)
             if musicxml is not None:
                 selection = "embedded"
+        if musicxml is None and mode == "duration":
+            return _analyze_pdf_timing(
+                audio, pdf, folder, audio_hash, pdf_hash, len(reader.pages), report,
+                **pdf_options,
+            )
         if musicxml is None:
             candidate = folder / f"recognition/v{OMR_VERSION}/score.mxl"
             if candidate.is_file():
@@ -940,7 +963,7 @@ def _analyze_notation(
     }
     if mode == "duration":
         signature.pop("bpm")
-        signature["alignment"] = "gp-duration-tempo-v1"
+        signature["alignment"] = "gp-duration-tempo-v1" if gp_display else "xml-duration-tempo-v1"
     elif mode == "tempo" and gp_display:
         signature["alignment"] = "gp-fixed-tempo-v1"
     if start_offset is not None:
@@ -1064,7 +1087,7 @@ def _analyze_notation(
     if mode in {"auto", "audio"}:
         starts, end, alignment = align_audio(audio, notation, report)
     elif mode == "duration":
-        starts, end, alignment = _fit_gp_duration(audio, notation, lead_in, report)
+        starts, end, alignment = _fit_duration(audio, notation, lead_in, report)
     else:
         starts = [lead_in + cue["beat"] * 60 / bpm for cue in notation["cues"]]
         end = lead_in + notation["beats"] * 60 / bpm

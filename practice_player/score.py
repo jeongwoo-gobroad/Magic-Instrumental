@@ -20,6 +20,12 @@ from .score_view import camera_at, validate_scroll
 SCORE_VERSION = 1
 AUTO_ANALYSIS_VERSION = 4
 _RECOVERY_SCAN_LIMIT = 256
+# 1.15 - 0.15가 1보다 작게 나와 다음 마디 버튼이 멈추지 않게 한다.
+_TIME_EPSILON = 1e-9
+
+
+def _start_ms(seconds: float) -> int:
+    return math.ceil((seconds - _TIME_EPSILON) * 1000)
 
 
 def stale_pdf_fallback(data: dict) -> bool:
@@ -125,17 +131,17 @@ class ScoreTimeline:
 
     def index_at(self, media_seconds: float, offset: float = 0.0) -> int | None:
         # QMediaPlayer position is media time: NEVER multiply by playbackRate.
-        moment = media_seconds - offset
+        moment = media_seconds - offset + _TIME_EPSILON
         index = bisect_right(self.starts, moment) - 1
         return index if index >= 0 and moment < self.end else None
 
     def playable_measures(self, duration: float) -> tuple[int, int] | None:
         """Inclusive visit indexes whose measures overlap the playable audio."""
         offset = float(self.data.get("offset", 0))
-        if duration <= 0 or self.end + offset <= 0 or self.starts[0] + offset >= duration:
+        if duration <= 0 or self.end + offset <= _TIME_EPSILON:
             return None
-        first = max(0, bisect_right(self.starts, -offset) - 1)
-        last = min(len(self.starts) - 1, bisect_left(self.starts, duration - offset) - 1)
+        first = max(0, bisect_right(self.starts, _TIME_EPSILON - offset) - 1)
+        last = bisect_left(self.starts, duration - offset - _TIME_EPSILON) - 1
         return (first, last) if first <= last else None
 
     def measure_target(self, media_seconds: float, delta: int, duration: float):
@@ -150,13 +156,13 @@ class ScoreTimeline:
             return None
         first, last = limits
         offset = float(self.data.get("offset", 0))
-        current = bisect_right(self.starts, media_seconds - offset) - 1
-        if media_seconds >= min(duration, self.end + offset):
+        current = bisect_right(self.starts, media_seconds - offset + _TIME_EPSILON) - 1
+        if media_seconds + _TIME_EPSILON >= min(duration, self.end + offset):
             current = last + 1
         current = max(first - 1, min(last + 1, current))
         target = max(first, min(last, current + delta))
         milliseconds = min(
-            round(duration * 1000), max(0, math.ceil((self.starts[target] + offset) * 1000))
+            round(duration * 1000), max(0, _start_ms(self.starts[target] + offset))
         )
         return target, milliseconds
 
@@ -174,8 +180,8 @@ class ScoreTimeline:
             raise ValueError("시작·끝 마디를 음원 범위 안에서 순서대로 선택하세요.")
         offset = float(self.data.get("offset", 0))
         end = self.starts[last + 1] if last + 1 < len(self.starts) else self.end
-        start_ms = max(0, math.ceil((self.starts[first] + offset) * 1000))
-        end_ms = min(round(duration * 1000), math.ceil((end + offset) * 1000))
+        start_ms = max(0, _start_ms(self.starts[first] + offset))
+        end_ms = min(round(duration * 1000), _start_ms(end + offset))
         if start_ms >= end_ms:
             raise ValueError("선택한 마디 구간이 너무 짧거나 음원 범위 밖입니다.")
         return start_ms, end_ms

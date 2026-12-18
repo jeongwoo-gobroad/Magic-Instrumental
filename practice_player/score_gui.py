@@ -51,6 +51,7 @@ from .score import (
     ScoreTimeline,
     associate_score,
     load_last_timeline,
+    matching_musicxml,
     matching_score,
     recover_notation_source,
     stale_pdf_fallback,
@@ -875,7 +876,7 @@ class ScorePanel(QWidget):
         geometry = plan.data.get("pdf_layout", {})
         method = {
             "pdf-staves-barlines": "PDF 마디 위치",
-            "pdf-only-staves-barlines": "PDF 마디선 + 입력 BPM·박자",
+            "pdf-only-staves-barlines": "PDF 마디선 + 입력 박자",
             "musicxml-assisted": "MusicXML 보조 배치",
             "guitar-pro-native": "마디 직접 연결",
         }.get(geometry.get("method"), "")
@@ -890,14 +891,13 @@ class ScorePanel(QWidget):
                 "embedded": "PDF 내장 MusicXML", "omr": "PDF 음표·기호 인식",
             }.get(plan.data.get("notation_selection"), "MusicXML")
         method = " · ".join(part for part in (source, method) if part)
-        if plan.data.get("gp_display"):
-            alignment = plan.data.get("alignment", {})
-            timing = alignment.get("method")
-            if timing == "chroma-dtw":
-                method += " · 음표·음원 자동 정렬"
-            elif timing in {"fixed-tempo", "duration-tempo"}:
-                label = "고정" if timing == "fixed-tempo" else "전체 길이 · 평균"
-                method += f" · {label} {alignment['bpm']:.2f} BPM"
+        alignment = plan.data.get("alignment", {})
+        timing = alignment.get("method", "").removeprefix("pdf-")
+        if timing == "chroma-dtw":
+            method += " · 음표·음원 자동 정렬"
+        elif timing in {"fixed-tempo", "duration-tempo"} and alignment.get("bpm"):
+            label = "고정" if timing == "fixed-tempo" else "전체 길이 · 평균"
+            method += f" · {label} {alignment['bpm']:.2f} BPM"
         if geometry.get("measure_count") is not None:
             method = " · ".join(filter(None, (method, f"원본 {geometry['measure_count']}마디")))
         review_lines = len({
@@ -1133,13 +1133,10 @@ class ScorePanel(QWidget):
             if previous_xml in generated and (recognition / "reviewed.musicxml").is_file():
                 # 자동 캐시를 명시적 선택으로 보내면 새 보정본이 가려진다.
                 previous_xml = None
-        previous_mode = saved.get("mode")
-        if previous_mode not in {"auto", "audio", "tempo", "duration"}:
-            previous_mode = "auto"
+        saved_mode = saved.get("mode")
+        previous_mode = {"pdf": "tempo", "pdf-duration": "duration"}.get(saved_mode, saved_mode)
         if previous_xml is not None:
-            label = ("기존 인식 결과 · 일정 BPM으로 시간 계산" if previous_mode == "tempo"
-                     else "기존 인식 결과의 반복·코다 순서 사용")
-            form.addRow("이어 쓸 분석", QLabel(label))
+            form.addRow("이어 쓸 분석", QLabel("기존 인식 결과의 반복·코다 순서 사용 가능"))
         mode = QComboBox()
         mode.setObjectName("scoreAlignmentMode")
         percussion = self.gp_info and self.gp_info["metadata"]["percussion"]
@@ -1147,16 +1144,22 @@ class ScorePanel(QWidget):
             mode.addItem("자동 · MusicXML 우선, 없으면 PDF 인식", "auto")
         if not percussion:
             mode.addItem("음표와 음원을 자동 정렬 (추정)", "audio")
-        if self.gp_source:
-            mode.addItem("고정 BPM · 입력한 빠르기로 진행", "tempo")
-            mode.addItem("전체 길이 맞춤 · 평균 BPM 계산", "duration")
-        else:
-            mode.addItem("일정 BPM으로 마디 시간 계산", "tempo")
+        mode.addItem("고정 BPM · 입력한 빠르기로 진행", "tempo")
+        mode.addItem("전체 길이 맞춤 · 평균 BPM 계산", "duration")
         previous_index = max(0, mode.findData(previous_mode))
         mode.setCurrentIndex(previous_index)
-        form.addRow("마디 진행" if self.gp_source else "정렬", mode)
-        xml = browse = None
+        form.addRow("마디 진행", mode)
+        xml = browse = bars_only = None
         if not self.gp_source:
+            bars_only = QCheckBox("PDF 마디선과 입력 박자만 사용")
+            bars_only.setObjectName("scorePdfBarsOnly")
+            # PDF만 있으면 음표 인식 없이 바로 계산하고, 기존 악보 연결은 유지한다.
+            previous_bars = saved_mode in {"pdf", "pdf-duration"} or (
+                saved_mode not in {"tempo", "duration", "audio"} and previous_xml is None
+                and not saved.get("xml") and matching_musicxml(self.pdf) is None
+            )
+            bars_only.setChecked(previous_bars)
+            form.addRow(bars_only)
             xml = QLineEdit(str(previous_xml) if previous_xml is not None else "")
             xml.setObjectName("scoreMusicXML")
             xml.setPlaceholderText("자동: 같은 이름·이전 인식·PDF 내장 MusicXML 확인")
@@ -1197,7 +1200,7 @@ class ScorePanel(QWidget):
         meter.addWidget(QLabel("/"))
         meter.addWidget(meter_unit)
         if not self.gp_source:
-            form.addRow("마디 박자", meter)
+            form.addRow("마디 박자 (PDF)", meter)
         lead = QDoubleSpinBox()
         lead.setObjectName("scoreLeadIn")
         lead.setRange(0, 1800)
@@ -1215,56 +1218,72 @@ class ScorePanel(QWidget):
         hint.setWordWrap(True)
         form.addRow(hint)
         offset = self.timeline.data.get("offset", 0) if self.timeline else 0
+        if offset:
+            form.addRow(QLabel(f"기존 시작 싱크 {offset:+.3f}초를 유지합니다."))
+
+        def using_bars():
+            return (bars_only is not None and mode.currentData() in {"tempo", "duration"}
+                    and bars_only.isChecked())
 
         def controls_changed(*_):
             checked = reuse.isChecked()
-            if checked and self.gp_source:
+            if checked:
                 with QSignalBlocker(mode):
                     mode.setCurrentIndex(previous_index)
+                if bars_only is not None:
+                    with QSignalBlocker(bars_only):
+                        bars_only.setChecked(previous_bars)
+            choice = mode.currentData()
             for widget in (route, meter_beats, meter_unit, force):
                 widget.setEnabled(not checked)
-            bpm.setEnabled(not checked and (not self.gp_source or mode.currentData() == "tempo"))
-            lead.setEnabled(not checked and (not self.gp_source or mode.currentData() != "audio"))
-            if self.gp_source:
-                form.setRowVisible(bpm, mode.currentData() == "tempo")
-                form.setRowVisible(lead, mode.currentData() != "audio")
-                if checked:
-                    hint.setText("마디 진행을 바꾸면 시간표 유지가 해제됩니다. "
-                                 "기존 보정본은 별도로 남습니다.")
-                else:
-                    description = {
-                        "audio": "GP 음표와 원곡을 미리 비교해 마디별 시각을 추정합니다.",
-                        "tempo": "첫 박부터 입력한 BPM과 GP 박자표로 진행합니다. "
-                                 "음원 끝에 맞춰 늘이거나 줄이지 않습니다.",
-                        "duration": "첫 박부터 음원 끝까지 GP의 박 수에 따라 나눕니다. "
-                                    "끝에 무음이 길면 고정 BPM을 권장합니다.",
-                    }[mode.currentData()]
-                    if offset:
-                        description += f"\n기존 시작 싱크 {offset:+.3f}초도 적용됩니다."
-                    hint.setText(description)
-            else:
-                mode.setEnabled(not checked)
-            if xml is not None:
-                xml.setEnabled(not checked)
-                browse.setEnabled(not checked)
+            show_bpm = choice in {"auto", "tempo"}
+            bpm.setEnabled(not checked and show_bpm)
+            lead.setEnabled(not checked and choice != "audio")
+            form.setRowVisible(bpm, show_bpm)
+            form.setRowVisible(lead, choice != "audio")
+            if bars_only is not None:
+                form.setRowVisible(bars_only, choice in {"tempo", "duration"})
+                bars_only.setEnabled(not checked)
+                xml.setEnabled(not checked and not using_bars())
+                browse.setEnabled(xml.isEnabled())
+                route.setPlaceholderText(
+                    "인쇄 순서 · 반복 예: 1-8,1-6,9-16" if using_bars()
+                    else "자동 인식 · 보정 예: 1-8,1-6,9-16"
+                )
+            if checked:
+                hint.setText("마디 진행을 바꾸면 시간표 유지가 해제됩니다. "
+                             "BPM이나 첫 박만 고치려면 위 유지 체크를 끄세요. "
+                             "기존 보정본은 별도로 남습니다.")
+                return
+            description = {
+                "auto": "MusicXML이나 이전 인식 결과를 우선 사용합니다. "
+                        "PDF 음표 인식이 실패하면 마디선과 입력 BPM·박자로 추정합니다.",
+                "audio": "음표와 원곡을 미리 비교해 마디별 시각을 추정합니다.",
+                "tempo": "첫 박부터 입력한 BPM으로 일정하게 진행합니다.",
+                "duration": "첫 박부터 음원 끝까지 박 수에 따라 나눕니다. "
+                            "끝에 무음이 길면 고정 BPM을 권장합니다.",
+            }[choice]
+            if using_bars():
+                description += "\n박자와 반복 순서를 입력하세요. "
+                description += "MusicXML을 쓰려면 마디선만 사용 옵션을 끄세요."
+            elif bars_only is not None and choice in {"tempo", "duration"}:
+                description += "\n연결된 악보의 박자와 반복을 따릅니다. "
+                description += ("없으면 PDF 마디선과 입력 박자를 씁니다."
+                                if choice == "duration" else "없으면 음표를 인식합니다.")
+            hint.setText(description)
 
         def change_mode():
             # 진행 방식을 고르면 저장된 시간표가 새 설정을 가리지 않게 한다.
             reuse.setChecked(False)
             controls_changed()
 
-        if self.gp_source:
-            hint.setMinimumHeight(hint.fontMetrics().lineSpacing() * (4 if offset else 3))
-            mode.currentIndexChanged.connect(change_mode)
-        else:
-            hint.setText(
-                "선택한 MusicXML과 기존 인식 결과를 우선 사용합니다.\n"
-                "원본이 없으면 PDF 내장 MusicXML을 확인한 뒤 음표·인쇄 기호를 읽습니다.\n"
-                "자동 모드의 PDF 음표 인식 실패에만 마디선·BPM 추정을 사용합니다.\n"
-                "반복·이동 기호가 불완전하면 연주 순서 보정을 요청합니다. "
-                "못갖춘마디·박자/템포 변화는 시간표에서 보정하세요.\n"
-                "분석 후 마디 수·연주 순서·시간을 확인하고 자동 스크롤을 켜세요."
-            )
+        metrics = hint.fontMetrics()
+        line_height = max(metrics.lineSpacing(), metrics.boundingRect("마디").height())
+        hint.setMinimumHeight(line_height * (3 if self.gp_source else 5))
+        mode.currentIndexChanged.connect(change_mode)
+        if bars_only is not None:
+            bars_only.toggled.connect(controls_changed)
+            xml.textChanged.connect(lambda value: bars_only.setChecked(False) if value else None)
         reuse.toggled.connect(controls_changed)
         controls_changed()
         buttons = QDialogButtonBox(
@@ -1277,13 +1296,14 @@ class ScorePanel(QWidget):
             options = {
                 "audio": str(self.audio),
                 "pdf": str(self.pdf),
-                "mode": mode.currentData(),
+                "mode": (("pdf-duration" if mode.currentData() == "duration" else "pdf")
+                         if using_bars() else mode.currentData()),
                 "bpm": bpm.value(),
                 "meter-beats": meter_beats.value(),
                 "meter-unit": meter_unit.currentData(),
                 "lead-in": lead.value(),
                 "route": route.text().strip(),
-                "musicxml": xml.text().strip() if xml is not None else "",
+                "musicxml": xml.text().strip() if xml is not None and not using_bars() else "",
                 "gp-track": 1,
                 "force": force.isChecked(),
                 "zoom": profile["zoom"],
@@ -1292,9 +1312,9 @@ class ScorePanel(QWidget):
             }
             if reuse.isChecked():
                 options["base-timeline"] = str(self.timeline_path)
+            elif self.timeline:
+                options["start-offset"] = offset
             if self.gp_source:
-                if self.timeline and not reuse.isChecked():
-                    options["start-offset"] = offset
                 options["gp"] = str(self.gp_source)
                 options["gp-track"] = self.parts.currentData()
                 options["gp-encoding"] = self.gp_info["metadata"]["encoding"]

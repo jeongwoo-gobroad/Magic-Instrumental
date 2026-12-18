@@ -425,6 +425,19 @@ def wait_for_file_without_audio(page):
         raise
 
 
+def test_pdf_navigation_after_decimal_start_correction(page, study_files):
+    open_study(page, study_files["wav_pdf"])
+    page.evaluate("""async () => {
+      const timing = MagicPlayer.archive().timing;
+      timing.cues[0].start = 1;
+      timing.offset = .15;
+      await MagicPlayer.seek(0, false);
+    }""")
+    for button, cue in [("forward", 0), ("forward", 1), ("back", 0)]:
+        page.locator("#" + button).click()
+        assert page.evaluate("MagicPlayer.state().cue") == cue
+
+
 @pytest.mark.parametrize("kind", ["pdf", "wav_gp"])
 def test_native_selection_loads_without_audio_permission_and_retries(page, study_files, kind):
     hold_audio_resume(page)

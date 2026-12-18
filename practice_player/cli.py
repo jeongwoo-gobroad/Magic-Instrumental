@@ -61,16 +61,18 @@ def parser() -> argparse.ArgumentParser:
     score.add_argument("--gp", type=Path, help="PDF 없이 GP 파트로 표시·분석")
     score.add_argument("--musicxml", "--notation", type=Path, help="MusicXML 또는 GP3/4/5")
     score.add_argument("--gp-track", type=int, default=1, help="Guitar Pro 트랙 번호 (1부터)")
-    score.add_argument("--mode", choices=["auto", "audio", "tempo", "duration", "pdf"],
+    score.add_argument("--mode",
+                       choices=["auto", "audio", "tempo", "duration", "pdf", "pdf-duration"],
                        default="auto", help="audio: 음표와 음원 정렬, tempo: 고정 BPM, "
-                       "duration: GP 첫 박부터 음원 끝까지 평균 BPM, pdf: 마디선만 사용")
+                       "duration: 첫 박부터 음원 끝까지 평균 BPM, "
+                       "pdf / pdf-duration: PDF 마디선만으로 고정 / 평균 BPM")
     score.add_argument("--bpm", type=float, default=120)
     score.add_argument("--meter-beats", type=int, default=4, help="PDF 모드 박자표 분자 (1~32)")
     score.add_argument("--meter-unit", type=int, default=4,
                        choices=[1, 2, 4, 8, 16, 32], help="PDF 모드 박자표 분모")
     score.add_argument("--lead-in", type=float, default=0)
     score.add_argument("--start-offset", type=float,
-                       help="GP 전체 시작 싱크 보정(초, 양수는 늦게, 음수는 빠르게)")
+                       help="전체 시작 싱크 보정(초, 양수는 늦게, 음수는 빠르게)")
     score.add_argument("--route", default="")
     score.add_argument("--force", action="store_true")
     score.add_argument("--zoom", help="page, width 또는 배율 0.5~6 (예: 2.5)")
@@ -328,7 +330,7 @@ def main(argv=None) -> int:
             from .score_layout import analyze_scroll
             from .score_view import view_profile
 
-            if args.mode == "pdf" and (args.gp or args.musicxml):
+            if args.mode in {"pdf", "pdf-duration"} and (args.gp or args.musicxml):
                 raise ValueError(
                     "PDF 마디선 모드는 --pdf만 사용합니다. --gp/--musicxml은 빼 주세요."
                 )
@@ -374,7 +376,7 @@ def main(argv=None) -> int:
             if profile:
                 path = analyze_scroll(
                     args.audio, args.pdf, paths, path, profile, progress, musicxml=args.musicxml,
-                    force=bool(args.gp and args.force and not args.base_timeline),
+                    force=bool(args.force and not args.base_timeline),
                 )
             if args.gp:
                 from .gp_collection import prepare_collection

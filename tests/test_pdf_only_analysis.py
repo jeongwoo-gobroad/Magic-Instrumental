@@ -165,7 +165,7 @@ def test_pdf_only_cli_completes_without_musicxml(pdf_study, tone):
     assert len(plan.data["scroll"]["frames"]) == 6
 
 
-@pytest.mark.parametrize("saved_mode", [None, "audio", "tempo", "pdf"])
+@pytest.mark.parametrize("saved_mode", [None, "audio", "tempo", "duration", "pdf", "pdf-duration"])
 def test_pdf_gui_defaults_and_worker_arguments(pdf_study, tone, monkeypatch, saved_mode):
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QPushButton, QSpinBox
@@ -188,8 +188,8 @@ def test_pdf_gui_defaults_and_worker_arguments(pdf_study, tone, monkeypatch, sav
 
     def accept(dialog):
         mode = dialog.findChild(QComboBox, "scoreAlignmentMode")
-        expected_mode = saved_mode if saved_mode in {"audio", "tempo"} else "auto"
-        assert mode.currentData() == expected_mode
+        expected_mode = {"pdf": "tempo", "pdf-duration": "duration"}.get(saved_mode, saved_mode)
+        assert mode.currentData() == (expected_mode or "auto") and mode.isEnabled()
         assert any("MusicXML" in button.text() for button in dialog.findChildren(QPushButton))
         for checkbox in dialog.findChildren(QCheckBox):
             if checkbox.text().startswith("기존 마디 시간표"):
@@ -211,7 +211,7 @@ def test_pdf_gui_defaults_and_worker_arguments(pdf_study, tone, monkeypatch, sav
         owner.cache_work_ready = lambda: Window.cache_work_ready(owner)
         Window.analyze_score(owner, options)
         args = parser().parse_args(jobs[0])
-        expected_mode = saved_mode if saved_mode in {"audio", "tempo"} else "auto"
+        expected_mode = saved_mode or "auto"
         assert args.mode == expected_mode and args.meter_beats == 6 and args.meter_unit == 8
         assert args.musicxml is None
     finally:

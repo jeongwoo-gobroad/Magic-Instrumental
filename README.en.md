@@ -1,5 +1,13 @@
 # Magic-Instrumental
 
+## 3.6.0 · Change PDF measure timing
+
+Open the original PDF and recording in the Windows or macOS app. Go to **악보 사전 분석 → 마디 진행**. Changing the mode clears the reuse checkbox. To edit values in the current mode, clear **기존 마디 시간표 유지** yourself.
+
+- Choose **고정 BPM** for a known quarter-note tempo or **전체 길이 맞춤** to divide the span from the first beat to the recording end by the performed beat count. Trailing silence affects the average.
+- Enable **PDF 마디선과 입력 박자만 사용** for printed bars and a single meter. Enter repeats in performed order, for example `1-8,1-6,9-16`. Clear this option and connect MusicXML to follow its repeats and meter changes.
+- The signed start correction carries over. Previous per-measure edits stay with the old timeline. Check the new result in **시간표 · 보정** and export a new `.magic` for the web player.
+
 ## 3.5.9 · Guitar Pro timing and page numbers
 
 Open the original GP on Windows or macOS and choose **악보 사전 분석 → 마디 진행**. The default matches written pitches to the recording before playback. For a steady track, choose **고정 BPM** and enter the quarter-note BPM and first downbeat in original seconds. **전체 길이 맞춤** derives an average tempo from the time between that downbeat and the end of the recording. Both use the performed beat count, including repeats and meter changes. Trailing silence affects the average. Drum parts offer both BPM choices.
@@ -96,7 +104,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.5.9** · Mac / Windows / web player
+Current version: **3.6.0** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -109,7 +117,7 @@ With options open, the large **재생** (Play) button is on the left of the tran
 
 ## Install and open
 
-Download the [3.5.9 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.5.9/Magic-Instrumental-3.5.9.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.6.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.0/Magic-Instrumental-3.6.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
@@ -162,7 +170,7 @@ On the desktop, scrolling or turning pages manually disables following. Turn **�
 
 **We recommend Guitar Pro scores in `.gp3`, `.gp4` or `.gp5` format.** The app reads notes and measures directly from these files and lets you choose a part by name.
 
-**If you have MusicXML:** use **MusicXML 선택** in the analysis dialog to choose `.musicxml`, `.mxl` or `.xml`, or place a file with the same name beside the PDF. The app checks the explicit source, matching file, reviewed source, verified previous recognition and genuine PDF MusicXML attachment before running Audiveris. Watermark XML is not musical notation. Errors in a supplied source remain visible; the app does not silently replace that source with measure/BPM estimates. **정렬** offers automatic selection, estimated note/audio alignment, or fixed-BPM timing.
+**If you have MusicXML:** use **MusicXML 선택** in the analysis dialog to choose `.musicxml`, `.mxl` or `.xml`, or place a file with the same name beside the PDF. The app checks the explicit source, matching file, reviewed source, verified previous recognition and genuine PDF MusicXML attachment before running Audiveris. Watermark XML is not musical notation. Errors in a supplied source remain visible; the app does not silently replace that source with measure/BPM estimates. **마디 진행** offers automatic selection, estimated note/audio alignment, fixed BPM and duration fitting. The explicit printed-bar option bypasses companion files.
 
 **PDF full scores and combined notation/TAB:** enter quarter-note BPM, meter and lead-in, then run score pre-analysis. In automatic mode, when no supplied MusicXML is available and OMR recognition fails, the app can read shared measure boundaries directly from 4-, 5- and 6-line staves and estimate timing from your settings. Review the estimated timing. The original full score stays together, with no part separation or TAB numeral-to-pitch transcription. Choose a zoom that fits the simultaneous staves.
 

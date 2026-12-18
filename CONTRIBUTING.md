@@ -91,6 +91,18 @@ GUI가 `gp-prepare`에 전달하는 내부 인자 `--audio-sha256`은 동일 음
 
 준비 이벤트의 `requested_encoding`은 사용자 선택이고 `metadata.encoding`은 실제 판독 결과입니다. 표시 악보, 시간표 및 전체 파트 내보내기에서 같은 인코딩을 사용하세요. 변경 후 `tests/test_gp_encoding.py`, `tests/test_gp_text.py`, `tests/test_gp_render.py`와 PC·웹의 가져오기 테스트에서 헤더 오류, 코드·가사 위치와 파트별 페이지를 확인합니다.
 
+## PDF 마디 진행 검사
+
+```sh
+python main.py score-analyze --audio targets/study.wav --pdf score_targets/study.pdf --mode pdf --meter-beats 6 --meter-unit 8 --bpm 120 --lead-in 1 --start-offset 0.15
+python main.py score-analyze --audio targets/study.wav --pdf score_targets/study.pdf --mode pdf-duration --meter-beats 6 --meter-unit 8 --lead-in 1 --route 1-5,4-8
+python main.py score-analyze --audio targets/study.wav --pdf score_targets/study.pdf --musicxml score_targets/study.musicxml --mode duration --lead-in 1
+```
+
+**PDF 마디선과 입력 박자만 사용**을 켜면 고정 BPM은 `pdf`, 전체 길이 맞춤은 `pdf-duration`입니다. 두 방식 모두 별도 악보와 음표 인식을 건너뛰고 한 가지 박자와 인쇄 순서 또는 `--route`를 사용합니다. 체크를 끄면 `tempo`는 기존 악보나 음표 인식 결과를 쓰고, `duration`은 연결 가능한 악보가 없을 때만 PDF 마디선으로 계산합니다. 기본 `auto`와 `audio`는 기존 동작을 유지합니다.
+
+`--start-offset`은 PDF와 GP 모두에 적용합니다. `tests/test_pdf_progression.py`에서 반복과 못갖춘마디, 첫 박과 보정값, 시간표 재사용을 확인합니다. 소수점 보정 시 앱과 웹의 마디 경계 비교는 1나노초 이내의 계산 오차를 허용합니다.
+
 ## 의존성 갱신
 
 직접 의존성은 `requirements.txt`, 플랫폼 전체 잠금은 `requirements-macos.lock.txt`와 `requirements-windows.lock.txt`, Windows CUDA wheel은 `requirements-cuda.txt`입니다. 개발 도구는 `requirements-dev.txt`입니다. Python/uv 버전과 uv 배포물 SHA-256은 `installers/runtime.json`에 고정합니다. 최신 버전 문자열만 교체하지 말고 양쪽 플랫폼 wheel 제공 여부와 실제 설치를 확인하세요.
