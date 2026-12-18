@@ -12,12 +12,70 @@ def identity(cue):
     return tuple(cue[key] for key in ("source_index", "measure", "visit"))
 
 
+def quarter_beats(cues):
+    """Return performed quarter-note counts, or None for older uniform-meter files."""
+    if all("beats" not in cue for cue in cues):
+        return None
+    beats = [cue.get("beats") for cue in cues]
+    if not all(type(value) in (int, float) and 0 < value <= 128 for value in beats):
+        raise ValueError("마디별 박 수가 올바르지 않습니다. .magic 파일을 확인하세요.")
+    return beats
+
+
+def fixed_tempo(data, *, bpm, lead_in, beats, unit):
+    """Retime the current performed sequence without changing page or visit identities."""
+    from .magic_import import _practice
+
+    if type(lead_in) not in (int, float) or not 0 <= lead_in < 86400:
+        raise ValueError("악보 첫 박은 0초 이상, 24시간 미만으로 입력하세요.")
+    settings = _practice({"bpm": bpm, "beats": beats, "unit": unit})
+    result = deepcopy(data)
+    cues = result["cues"]
+    counts = quarter_beats(cues)
+    if counts is None:
+        # 예전 파일의 마디 간격에는 템포와 수동 보정이 섞여 있어 박자 추정에 쓰지 않는다.
+        counts = [beats * 4 / unit] * len(cues)
+    elapsed = 0.0
+    for cue, count in zip(cues, counts):
+        cue["start"] = round(lead_in + elapsed * 60 / bpm, 6)
+        elapsed += count
+    end = round(lead_in + elapsed * 60 / bpm, 6)
+    if end > 86400:
+        raise ValueError("악보 종료 시각이 24시간을 넘습니다. BPM과 박자를 확인하세요.")
+    origin = cues[0]["start"] + data.get("offset", 0)
+    if -30 <= origin <= 1800:
+        settings["origin"] = round(origin, 3)
+    else:
+        # 메트로놈의 허용 범위를 벗어나면 기존 기준점을 유지한다.
+        settings.pop("origin")
+    result.update(end=end, reviewed=True, fixed_practice=settings)
+    ScoreTimeline(result)
+    return result
+
+
+def fixed_practice(timing):
+    from .magic_import import _practice
+
+    if "fixed_practice" not in timing:
+        return {}
+    value = timing["fixed_practice"]
+    if not isinstance(value, dict) or not {"bpm", "beats", "unit"} <= value.keys():
+        raise ValueError("고정 BPM 설정을 확인하세요.")
+    settings = _practice(value)
+    if "origin" not in value:
+        settings.pop("origin")
+    return settings
+
+
 def common_timing(data):
-    return {
+    timing = {
         "cues": [{key: cue[key] for key in ("start", "source_index", "measure", "visit")}
                  for cue in data["cues"]],
         "end": data["end"], "offset": data.get("offset", 0), "reviewed": True,
     }
+    if settings := fixed_practice(data):
+        timing["fixed_practice"] = settings
+    return timing
 
 
 def apply_common(data, timing):
@@ -114,8 +172,11 @@ def save_draft(paths, bundle, data):
 
     timing = common_timing(data)
     # Validate all parts before publishing one shared change atomically.
+    counts = quarter_beats(data["cues"]) if "fixed_practice" in timing else None
     for part in bundle["parts"]:
-        ScoreTimeline(apply_common(ScoreTimeline.load(Path(part["timeline"])).data, timing))
+        plan = ScoreTimeline(apply_common(ScoreTimeline.load(Path(part["timeline"])).data, timing))
+        if "fixed_practice" in timing and quarter_beats(plan.cues) != counts:
+            raise ValueError("파트별 마디 박 수가 다릅니다. .magic 파일을 확인하세요.")
     atomic_json(draft_path(paths, bundle), {
         "version": 1, "archive": bundle["archive_hash"],
         "basis": bundle["portable_timing_sha256"], "timing": timing,

@@ -12,7 +12,7 @@ from .cache import hash_file
 from .cache_locations import ensure_cache_directory
 from .score import ScoreTimeline, atomic_json
 
-COLLECTION_VERSION = 2
+COLLECTION_VERSION = 3
 MAX_COLLECTION_PAGES = 1000
 
 
@@ -104,6 +104,11 @@ def recover_gp_timeline(prepared, paths, audio_hash):
 
 
 def portable_timing(plan, bars, *, preserve_pages=True):
+    from .timeline_edit import quarter_beats
+
+    fields = ("start", "measure", "visit", "source_index")
+    if quarter_beats(plan.cues) is not None:
+        fields += ("beats",)
     cues = []
     for cue in plan.cues:
         box = bars.get(cue["source_index"])
@@ -113,7 +118,7 @@ def portable_timing(plan, bars, *, preserve_pages=True):
         if not box or box["page"] != page:
             box = {"left": 0, "right": 1, "top": 0, "bottom": 1, "next_top": 0}
         cues.append(
-            {k: cue[k] for k in ("start", "measure", "visit", "source_index")}
+            {k: cue[k] for k in fields}
             | {"page": page,
                "box": {k: float(box[k]) for k in ("left", "right", "top", "bottom", "next_top")}}
         )

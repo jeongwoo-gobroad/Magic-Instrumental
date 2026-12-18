@@ -425,6 +425,7 @@ class ScorePanel(QWidget):
     analysis_requested = Signal(dict)
     seek_requested = Signal(int)
     timeline_changed = Signal()
+    fixed_tempo_saved = Signal(dict)
 
     def __init__(self, paths, preferences=None):
         super().__init__()
@@ -531,6 +532,12 @@ class ScorePanel(QWidget):
         layout.addLayout(row)
         row = QHBoxLayout()
         row.addWidget(self.review)
+        self.fixed_bpm = QPushButton("고정 BPM")
+        self.fixed_bpm.setObjectName("magicFixedBpm")
+        self.fixed_bpm.setToolTip("저장된 연주 순서로 모든 파트의 마디 진행을 다시 계산합니다.")
+        self.fixed_bpm.clicked.connect(self.edit_fixed_bpm)
+        self.fixed_bpm.hide()
+        row.addWidget(self.fixed_bpm)
         row.addStretch()
         self.ink_toggle = QCheckBox("필기 보기")
         self.ink_toggle.setChecked(True)
@@ -823,11 +830,13 @@ class ScorePanel(QWidget):
             raise ValueError("저장된 악보가 변경되었습니다. .magic 파일을 다시 여세요.")
         self.view.load_pages(part["pages"])
         self.ink.bind(bundle=bundle, track=track)
-        from .timeline_edit import apply_common, read_draft
+        from .timeline_edit import apply_common, fixed_practice, read_draft
 
         draft = read_draft(self.paths, bundle)
         if draft is not None:
             plan = ScoreTimeline(apply_common(plan.data, draft))
+            if settings := fixed_practice(draft):
+                plan.data["fixed_practice"] = settings
         self.timeline = plan
         self.timeline_path = Path(part["timeline"])
         self.current_index = self._follow_index = None
@@ -838,6 +847,8 @@ class ScorePanel(QWidget):
         self.page.setValue(1)
         self.page.blockSignals(False)
         state = "보정 저장됨" if plan.data.get("reviewed") else "시간표 확인 권장"
+        if "fixed_practice" in plan.data:
+            state += f" · 고정 {plan.data['fixed_practice']['bpm']:g} BPM"
         self.status.setText(f"저장된 악보 · {len(plan.cues)}개 연주 마디 · {state}")
         self.status.setToolTip("\n".join(plan.data.get("warnings", [])))
         self.set_busy(self.busy)
@@ -937,6 +948,8 @@ class ScorePanel(QWidget):
         self.refresh.setEnabled(not busy and editable and self.audio is not None)
         self.analyze.setEnabled(not busy and editable and self.pdf is not None)
         self.review.setEnabled(not busy and self.timeline is not None)
+        self.fixed_bpm.setVisible(not editable and self.timeline is not None)
+        self.fixed_bpm.setEnabled(not busy and not editable and self.timeline is not None)
         self.review.setToolTip(
             "마디 건너뛰기·구간 이동·초 단위 세부 설정. 보정 후 .magic을 다시 저장하세요."
         )
@@ -1320,6 +1333,25 @@ class ScorePanel(QWidget):
                 options["gp-encoding"] = self.gp_info["metadata"]["encoding"]
                 options["musicxml"] = ""
             self.analysis_requested.emit(options)
+
+    def edit_fixed_bpm(self):
+        from .timeline_gui import FixedTempoDialog
+
+        if self.busy or self.portable_bundle is None or self.timeline is None:
+            return
+        try:
+            dialog = FixedTempoDialog(self)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            data = dialog.retimed()
+            self.save_timeline(data)
+            self.fixed_tempo_saved.emit(data["fixed_practice"])
+            self.status.setText(
+                f"고정 {data['fixed_practice']['bpm']:g} BPM 적용 · "
+                "다른 기기에서 쓰려면 .magic 복사본을 저장하세요."
+            )
+        except (ValueError, OSError) as error:
+            QMessageBox.warning(self, "고정 BPM 확인", str(error))
 
     def edit_timeline(self):
         from .timeline_gui import TimelineEditor

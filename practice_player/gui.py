@@ -797,6 +797,7 @@ class Window(QMainWindow):
         self.main_splitter.splitterMoved.connect(self.save_splitter_layout)
         self.main_splitter.splitterMoved.connect(self.align_header)
         self.score_panel.timeline_changed.connect(self.sync_score_metronome)
+        self.score_panel.fixed_tempo_saved.connect(self.set_portable_practice)
         self.score_panel.bpm_provider = lambda: self.metronome.bpm.value()
         container = QWidget()
         outer = QVBoxLayout(container)
@@ -1497,6 +1498,13 @@ class Window(QMainWindow):
             metadata = (panel.gp_info or {}).get("metadata", {})
             self.metronome.apply_score(panel.timeline, metadata.get("bpm"))
 
+    def set_portable_practice(self, practice):
+        self.metronome.bpm.setValue(practice["bpm"])
+        self.metronome.beats.setValue(practice["beats"])
+        self.metronome.unit.setCurrentIndex(self.metronome.unit.findData(practice["unit"]))
+        if "origin" in practice:
+            self.metronome.origin.setValue(practice["origin"])
+
     def load_imported(self, result):
         descriptor = Path(result["bundle_path"])
         try:
@@ -1532,13 +1540,10 @@ class Window(QMainWindow):
             metronome_settings = preferences / "metronome.json"
             had_settings = metronome_settings.is_file()
             self.metronome.bind_track(metronome_settings)
-            if not had_settings:
-                practice = bundle["practice"]
-                self.metronome.bpm.setValue(practice["bpm"])
-                self.metronome.beats.setValue(practice["beats"])
-                self.metronome.unit.setCurrentIndex(self.metronome.unit.findData(practice["unit"]))
-                self.metronome.origin.setValue(practice["origin"])
             self.score_panel.bind_portable(bundle)
+            if not had_settings:
+                fixed = self.score_panel.timeline.data.get("fixed_practice", {})
+                self.set_portable_practice({**bundle["practice"], **fixed})
             self.player.setSource(QUrl.fromLocalFile(str(self.output_path)))
             self.player.setPlaybackRate(self.speed.value() / 100)
             self.current_track.setText(self.source_name)
@@ -1864,7 +1869,7 @@ class Window(QMainWindow):
             and (self.imported_bundle is not None or bool(self.prepared_variants))
         )
         self.magic_button.setToolTip(
-            "음원·악보는 그대로 보존하고 필기를 포함한 .magic 복사본을 저장합니다."
+            "음원·악보를 보존하고 시간표 보정과 필기를 포함한 .magic 복사본을 저장합니다."
             if self.imported_bundle else
             "원곡과 선택한 분리 음원, 악보를 .magic 파일 하나에 함께 저장합니다."
         )

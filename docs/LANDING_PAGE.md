@@ -1,12 +1,18 @@
 # Landing page — developer deployment branch
 
-## 3.6.0 version and downloads
+## 3.6.1 version and downloads
 
-The landing version and immutable download URLs use 3.6.0. The hero is a web-player
+The landing version and immutable download URLs use 3.6.1. The hero is a web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`, which also writes desktop and phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The public image
 URL is pinned to the release tag so an older landing page retains its matching screenshot.
+For an existing `.magic`, open the file on the desktop and select `고정 BPM` next to
+`시간표 · 보정`. Set the original BPM and first beat. Check the common meter for older
+files. Select `저장`, then `.magic 복사본 저장` to take the revised timing to another
+device. The web player plays back the saved timing. Only the desktop can change it.
+Keep these steps separate from analysis of the original score.
+
 The page explains the desktop timing choices for original PDF and GP files under
 `악보 사전 분석 → 마디 진행`. Use `고정 BPM` for a known quarter-note tempo. With
 `전체 길이 맞춤`, the app derives an average tempo from the performed beat count

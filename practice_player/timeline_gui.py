@@ -17,12 +17,109 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
 )
 
-from .timeline_edit import corrected, identity
+from .timeline_edit import corrected, fixed_tempo, identity, quarter_beats
+
+
+class FixedTempoDialog(QDialog):
+    """Review a fixed tempo for the performed measures already in a .magic file."""
+
+    def __init__(self, panel):
+        super().__init__(panel)
+        self.setWindowTitle("마디 진행 · 고정 BPM")
+        self.setMinimumWidth(410)
+        self.data = panel.timeline.data
+        bundle = panel.portable_bundle
+        practice = self.data.get("fixed_practice", bundle["practice"])
+        self.duration = bundle["audio_variants"][0]["duration"]
+        counts = quarter_beats(self.data["cues"])
+        self.total_beats = math.fsum(counts) if counts else None
+        form = QFormLayout(self)
+        form.addRow(QLabel(f"연주 순서대로 {len(panel.timeline.cues)}마디 · 모든 파트에 적용"))
+        self.bpm = QDoubleSpinBox()
+        self.bpm.setObjectName("scoreBpm")
+        self.bpm.setRange(20, 400)
+        self.bpm.setDecimals(1)
+        self.bpm.setSingleStep(0.1)
+        self.bpm.setValue(practice["bpm"])
+        form.addRow("원곡 BPM ♩", self.bpm)
+        self.lead = QDoubleSpinBox()
+        self.lead.setObjectName("scoreLeadIn")
+        self.lead.setDecimals(6)
+        self.lead.setRange(0, 86399.999999)
+        self.lead.setSingleStep(0.01)
+        self.lead.setValue(panel.timeline.starts[0])
+        form.addRow("악보 첫 박 (초)", self.lead)
+        self.beats = QSpinBox()
+        self.beats.setObjectName("scoreMeterBeats")
+        self.beats.setRange(1, 16)
+        self.beats.setValue(practice["beats"])
+        self.unit = QComboBox()
+        self.unit.setObjectName("scoreMeterUnit")
+        for unit in (2, 4, 8, 16):
+            self.unit.addItem(str(unit), unit)
+        self.unit.setCurrentIndex(self.unit.findData(practice["unit"]))
+        meter = QHBoxLayout()
+        meter.addWidget(self.beats)
+        meter.addWidget(QLabel("/"))
+        meter.addWidget(self.unit)
+        form.addRow("공통 박자", meter)
+        form.setRowVisible(meter, counts is None)
+        meter_note = QLabel(
+            "파일에 저장된 마디별 박 수를 사용합니다." if counts else
+            "마디별 박 수가 없는 파일입니다. 모든 마디에 적용할 박자를 확인하세요."
+        )
+        meter_note.setWordWrap(True)
+        form.addRow(meter_note)
+        self.preview = QLabel()
+        self.preview.setObjectName("fixedTempoPreview")
+        self.preview.setWordWrap(True)
+        form.addRow(self.preview)
+        note = QLabel(
+            "저장하면 기존 마디별 시각을 다시 계산하고 메트로놈을 맞춥니다. "
+            "반복 순서와 시작 싱크는 유지합니다.\n"
+            "원본은 바뀌지 않습니다. 옮기려면 .magic 복사본을 저장하세요."
+        )
+        note.setWordWrap(True)
+        form.addRow(note)
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        form.addRow(self.buttons)
+        for spin in (self.bpm, self.lead, self.beats):
+            spin.valueChanged.connect(self.update_preview)
+        self.unit.currentIndexChanged.connect(self.update_preview)
+        self.update_preview()
+
+    def update_preview(self):
+        total = self.total_beats or (
+            len(self.data["cues"]) * self.beats.value() * 4 / self.unit.currentData()
+        )
+        offset = self.data["offset"]
+        start = self.lead.value() + offset
+        end = self.lead.value() + total * 60 / self.bpm.value()
+        message = (f"시작 싱크 {offset:+.3f}초 반영 후\n"
+                   f"첫 마디 {start:.3f}초  →  종료 {end + offset:.3f}초 "
+                   f"(음원 {self.duration:.3f}초)")
+        if end > 86400:
+            message += "\n악보 종료 시각이 24시간을 넘습니다."
+        elif end + offset > self.duration + 0.001:
+            message += "\n음원이 악보보다 먼저 끝납니다."
+        if not -30 <= start <= 1800:
+            message += "\n메트로놈 첫 박은 범위를 벗어나 기존 값을 유지합니다."
+        self.preview.setText(message)
+        self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(end <= 86400)
+
+    def retimed(self):
+        return fixed_tempo(self.data, bpm=self.bpm.value(), lead_in=self.lead.value(),
+                           beats=self.beats.value(), unit=self.unit.currentData())
 
 
 class TimelineEditor(QDialog):
@@ -134,7 +231,9 @@ class TimelineEditor(QDialog):
             return end - self.data["cues"][first]["start"]
         window = self.panel.window()
         metronome = getattr(window, "metronome", None)
-        practice = (self.panel.portable_bundle or {}).get("practice", {})
+        practice = self.data.get("fixed_practice") or (self.panel.portable_bundle or {}).get(
+            "practice", {}
+        )
         bpm = metronome.bpm.value() if metronome else practice.get("bpm", 120)
         unit = metronome.unit.currentData() if metronome else practice.get("unit", 4)
         return 240 / (bpm * unit)

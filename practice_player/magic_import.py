@@ -490,6 +490,8 @@ def _validate_manifest(manifest, entries):
 
 
 def _validate_timing(timing, page_count, reference=None):
+    from .timeline_edit import quarter_beats
+
     _require(
         timing.get("camera_mode") in (None, "system")
         and isinstance(timing.get("cues"), list)
@@ -538,7 +540,9 @@ def _validate_timing(timing, page_count, reference=None):
         "reviewed" not in timing or type(timing["reviewed"]) is bool,
         "악보 검토 정보가 올바르지 않습니다.",
     )
+    beats = quarter_beats(timing["cues"])
     if reference is not None:
+        _require(beats == quarter_beats(reference["cues"]), "파트 간 마디별 박 수가 다릅니다.")
         _require(
             timing["offset"] == reference["offset"]
             and timing["end"] == reference["end"]

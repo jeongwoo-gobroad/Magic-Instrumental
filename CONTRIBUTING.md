@@ -91,6 +91,10 @@ GUI가 `gp-prepare`에 전달하는 내부 인자 `--audio-sha256`은 동일 음
 
 준비 이벤트의 `requested_encoding`은 사용자 선택이고 `metadata.encoding`은 실제 판독 결과입니다. 표시 악보, 시간표 및 전체 파트 내보내기에서 같은 인코딩을 사용하세요. 변경 후 `tests/test_gp_encoding.py`, `tests/test_gp_text.py`, `tests/test_gp_render.py`와 PC·웹의 가져오기 테스트에서 헤더 오류, 코드·가사 위치와 파트별 페이지를 확인합니다.
 
+## .magic 고정 BPM 검사
+
+`tests/test_magic_beats.py`와 `tests/test_timeline_edit.py`에서 구버전 공통 박자, 마디별 박 수, 반복·건너뛰기, 모든 GP 파트에 대한 시간표 적용과 복사본 재가져오기를 검사합니다. 고정 BPM 편집은 데스크톱 전용입니다. 원본 파일과 가져오기 캐시는 유지하고, [형식 문서](docs/MAGIC_FORMAT.md)의 시간표 및 메트로놈 규칙을 따르세요.
+
 ## PDF 마디 진행 검사
 
 ```sh

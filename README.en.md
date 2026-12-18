@@ -1,5 +1,13 @@
 # Magic-Instrumental
 
+## 3.6.1 · Set a fixed BPM in an opened .magic file
+
+On Windows or macOS, open a `.magic` file and click **고정 BPM** beside **시간표 · 보정** above the score. Enter the original quarter-note BPM and the first score beat in seconds. Check the displayed times, then save.
+
+- For older files, confirm the uniform meter under **공통 박자**. New source exports can retain the quarter-note count of each performed bar, including pickups and meter changes.
+- Saving recalculates the remaining measures in performed order across all parts and updates the metronome. It keeps repeats, skipped measures and the signed start correction. It replaces individual timing adjustments.
+- The original archive stays intact. Use **PC·태블릿으로 가져가기 · .magic 저장** to save a copy for another device. The web player follows the edited timing. Fixed-BPM editing is desktop only.
+
 ## 3.6.0 · Change PDF measure timing
 
 Open the original PDF and recording in the Windows or macOS app. Go to **악보 사전 분석 → 마디 진행**. Changing the mode clears the reuse checkbox. To edit values in the current mode, clear **기존 마디 시간표 유지** yourself.
@@ -104,7 +112,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
 
-Current version: **3.6.0** · Mac / Windows / web player
+Current version: **3.6.1** · Mac / Windows / web player
 
 [한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -117,7 +125,7 @@ With options open, the large **재생** (Play) button is on the left of the tran
 
 ## Install and open
 
-Download the [3.6.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.0/Magic-Instrumental-3.6.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.6.1 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.1/Magic-Instrumental-3.6.1.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 

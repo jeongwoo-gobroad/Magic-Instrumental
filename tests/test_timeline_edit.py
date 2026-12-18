@@ -16,9 +16,10 @@ from practice_player.timeline_edit import (
     apply_common,
     common_timing,
     corrected,
+    fixed_tempo,
     read_draft,
 )
-from practice_player.timeline_gui import TimelineEditor
+from practice_player.timeline_gui import FixedTempoDialog, TimelineEditor
 from tests.test_annotations import ink
 from tests.test_magic_import import make_package, workspace
 
@@ -113,6 +114,99 @@ def test_imported_edit_roundtrip_preserves_media_and_inventory(tmp_path, gp, ver
         app.processEvents()
 
 
+@pytest.mark.parametrize("gp,version", [(False, 1), (True, 4)])
+def test_imported_fixed_bpm_dialog_copy_and_reload(tmp_path, monkeypatch, gp, version):
+    app = QApplication.instance() or QApplication([])
+    source = make_package(tmp_path / "original", gp=gp, version=version)
+    original = source.read_bytes()
+    paths = workspace(tmp_path / "local")
+    imported = import_magic(source, paths)
+    bundle = load_imported(imported["bundle_path"])
+    panel = ScorePanel(paths)
+    changes = []
+    panel.fixed_tempo_saved.connect(changes.append)
+    panel.show()
+    try:
+        assert panel.fixed_bpm.isHidden()
+        panel.bind_portable(bundle)
+        assert panel.fixed_bpm.isVisible() and not panel.analyze.isVisible()
+        panel.set_busy(True)
+        assert not panel.fixed_bpm.isEnabled()
+        panel.set_busy(False)
+        before = deepcopy(panel.timeline.data)
+        outcome = QDialog.DialogCode.Rejected
+
+        def configure(dialog):
+            assert dialog.bpm.value() == 90 and dialog.lead.value() == 0
+            assert (dialog.beats.value(), dialog.unit.currentData()) == (3, 8)
+            dialog.bpm.setValue(120)
+            dialog.beats.setValue(6)
+            dialog.lead.setValue(1)
+            assert "1.010" in dialog.preview.text() and "4.010" in dialog.preview.text()
+            return outcome
+
+        monkeypatch.setattr(FixedTempoDialog, "exec", configure)
+        panel.fixed_bpm.click()
+        assert not changes and read_draft(paths, bundle) is None and panel.timeline.data == before
+        outcome = QDialog.DialogCode.Accepted
+        panel.fixed_bpm.click()
+        assert changes == [{"bpm": 120, "beats": 6, "unit": 8, "origin": 1.01}]
+        panel.bind_portable(bundle)
+        for part in bundle["parts"]:
+            panel.open_portable_part(part["track"])
+            assert panel.timeline.starts == [1, 2.5] and panel.timeline.end == 4
+            assert panel.timeline.data["offset"] == .01
+            assert [cue["visit"] for cue in panel.timeline.cues] == [1, 2]
+            assert panel.timeline.data["fixed_practice"] == changes[0]
+        panel.save_timeline(corrected(panel.timeline.data, 1, 1, shift=.25))
+        output = tmp_path / "edited.magic"
+        rewrite_magic({"archive": str(source), "archive_sha256": bundle["archive_hash"],
+                       "output": str(output), "annotations": ink(bundle["default_part"]),
+                       "timing": read_draft(paths, bundle)})
+        other = workspace(tmp_path / "independent")
+        restored = load_imported(import_magic(output, other)["bundle_path"])
+        assert restored["practice"] == changes[0]
+        assert restored["annotations"] == ink(bundle["default_part"])
+        for part, prior in zip(restored["parts"], bundle["parts"]):
+            copy = ScoreTimeline.load(Path(part["timeline"]))
+            assert copy.starts == [1, 2.75] and copy.end == 4.25
+            assert copy.data["offset"] == .01 and copy.data["reviewed"]
+            old = ScoreTimeline.load(Path(prior["timeline"]))
+            assert copy.data["scroll"] == old.data["scroll"]
+        assert source.read_bytes() == original and load_imported(imported["bundle_path"]) == bundle
+        panel.clear_score()
+        assert panel.fixed_bpm.isHidden()
+    finally:
+        panel.close()
+        app.processEvents()
+
+
+def test_fixed_tempo_uses_remaining_performed_beats_and_signed_sync():
+    data = timeline()
+    data["offset"] = -.15
+    for cue, beats in zip(data["cues"], [1, 4, 3, 1, 4, 3]):
+        cue["beats"] = beats
+    skipped = corrected(data, 1, 1, skip=True, close_gap=False)
+    before = deepcopy(skipped)
+    changed = fixed_tempo(skipped, bpm=148.9, lead_in=1, beats=4, unit=4)
+    plan = ScoreTimeline(changed)
+    assert plan.starts == [round(1 + n * 60 / 148.9, 6) for n in (0, 1, 4, 5, 9)]
+    assert plan.end == round(1 + 12 * 60 / 148.9, 6)
+    assert plan.data["offset"] == -.15 and changed["fixed_practice"]["origin"] == .85
+    assert plan.index_at(.85, -.15) == 0 and skipped == before
+
+
+@pytest.mark.parametrize("invalid", [
+    {"bpm": 0}, {"bpm": float("nan")}, {"bpm": True}, {"bpm": 401},
+    {"lead_in": -1}, {"lead_in": 86399}, {"beats": 0}, {"unit": 3},
+])
+def test_invalid_fixed_parameters_do_not_change_original(invalid):
+    data = timeline()
+    with pytest.raises(ValueError):
+        fixed_tempo(data, **({"bpm": 120, "lead_in": 0, "beats": 4, "unit": 4} | invalid))
+    assert data == timeline()
+
+
 def test_dialog_skip_undo_cancel_nested_seconds_and_commit(tmp_path, monkeypatch):
     app = QApplication.instance() or QApplication([])
     source = make_package(tmp_path / "input", gp=True)
@@ -163,3 +257,20 @@ def test_source_skip_survives_normal_export(tmp_path, kind):
         assert saved.starts == [0, 2, 4, 6, 8, 10]
         assert [c["source_index"] for c in saved.cues] == [0, 1, 4, 5, 6, 7]
         assert saved.end == 12
+    app = QApplication.instance() or QApplication([])
+    panel = ScorePanel(paths)
+    try:
+        panel.bind_portable(bundle)
+        dialog = FixedTempoDialog(panel)
+        assert dialog.beats.isHidden() and dialog.unit.isHidden()
+        dialog.bpm.setValue(148.9)
+        panel.save_timeline(dialog.retimed())
+        for part in bundle["parts"]:
+            panel.open_portable_part(part["track"])
+            plan = panel.timeline
+            assert plan.starts == [round(i * 240 / 148.9, 6) for i in range(6)]
+            assert plan.end == round(6 * 240 / 148.9, 6)
+            assert [c["source_index"] for c in plan.cues] == [0, 1, 4, 5, 6, 7]
+    finally:
+        panel.close()
+        app.processEvents()

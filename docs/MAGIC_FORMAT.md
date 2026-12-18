@@ -2,6 +2,14 @@
 
 This is developer documentation. User instructions are in the desktop README and `web_player/README.md`.
 
+## Desktop fixed BPM in 3.6.1
+
+New PDF and GP exports can carry an optional `beats` number on each performed cue. This is the duration in quarter notes, including any pickup or meter change already represented by the source timing. Values must be finite, positive and at most 128. All cues across all parts must either omit counts or carry matching counts for every visit. An old archive with no counts remains valid. The desktop asks for a common meter, initially taken from `manifest.practice`, and uses numerator × 4 / denominator. It never derives beat counts from estimated cue spacing. Saving a copy of an older file does not invent per-cue counts.
+
+When the user saves a fixed tempo, cue starts equal the first beat in original seconds plus 60 times the preceding performed quarter notes divided by the entered BPM. The end includes the final measure. Recompute after any skips, keep visits and each part's geometry, and leave the signed offset separate. Times are rounded to microseconds and must increase strictly within the 24-hour bound. The metronome origin is the first cue plus offset when within −30 to 1800 seconds. Otherwise retain the prior origin.
+
+The shared desktop draft stores optional `fixed_practice` settings. Saving an edited copy updates the existing `manifest.practice` fields and each part's timing and hashes. Audio, original notation, PNGs and the archive version stay intact. Web readers play the resulting cue times without editing them. These optional fields require no new manifest version.
+
 ## Archive contract
 
 Application 3.1.1 exposes the existing signed timeline `offset` as score-start sync.
@@ -123,7 +131,7 @@ In Session, each participant chooses their own audio version and score part. Cha
 
 The desktop imports portable versions 1–5 into a separate cache under `processed/imported-magic/<full archive SHA-256>/v1` by default. From desktop v3.0.4, a configured `Paths.audio_cache` replaces the `processed` prefix. The entire verified audio/page/timing inventory remains together; selecting a separate score-analysis cache does not split an imported bundle or change its manifest. The embedded original-recording SHA is metadata for the media clock; it is not proof that the original audio or separation model cache exists locally. An imported file must not populate or overwrite separation caches indexed by that claimed source hash.
 
-Import validates the bounded archive inventory, member paths, CRC and SHA values before safe extraction and atomic cache publication. Display PDFs and native timeline adapters are built from the included PNG pages and portable timing. No score recognition or audio-to-score alignment is rerun. Imported score bindings use their own namespace and must not write normal original-audio/PDF association links. Switching an imported version preserves its media position and practice settings. It must not invoke a normal fresh-analysis load path that resets the source, key, score, loop or metronome association. The desktop allows imported audio/part selection, extra key and speed changes, and selected-audio WAV/FLAC export. Source analysis, timeline editing and `.magic` re-export are disabled in imported mode; the unchanged original `.magic` remains the portable file.
+Import validates the bounded archive inventory, member paths, CRC and SHA values before safe extraction and atomic cache publication. Display PDFs and native timeline adapters are built from the included PNG pages and portable timing. No score recognition or audio-to-score alignment is rerun. Imported score bindings use their own namespace and must not write normal original-audio/PDF association links. Switching an imported version preserves its media position and practice settings. It must not invoke a normal fresh-analysis load path that resets the source, key, score, loop or metronome association. The desktop allows imported audio/part selection, extra key and speed changes, and selected-audio WAV/FLAC export. Imported scores support timeline corrections and saving a new copy. Source analysis remains unavailable while the original archive stays unchanged.
 
 ## Reader limits and trust
 

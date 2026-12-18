@@ -76,8 +76,10 @@ def rewrite_magic(request, report=lambda *_: None):
         replacements = {}
         if request.get("timing") is not None:
             from .magic_import import MAX_TIMING, _validate_timing
-            from .timeline_edit import apply_common
+            from .timeline_edit import apply_common, fixed_practice
 
+            if settings := fixed_practice(request["timing"]):
+                manifest["practice"] = {**(manifest.get("practice") or {}), **settings}
             reference = None
             for part in parts:
                 name = part["timeline"]
