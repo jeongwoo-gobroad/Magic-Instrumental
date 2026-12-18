@@ -232,7 +232,8 @@ async function seek(target, resume = playing) {
 }
 function cueAt(time) {
   if (!archive) return -1;
-  const cues = archive.timing.cues, t = time - archive.timing.offset;
+  // 시작 싱크를 뺄 때 생긴 반올림 오차로 직전 마디에 머물지 않게 한다.
+  const cues = archive.timing.cues, t = time - archive.timing.offset + 1e-9;
   let low = 0, high = cues.length;
   while (low < high) { const middle = (low + high) >>> 1; if (cues[middle].start <= t) low = middle + 1; else high = middle; }
   return t < archive.timing.end ? low - 1 : cues.length;
