@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Build the offline single HTML player from reviewed local sources; no npm/CDN."""
 
+import argparse
 import base64
 import hashlib
 import json
@@ -9,6 +10,56 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web_player"
+
+
+def player_icon(*, tab: bool) -> bytes:
+    # The tiny tab gets a larger mark. Installers mask the opaque tile themselves.
+    scale, radius = (1.18, 23) if tab else (0.94, 0)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="bg" x2=".75" y2="1">
+      <stop stop-color="#158b78"/><stop offset=".58" stop-color="#07574e"/>
+      <stop offset="1" stop-color="#022b32"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2=".15" y2="1">
+      <stop stop-color="#fffdf2"/><stop offset=".48" stop-color="#d4ffeb"/>
+      <stop offset="1" stop-color="#85facc"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffe69b"/><stop offset="1" stop-color="#ffb552"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="{radius}" fill="url(#bg)"/>
+  <g transform="translate(50 50) scale({scale}) translate(-50 -50)">
+    <path d="M34 68V33L53 51L74 28V63" fill="none" stroke="url(#pearl)"
+          stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="url(#pearl)" d="M39.25 68C39.25 74 32 80 25 80C19 80 16 76 16 72
+          C16 63 28 57 39.25 60Z M79.25 63C79.25 69 72 75 65 75C59 75 56 71 56 67
+          C56 58 68 52 79.25 55Z"/>
+    <path fill="url(#gold)" d="M52 14Q53.5 24 63 25Q53.5 26 52 36Q50.5 26 41 25Q50.5 24 52 14Z"/>
+  </g>
+</svg>""".encode()
+
+
+def render_icons():
+    """Run explicitly when the artwork changes. Routine builds stay Qt-free."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    renderer = QSvgRenderer(player_icon(tab=False))
+    if not renderer.isValid():
+        raise ValueError("Invalid player icon SVG.")
+    for size in (192, 512):
+        canvas = QImage(size * 4, size * 4, QImage.Format.Format_RGB32)
+        canvas.fill(Qt.GlobalColor.black)
+        with QPainter(canvas) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            renderer.render(painter)
+        icon = canvas.scaled(size, size, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        path = WEB / f"icon-{size}.png"
+        if not icon.save(str(path)):
+            raise OSError(f"Could not save {path}")
 
 
 def build():
@@ -38,6 +89,7 @@ def build():
         raise ValueError("The player template must declare one version and build identity.")
     version = versions[0]
     for key, content in {
+        "FAVICON": base64.b64encode(player_icon(tab=True)).decode("ascii"),
         "STYLE": (WEB / "style.css").read_text(encoding='utf-8'),
         "VENDOR": vendor,
         "ARCHIVE": (WEB / "archive.js").read_text(encoding='utf-8'),
@@ -89,4 +141,8 @@ self.addEventListener('fetch', event => {{
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--icons", action="store_true", help="Regenerate the PNGs with PySide6.")
+    if parser.parse_args().icons:
+        render_icons()
     print(build())
