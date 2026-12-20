@@ -2,6 +2,22 @@
 
 버그 수정, 문서 개선, Windows 실기기 검증을 환영합니다. 큰 동작 변경은 이슈에서 사용 사례를 먼저 설명해 주세요. 기여하는 자체 코드와 문서는 프로젝트와 동일한 **GPL-3.0-only**로 제공되어야 합니다. 제3자 코드·모델의 라이선스와 출처를 보존하세요.
 
+## 3.6.2 폴더 구조
+
+실행 파일은 프로젝트 최상위에 두고, `practice_player/`의 최상위에는 버전, CLI, 설정을 둡니다. 하위 패키지는 아래와 같습니다.
+
+| 경로 | 역할 |
+|---|---|
+| `desktop/` | Qt 창, 악보 화면과 보정 대화상자, 테마 |
+| `playback/` | 메트로놈, 드럼 카운트, 구간 반복 |
+| `separation/` | 오디오 처리, 분리 모델, 반주 캐시와 키 조절 |
+| `scores/` | 마디 인식, 악보 이동 지시, 연주 시간표와 화면 좌표 |
+| `guitar/` | Guitar Pro 판독, 파트별 악보 렌더링과 전체 파트 검사 |
+| `portable/` | .magic 입출력, 페이지 이미지와 필기 데이터 |
+| `runtime/` | 설치·업데이트 검사, 캐시 위치 설정, 작업 프로세스 관리 |
+
+예를 들어 `from practice_player.scores.score_analysis import analyze_score`로 가져옵니다. `main.py`와 CLI 명령은 유지합니다. 설치 시 쓰는 `practice_player.runtime.omr_install` 등은 외부 패키지 설치 전에도 상위 패키지를 불러올 수 있어야 합니다. 하위 폴더를 추가하면 `tools/build_release.py`와 독립 실행 도구 `update.py`의 허용 목록을 함께 검토하세요. 3.6.1 이하 설치본에는 [새 업데이트 도구를 한 번 사용합니다](docs/UPDATING.md).
+
 ## 개발 환경
 
 먼저 일반 사용자와 동일한 설치 파일을 실행합니다. **전역 패키지 설치와 프로젝트 내부 `.venv` 생성은 금지합니다.** 테스트도 외부 가상환경에서 실행합니다.
@@ -103,7 +119,9 @@ python main.py score-analyze --audio targets/study.wav --pdf score_targets/study
 python main.py score-analyze --audio targets/study.wav --pdf score_targets/study.pdf --musicxml score_targets/study.musicxml --mode duration --lead-in 1
 ```
 
-**PDF 마디선과 입력 박자만 사용**을 켜면 고정 BPM은 `pdf`, 전체 길이 맞춤은 `pdf-duration`입니다. 두 방식 모두 별도 악보와 음표 인식을 건너뛰고 한 가지 박자와 인쇄 순서 또는 `--route`를 사용합니다. 체크를 끄면 `tempo`는 기존 악보나 음표 인식 결과를 쓰고, `duration`은 연결 가능한 악보가 없을 때만 PDF 마디선으로 계산합니다. 기본 `auto`와 `audio`는 기존 동작을 유지합니다.
+**PDF 마디선·반복 기호와 입력 박자 사용**을 켜면 고정 BPM은 `pdf`, 전체 길이 맞춤은 `pdf-duration`입니다. 두 방식 모두 외부 악보와 음표 인식을 건너뜁니다. 입력한 박자로 마디 길이를 정하고, `scores/score_symbols.py`에서 검출한 기호를 `scores/score_navigation.py`에서 연주 순서로 펼칩니다. `--route`가 최우선입니다. PDF 지시가 모호하면 `alignment.route_review`와 보정 안내를 남깁니다. `alignment.route_source`의 값은 `manual`, `pdf-symbols`, `printed` 중 하나입니다.
+
+새 PDF의 기본 설정에서는 두 BPM 방식 모두 연결된 원본을 먼저 확인합니다. 악보 데이터가 없으면 `duration`은 PDF 기호를 읽고, `tempo`는 음표 인식을 시도한 뒤 인식이나 배치에 실패할 때만 PDF 마디와 기호를 사용합니다. 직접 제공된 MusicXML의 구조 오류와 불완전한 이동 지시는 수정을 요청합니다. MusicXML은 마디 번호 배열이 일치하는 파트에서 반복·엔딩·이동 지시를 모읍니다. GP는 전용 기호를 우선하고 구간 마커와 박 위 텍스트에서 명확한 이동 지시를 보충합니다. 보충한 파일만 변환 버전 4를 사용합니다.
 
 `--start-offset`은 PDF와 GP 모두에 적용합니다. `tests/test_pdf_progression.py`에서 반복과 못갖춘마디, 첫 박과 보정값, 시간표 재사용을 확인합니다. 소수점 보정 시 앱과 웹의 마디 경계 비교는 1나노초 이내의 계산 오차를 허용합니다.
 
@@ -141,7 +159,7 @@ Install the development requirements into the existing external venv, then run `
 
 `tests/test_web_update.py` exercises the service-worker lifecycle with actual browser registrations and multiple builds: an active verified worker can change while the open document stays intact, and applying an update explicitly loads the new document. Cover safe-apply guards during file/audio preparation, playback, metronome use and Session connection/membership; offline application of a prepared build; failed network/integrity checks; and independent worker scopes. Existing pre-2.4.8 documents have no update controls, so keep their online launch and manual refresh/reopen migration covered. Never substitute a mocked version string for a verified worker/cache lifecycle, and do not call desktop browser coverage a physical home-screen installation test.
 
-`tools/capture_v2_screenshots.py` captures current Qt and web interfaces using original synthetic studies, including several checked and prepared audio choices. Native captures include light/dark practice views and the editable cache-folder dialog in `docs/images/cache-options.png`. Use `--desktop-only` when browser runtimes are unavailable; this updates only the native screenshots and is not browser validation. Add `--qa-dir` with a scratch path to inspect small-window light/dark layouts without adding diagnostic images to public docs. The variants/follow browser tests also save current sidebar-layout evidence when `MAGIC_RENDER_CHECK_DIR` is set. `tools/build_release.py` explicitly allows the reviewed screenshots, web files and vendor pins. The deployment branch is `mobile-player`; only the static root is intended for public hosting. Runtime user songs, `.magic` archives, score source paths and diagnostics must stay excluded.
+`tools/capture_v2_screenshots.py` captures current Qt and web interfaces using original synthetic studies, including several checked and prepared audio choices. Native captures include light/dark practice views and the editable cache-folder dialog in `docs/images/cache-options.png`. Use `--desktop-only` when browser runtimes are unavailable; this updates only the native screenshots and is not browser validation. Add `--qa-dir` with a scratch path to inspect small-window light/dark layouts without adding diagnostic images to public docs. The variants/follow browser tests also save current sidebar-layout evidence when `MAGIC_RENDER_CHECK_DIR` is set. `tools/build_release.py` explicitly allows the reviewed screenshots, web files and vendor pins. Run `python tools/build_web.py --icons` to regenerate both home-screen PNGs and the inline SVG favicon from their common artwork, then check offline loading at both entry URLs. The deployment branch is `mobile-player`; only the static root is intended for public hosting. Runtime user songs, `.magic` archives, score source paths and diagnostics must stay excluded.
 
 CI invokes `tools/run_tests.py`, which runs each test module in a fresh process with a four-minute bound and faulthandler traces after one minute. This isolates native Qt multimedia lifetimes across unrelated modules. A failed or timed-out module is recorded while the remaining isolated modules still run; any recorded failure makes the overall run fail. This preserves every gate and provides complete diagnostics instead of hiding later browser checks behind an earlier failure. Opt-in long-running real-model experiments should use their documented direct pytest invocation instead.
 

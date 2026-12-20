@@ -7,8 +7,8 @@ import pytest
 from defusedxml import ElementTree as XML
 from guitarpro import models as gp
 
-from practice_player.guitar_pro import list_tracks, read_gp
-from practice_player.score_analysis import parse_notation
+from practice_player.guitar.guitar_pro import list_tracks, read_gp
+from practice_player.scores.score_analysis import parse_notation
 from tests.test_guitar_pro import converted, gp_song
 
 

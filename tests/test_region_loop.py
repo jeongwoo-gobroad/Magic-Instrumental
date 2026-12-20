@@ -8,12 +8,12 @@ from pypdf import PdfWriter
 from PySide6.QtCore import QCoreApplication, QEvent, QEventLoop, QSettings, Qt, QTimer
 from PySide6.QtWidgets import QApplication
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.count_in import CountClock
-from practice_player.gui import Window
-from practice_player.region_loop import RegionLoop, timing_signature
-from practice_player.score import ScoreTimeline
+from practice_player.desktop.gui import Window
+from practice_player.playback.count_in import CountClock
+from practice_player.playback.region_loop import RegionLoop, timing_signature
+from practice_player.scores.score import ScoreTimeline
+from practice_player.separation.cache import hash_file
 from tests.test_measure_navigation import performed_score
 
 

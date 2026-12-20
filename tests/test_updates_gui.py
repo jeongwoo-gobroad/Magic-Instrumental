@@ -8,9 +8,9 @@ import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QTimer
 from PySide6.QtWidgets import QApplication
 
-from practice_player import updates
 from practice_player.config import Paths
-from practice_player.gui import Window
+from practice_player.desktop.gui import Window
+from practice_player.runtime import updates
 
 
 def payload(latest="2.3.0"):
@@ -185,7 +185,7 @@ def test_gui_update_button_preserves_busy_work_and_reports_launch_errors(
     window = Window(Paths(tmp_path))
     window.show()
     calls = []
-    monkeypatch.setattr("practice_player.gui.open_updater", lambda root: calls.append(root))
+    monkeypatch.setattr("practice_player.desktop.gui.open_updater", lambda root: calls.append(root))
     try:
         bar = window.update_bar
         bar.show_release(updates.release_info(json.dumps(payload("9.0.0")).encode()))
@@ -200,10 +200,12 @@ def test_gui_update_button_preserves_busy_work_and_reports_launch_errors(
         def fail(_):
             raise OSError("업데이트 창 열기 실패")
 
-        monkeypatch.setattr("practice_player.gui.open_updater", fail)
+        monkeypatch.setattr("practice_player.desktop.gui.open_updater", fail)
         bar.install.click()
         assert window.isVisible() and "열기 실패" in bar.status.text()
-        monkeypatch.setattr("practice_player.gui.open_updater", lambda root: calls.append(root))
+        monkeypatch.setattr(
+            "practice_player.desktop.gui.open_updater", lambda root: calls.append(root)
+        )
         bar.install.click()
         assert len(calls) == 1 and not window.isVisible()
         assert bar.checker.closed

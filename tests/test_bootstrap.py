@@ -140,7 +140,7 @@ def test_setup_runs_native_installer_even_if_python_requirements_unchanged(monke
     monkeypatch.setattr(bootstrap.subprocess, "run", lambda command, **kw: commands.append(command))
     assert bootstrap.main() == 0
     assert len(commands) == 2
-    assert commands[0][-2:] == ["-m", "practice_player.omr_install"]
+    assert commands[0][-2:] == ["-m", "practice_player.runtime.omr_install"]
     assert "gp_render import verify_runtime" in commands[1][-1]
 
 

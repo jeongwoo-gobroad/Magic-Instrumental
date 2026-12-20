@@ -5,7 +5,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from practice_player import release_check
+from practice_player.runtime import release_check
 
 
 @pytest.mark.parametrize("actions,endpoint,authorized", [

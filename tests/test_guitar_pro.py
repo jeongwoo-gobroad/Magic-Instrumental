@@ -7,13 +7,13 @@ import guitarpro
 import pytest
 from guitarpro import models as gp
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.guitar_pro import read_gp
-from practice_player.score import ScoreTimeline, matching_musicxml
-from practice_player.score_analysis import analyze_score, parse_notation
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.guitar.guitar_pro import read_gp
+from practice_player.scores.score import ScoreTimeline, matching_musicxml
+from practice_player.scores.score_analysis import analyze_score, parse_notation
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
 from tests.test_score_geometry import vector_pdf
 
 
@@ -121,7 +121,7 @@ def test_gp_pairs_with_mixed_pdf_and_reuses_reviewed_timeline(tmp_path, tone, mo
     source = gp_song(pdf.with_suffix(".gp5"))
     before = hash_file(pdf), hash_file(source)
     assert matching_musicxml(pdf) == source
-    monkeypatch.setattr("practice_player.score_analysis.run_omr",
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr",
                         lambda *_: pytest.fail("GP must bypass OMR"))
     path = analyze_score(tone, pdf, paths, mode="tempo")
     plan = ScoreTimeline.load(path)

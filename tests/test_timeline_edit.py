@@ -7,19 +7,19 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QDoubleSpinBox
 
-from practice_player.annotation_archive import rewrite_magic
-from practice_player.cache import hash_file
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.score import ScoreTimeline
-from practice_player.score_gui import ScorePanel
-from practice_player.timeline_edit import (
+from practice_player.desktop.score_gui import ScorePanel
+from practice_player.desktop.timeline_gui import FixedTempoDialog, TimelineEditor
+from practice_player.portable.annotation_archive import rewrite_magic
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.timeline_edit import (
     apply_common,
     common_timing,
     corrected,
     fixed_tempo,
     read_draft,
 )
-from practice_player.timeline_gui import FixedTempoDialog, TimelineEditor
+from practice_player.separation.cache import hash_file
 from tests.test_annotations import ink
 from tests.test_magic_import import make_package, workspace
 
@@ -244,7 +244,7 @@ def test_dialog_skip_undo_cancel_nested_seconds_and_commit(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("kind", ["gp", "pdf"])
 def test_source_skip_survives_normal_export(tmp_path, kind):
-    from practice_player.magic_bundle import export_magic
+    from practice_player.portable.magic_bundle import export_magic
     from tests.test_magic_bundle import portable_study
 
     request, _, paths = portable_study(tmp_path, kind)

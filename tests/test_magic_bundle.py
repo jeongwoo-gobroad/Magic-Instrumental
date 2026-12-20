@@ -10,16 +10,16 @@ import pytest
 import soundfile as sf
 from guitarpro import models as gp
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.gp_render import native_layout, prepare_gp
-from practice_player.guitar_pro import list_tracks
-from practice_player.magic_bundle import export_magic
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
-from practice_player.transpose import prepare_pitch
+from practice_player.guitar.gp_render import native_layout, prepare_gp
+from practice_player.guitar.guitar_pro import list_tracks
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
+from practice_player.separation.transpose import prepare_pitch
 from tests.test_guitar_pro import gp_song
 from tests.test_score_geometry import vector_pdf
 
@@ -207,7 +207,7 @@ def test_invalid_audio_settings_fail_before_preparation(tmp_path, settings):
 
 
 def test_mp3_encoder_failure_preserves_existing_export_and_sources(tmp_path, monkeypatch):
-    import practice_player.magic_bundle as bundle
+    import practice_player.portable.magic_bundle as bundle
 
     request, _, _ = portable_study(tmp_path)
     originals = {Path(request[k]): hash_file(Path(request[k]))
@@ -233,8 +233,8 @@ def test_gp_native_parts_and_geometry_without_omr(tmp_path, monkeypatch):
     def forbidden(*_, **__):
         raise AssertionError("A native GP score must not use OMR or rediscover PDF barlines")
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbidden)
-    monkeypatch.setattr("practice_player.score_layout.analyze_layout", forbidden)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbidden)
+    monkeypatch.setattr("practice_player.scores.score_layout.analyze_layout", forbidden)
     request, prepared, paths = portable_study(tmp_path, count=32)
     tracks = list_tracks(Path(prepared["source"]))
     assert [t["name"] for t in tracks] == ["Rhythm Guitar", "Lead Guitar"]
@@ -284,7 +284,7 @@ def test_gui_native_part_selection_and_key_preserve_media_position(tmp_path):
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication
 
-    from practice_player.gui import Window
+    from practice_player.desktop.gui import Window
     from tests.test_gui import wait_until
 
     request, prepared, paths = portable_study(tmp_path)

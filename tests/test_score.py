@@ -7,10 +7,14 @@ import pytest
 import soundfile as sf
 from pypdf import PdfWriter
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline, load_last_timeline, matching_score
-from practice_player.score_analysis import analyze_score, parse_notation, parse_route_override
+from practice_player.scores.score import ScoreTimeline, load_last_timeline, matching_score
+from practice_player.scores.score_analysis import (
+    analyze_score,
+    parse_notation,
+    parse_route_override,
+)
+from practice_player.separation.cache import hash_file
 
 
 def xml_file(tmp_path, bodies):
@@ -146,7 +150,7 @@ def test_analysis_cache_is_by_content_and_preserves_edits(tmp_path, tone, monkey
     def no_omr(*_):
         raise AssertionError("MusicXML must bypass OMR")
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", no_omr)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", no_omr)
     path = analyze_score(tone, pdf, paths, mode="tempo", bpm=120)
     plan = ScoreTimeline.load(path)
     plan.data["offset"] = 0.123
@@ -167,7 +171,7 @@ def test_analysis_cache_is_by_content_and_preserves_edits(tmp_path, tone, monkey
 
 
 def test_real_chroma_alignment_tracks_known_notes(tmp_path):
-    from practice_player.score_analysis import align_audio
+    from practice_player.scores.score_analysis import align_audio
 
     rate = 11025
     pitches = [60, 64, 67, 62, 69, 65, 71, 60]
@@ -194,7 +198,7 @@ def test_real_chroma_alignment_tracks_known_notes(tmp_path):
 def test_pdf_gui_follows_cached_pages_and_splitter_restores(tmp_path, tone):
     from PySide6.QtWidgets import QApplication
 
-    from practice_player.gui import Window
+    from practice_player.desktop.gui import Window
 
     app = QApplication.instance() or QApplication([])
     paths = Paths(tmp_path / "project")
@@ -239,3 +243,122 @@ def test_pdf_gui_follows_cached_pages_and_splitter_restores(tmp_path, tone):
     finally:
         other.close()
         app.processEvents()
+
+
+def test_return_to_segno_uses_final_ending_then_takes_coda(tmp_path):
+    def words(text):
+        return f"<direction><direction-type><words>{text}</words></direction-type></direction>"
+
+    xml = xml_file(tmp_path, [
+        words("Segno") + '<barline location="left"><repeat direction="forward"/></barline>',
+        '<barline location="left"><ending number="1" type="start"/></barline>'
+        '<barline location="right"><ending number="1" type="stop"/>'
+        '<repeat direction="backward"/></barline>',
+        '<barline location="left"><ending number="2" type="start"/></barline>'
+        '<barline location="right"><ending number="2" type="stop"/></barline>',
+        words("To 𝄌"), words("D.S. al 𝄌"), words("𝄌"),
+    ])
+    cues = parse_notation(xml, 1)["cues"]
+    assert [c["source_index"] for c in cues] == [0, 1, 0, 2, 3, 4, 0, 2, 3, 5]
+
+
+def test_unreachable_to_coda_requires_manual_route(tmp_path):
+    xml = xml_file(tmp_path, [
+        '<direction><sound tocoda="c"/></direction>',
+        '<direction><sound segno="s"/></direction>',
+        '<direction><sound dalsegno="s"/></direction>',
+        '<direction><sound coda="c"/></direction>',
+    ])
+    with pytest.raises(ValueError, match="To Coda"):
+        parse_notation(xml, 1)
+    assert len(parse_notation(xml, 1, "1-3,2,4")["cues"]) == 5
+
+
+def test_bare_printed_ds_uses_musicxml_sound_coda_pair(tmp_path):
+    xml = xml_file(tmp_path, [
+        "", '<direction><sound segno="s"/></direction>',
+        '<direction><sound tocoda="c"/></direction>',
+        '<direction><direction-type><words>D.S.</words></direction-type>'
+        '<sound dalsegno="s"/></direction>',
+        '<direction><sound coda="c"/></direction>', "",
+    ])
+    assert [c["source_index"] for c in parse_notation(xml, 1)["cues"]] == [0, 1, 2, 3, 1, 2, 4, 5]
+
+
+def two_parts(tmp_path, upper, lower):
+    from xml.etree import ElementTree as ET
+
+    root = ET.parse(xml_file(tmp_path, upper))
+    path = xml_file(tmp_path, lower)
+    extra = ET.parse(path).find("part")
+    extra.set("id", "P2")
+    member = ET.SubElement(root.find("part-list"), "score-part", id="P2")
+    ET.SubElement(member, "part-name").text = "Bass"
+    root.getroot().append(extra)
+    root.write(path, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_secondary_part_navigation_with_split_coda_glyph(tmp_path, duplicate):
+    lower = [
+        "", '<direction><sound segno="s"/></direction>',
+        '<direction><sound tocoda="c"/></direction>',
+        '<direction><direction-type><words>D.S. al</words></direction-type>'
+        '<direction-type><coda/></direction-type><sound dalsegno="s"/></direction>',
+        '<direction><sound coda="c"/></direction>', "",
+    ]
+    xml = two_parts(tmp_path, lower if duplicate else [""] * 6, lower)
+    original = xml.read_bytes()
+    result = parse_notation(xml, 1)
+    assert [c["source_index"] for c in result["cues"]] == [0, 1, 2, 3, 1, 2, 4, 5]
+    assert result["originals"][3]["marks"] == ["DalSegnoAlCoda"]
+    assert xml.read_bytes() == original
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_secondary_part_repeat_and_voltas_play_once_per_pass(tmp_path, duplicate):
+    lower = [
+        "", '<barline location="left"><repeat direction="forward"/></barline>',
+        '<barline location="left"><ending number="1" type="start"/></barline>'
+        '<barline location="right"><ending number="1" type="stop"/>'
+        '<repeat direction="backward"/></barline>',
+        '<barline location="left"><ending number="2" type="start"/></barline>'
+        '<barline location="right"><ending number="2" type="stop"/></barline>', "",
+    ]
+    xml = two_parts(tmp_path, lower if duplicate else [""] * 5, lower)
+    assert [c["source_index"] for c in parse_notation(xml, 1)["cues"]] == [0, 1, 2, 1, 3, 4]
+
+
+@pytest.mark.parametrize("lower,upper", [
+    ('<direction><sound dalsegno="s"/></direction>',
+     '<direction><sound dacapo="yes"/></direction>'),
+    ('<barline location="right"><repeat direction="backward" times="3"/></barline>',
+     '<barline location="right"><repeat direction="backward" times="2"/></barline>'),
+])
+def test_conflicting_parts_require_an_explicit_route(tmp_path, lower, upper):
+    xml = two_parts(tmp_path, ["", upper, ""], ["", lower, ""])
+    with pytest.raises(ValueError, match="다릅니다"):
+        parse_notation(xml, 1)
+    assert len(parse_notation(xml, 1, "1-2,1-3")["cues"]) == 5
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_orphan_or_reversed_to_coda_requires_review(tmp_path, missing):
+    to_coda = '<direction><sound tocoda="c"/></direction>'
+    coda = '<direction><sound coda="c"/></direction>'
+    xml = xml_file(tmp_path, [
+        '<direction><sound segno="s"/></direction>', to_coda if missing else coda,
+        "" if missing else '<direction><sound dalsegno="s"/></direction>',
+        coda if missing else to_coda,
+    ])
+    with pytest.raises(ValueError, match="To Coda"):
+        parse_notation(xml, 1)
+    assert len(parse_notation(xml, 1, "1-3,1-2,4")["cues"]) == 6
+
+
+def test_section_heading_is_not_an_orphan_jump(tmp_path):
+    xml = two_parts(tmp_path, ["", ""], [
+        "", "<direction><direction-type><words>Coda</words></direction-type></direction>",
+    ])
+    assert [c["source_index"] for c in parse_notation(xml, 1)["cues"]] == [0, 1]

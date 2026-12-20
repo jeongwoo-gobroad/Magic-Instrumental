@@ -7,12 +7,12 @@ import pytest
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, NameObject
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll, detect_layout, staff_boxes
-from practice_player.score_view import rendered_size, view_profile
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll, detect_layout, staff_boxes
+from practice_player.scores.score_view import rendered_size, view_profile
+from practice_player.separation.cache import hash_file
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ def test_pdf_geometry_and_scroll_follow_repeat_without_realigning(score_fixture,
     assert bars[0]["top"] < bars[2]["top"] < bars[4]["top"]
     assert bars[0]["right"] == pytest.approx(bars[1]["left"])
     monkeypatch.setattr(
-        "practice_player.score_analysis.align_audio",
+        "practice_player.scores.score_analysis.align_audio",
         lambda *_: pytest.fail("Zoom-only analysis must reuse timing"),
     )
     profile = view_profile(2, 420, 360)
@@ -127,7 +127,7 @@ def test_legacy_scroll_reanalysis_adds_boxes_without_replacing_reviewed_timing(
     assert old.scroll_at(13) is not None
     before = {path: path.read_bytes() for path in (base, legacy)}
     monkeypatch.setattr(
-        "practice_player.score_analysis.align_audio",
+        "practice_player.scores.score_analysis.align_audio",
         lambda *_: pytest.fail("Adding display boxes must preserve the reviewed media timeline"),
     )
     updated = analyze_scroll(audio, pdf, paths, legacy, profile)
@@ -242,7 +242,7 @@ def test_scroll_uses_hash_verified_relocated_xml_without_rewriting_reviewed_base
 def test_gui_saved_scroll_resize_zoom_pause_and_seek(score_fixture, monkeypatch):
     from PySide6.QtWidgets import QApplication
 
-    from practice_player.gui import STYLE, Window
+    from practice_player.desktop.gui import STYLE, Window
     from tests.test_gui import wait_until
     from tests.test_score_follow_resume import assert_current_measure_visible
 
@@ -275,7 +275,7 @@ def test_gui_saved_scroll_resize_zoom_pause_and_seek(score_fixture, monkeypatch)
         assert panel.view.verticalScrollBar().value() < y
         # At 16ms playback ticks only saved coordinates are used, no layout detection.
         monkeypatch.setattr(
-            "practice_player.score_layout.detect_layout",
+            "practice_player.scores.score_layout.detect_layout",
             lambda *_: pytest.fail("Playback must not analyze PDF"),
         )
         from PySide6.QtCore import QUrl

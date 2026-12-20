@@ -7,8 +7,8 @@ from PySide6.QtCore import QObject, QSettings, QUrl, Signal
 from PySide6.QtMultimedia import QMediaPlayer, QSoundEffect
 from PySide6.QtWidgets import QApplication
 
-from practice_player.count_in import CountClock, CountIn, write_drum
-from practice_player.metronome import MetronomeBar
+from practice_player.playback.count_in import CountClock, CountIn, write_drum
+from practice_player.playback.metronome import MetronomeBar
 
 
 def count_clock(**overrides):
@@ -169,7 +169,7 @@ class Sound:
 def rig(monkeypatch, tmp_path):
     app = QApplication.instance() or QApplication([])
     now = [100.0]
-    monkeypatch.setattr("practice_player.count_in.time.monotonic", lambda: now[0])
+    monkeypatch.setattr("practice_player.playback.count_in.time.monotonic", lambda: now[0])
     player = Transport()
     preferences = QSettings(str(tmp_path / "ui.ini"), QSettings.Format.IniFormat)
     bar = MetronomeBar(player)

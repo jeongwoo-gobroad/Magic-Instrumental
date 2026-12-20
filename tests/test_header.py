@@ -4,7 +4,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from practice_player.config import Paths
-from practice_player.gui import Window
+from practice_player.desktop.gui import Window
 
 
 def test_compact_header_keeps_controls_reachable_and_clock_running(tmp_path):

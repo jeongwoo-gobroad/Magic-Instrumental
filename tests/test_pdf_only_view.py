@@ -13,13 +13,13 @@ import soundfile as sf
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, NameObject
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.magic_bundle import export_magic
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll, plan_camera
-from practice_player.score_view import view_profile
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll, plan_camera
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
 from tests.test_score_geometry import vector_pdf
 from tests.test_web_player import dismiss_header_guide, open_study
 from tests.test_web_player import web_url as web_url
@@ -53,7 +53,7 @@ def pdf_only_study(tmp_path, monkeypatch):
         pytest.fail("PDF-only analysis must not invoke OMR, MusicXML, or pitch alignment")
 
     for name in ("run_omr", "read_musicxml", "align_audio"):
-        monkeypatch.setattr(f"practice_player.score_analysis.{name}", forbidden)
+        monkeypatch.setattr(f"practice_player.scores.score_analysis.{name}", forbidden)
     timeline = analyze_score(
         audio, pdf, paths, mode="pdf", bpm=120, meter_beats=4, meter_unit=4
     )

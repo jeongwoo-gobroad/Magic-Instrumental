@@ -9,10 +9,10 @@ from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QFileDialog, QMessageBox
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.gui import Window
-from practice_player.score import ScoreTimeline
+from practice_player.desktop.gui import Window
+from practice_player.scores.score import ScoreTimeline
+from practice_player.separation.cache import hash_file
 from tests.test_gui import wait_until
 
 

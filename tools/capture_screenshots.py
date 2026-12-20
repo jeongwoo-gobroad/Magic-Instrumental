@@ -26,10 +26,10 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPdfWriter, QPen  # noqa: E40
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from practice_player.config import Paths, Settings  # noqa: E402
-from practice_player.gui import STYLE, Window  # noqa: E402
-from practice_player.pipeline import process  # noqa: E402
-from practice_player.score_analysis import analyze_score  # noqa: E402
-from practice_player.score_layout import analyze_scroll, detect_layout  # noqa: E402
+from practice_player.desktop.gui import STYLE, Window  # noqa: E402
+from practice_player.scores.score_analysis import analyze_score  # noqa: E402
+from practice_player.scores.score_layout import analyze_scroll, detect_layout  # noqa: E402
+from practice_player.separation.pipeline import process  # noqa: E402
 
 
 def pump(app, seconds=0.15):

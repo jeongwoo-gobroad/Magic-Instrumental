@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from practice_player.cache import discover_cached_audio, hash_file
-from practice_player.cache_locations import SETTINGS_NAME, save_cache_locations
 from practice_player.cli import EVENT_PREFIX
 from practice_player.config import ROOT, Paths
+from practice_player.runtime.cache_locations import SETTINGS_NAME, save_cache_locations
+from practice_player.separation.cache import discover_cached_audio, hash_file
 
 
 def configured(tmp_path):
@@ -82,7 +82,7 @@ def test_invalid_second_folder_does_not_commit_first_folder(tmp_path, invalid):
 
 
 def test_unwritable_folder_keeps_the_entire_previous_configuration(tmp_path, monkeypatch):
-    import practice_player.cache_locations as module
+    import practice_player.runtime.cache_locations as module
 
     paths = configured(tmp_path)
     previous = (paths.processed / SETTINGS_NAME).read_bytes()
@@ -102,7 +102,7 @@ def test_unwritable_folder_keeps_the_entire_previous_configuration(tmp_path, mon
 
 
 def test_configuration_publication_failure_keeps_old_roots(tmp_path, monkeypatch):
-    import practice_player.cache_locations as module
+    import practice_player.runtime.cache_locations as module
 
     paths = configured(tmp_path)
     settings = paths.processed / SETTINGS_NAME
@@ -194,9 +194,9 @@ def test_real_audio_workers_follow_saved_folder_and_reuse_after_reopening(tmp_pa
 
 
 def test_real_score_worker_and_view_cache_use_independent_score_folder(tmp_path, tone):
-    from practice_player.score import ScoreTimeline, load_last_timeline
-    from practice_player.score_layout import analyze_scroll
-    from practice_player.score_view import view_profile
+    from practice_player.scores.score import ScoreTimeline, load_last_timeline
+    from practice_player.scores.score_layout import analyze_scroll
+    from practice_player.scores.score_view import view_profile
     from tests.test_pdf_only_analysis import score_pdf
 
     paths = configured(tmp_path)
@@ -223,7 +223,7 @@ def test_real_score_worker_and_view_cache_use_independent_score_folder(tmp_path,
 
 
 def test_imported_bundle_stays_atomic_in_selected_audio_folder(tmp_path):
-    from practice_player.magic_import import import_magic, load_imported
+    from practice_player.portable.magic_import import import_magic, load_imported
     from tests.test_magic_import import make_package
 
     paths = configured(tmp_path)
@@ -240,9 +240,9 @@ def test_imported_bundle_stays_atomic_in_selected_audio_folder(tmp_path):
 
 
 def test_gp_render_and_collection_use_score_folder(tmp_path, tone):
-    from practice_player.gp_collection import prepare_collection
-    from practice_player.gp_render import prepare_gp
-    from practice_player.score_analysis import analyze_score
+    from practice_player.guitar.gp_collection import prepare_collection
+    from practice_player.guitar.gp_render import prepare_gp
+    from practice_player.scores.score_analysis import analyze_score
     from tests.test_guitar_pro import gp_song
 
     paths = configured(tmp_path)
@@ -261,12 +261,12 @@ def test_gp_render_and_collection_use_score_folder(tmp_path, tone):
 
 
 def test_combination_cache_and_read_only_discovery_use_audio_folder(tmp_path, tone, monkeypatch):
-    from practice_player.combinations import process_combination
+    from practice_player.separation.combinations import process_combination
     from tests.test_audio_combinations import SequentialTestEngine
 
     paths = configured(tmp_path)
     engine = SequentialTestEngine()
-    monkeypatch.setattr("practice_player.engine.separate_stems", engine)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", engine)
     result = process_combination(tone, "no_vocals_guitar", "auto", "cpu", False, paths)
     assert paths.audio_cache in result.instrumental.parents
     before = result.instrumental.read_bytes()
@@ -281,8 +281,8 @@ def test_combination_cache_and_read_only_discovery_use_audio_folder(tmp_path, to
 def test_export_uses_one_cache_snapshot_for_all_audio_and_gp_parts(
     tmp_path, monkeypatch, change_during_export,
 ):
-    import practice_player.transpose as transpose
-    from practice_player.magic_bundle import export_magic
+    import practice_player.separation.transpose as transpose
+    from practice_player.portable.magic_bundle import export_magic
     from tests.test_magic_variants import variant_study
 
     request, _, initial = variant_study(tmp_path / "project", kind="gp", pitch=2)

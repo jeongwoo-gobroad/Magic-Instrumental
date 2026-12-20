@@ -5,9 +5,9 @@ import pytest
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from practice_player.score_analysis import parse_notation
-from practice_player.score_geometry import detect_pdf_layout
-from practice_player.score_symbols import supplement_xml, text_marks
+from practice_player.scores.score_analysis import parse_notation
+from practice_player.scores.score_geometry import detect_pdf_layout
+from practice_player.scores.score_symbols import supplement_xml, text_marks
 from tests.test_score import xml_file
 from tests.test_score_geometry import vector_pdf
 

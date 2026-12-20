@@ -12,8 +12,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QFileDialog
 
 from practice_player.config import Paths, Settings
-from practice_player.gui import Window
-from practice_player.pipeline import process
+from practice_player.desktop.gui import Window
+from practice_player.separation.pipeline import process
 from tests.test_gui import wait_until
 from tests.test_guitar_pro import gp_song
 from tests.test_magic_export_gui import schedule_magic_quality

@@ -3,7 +3,13 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.audio import decode, discover, export_tempo, run_ffmpeg, tempo_filter
+from practice_player.separation.audio import (
+    decode,
+    discover,
+    export_tempo,
+    run_ffmpeg,
+    tempo_filter,
+)
 
 
 @pytest.mark.parametrize("speed", [0.25, 0.5, 0.75, 1.0, 1.5, 2.0])

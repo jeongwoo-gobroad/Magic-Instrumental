@@ -11,13 +11,13 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.audio import run_ffmpeg
-from practice_player.cache import hash_file
 from practice_player.cli import prepare_audio_options
 from practice_player.config import Paths, Settings
-from practice_player.magic_bundle import _requested_variants, export_magic
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.pipeline import process
+from practice_player.portable.magic_bundle import _requested_variants, export_magic
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.separation.audio import run_ffmpeg
+from practice_player.separation.cache import hash_file
+from practice_player.separation.pipeline import process
 from tests.test_audio_combinations import SequentialTestEngine
 from tests.test_magic_bundle import portable_study
 
@@ -35,7 +35,7 @@ def export_choice(variant):
 @pytest.fixture
 def separated_engine(monkeypatch):
     engine = SequentialTestEngine()
-    monkeypatch.setattr("practice_player.engine.separate_stems", engine)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", engine)
     return engine
 
 
@@ -67,7 +67,7 @@ def test_separate_runs_and_renamed_source_export_one_song_bundle(
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Saving and opening a bundle must not run a model")
 
-    monkeypatch.setattr("practice_player.engine.separate_stems", forbidden)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", forbidden)
     archive_path = export_magic(request)
     with zipfile.ZipFile(archive_path) as archive:
         manifest = json.loads(archive.read("manifest.json"))
@@ -142,7 +142,7 @@ def test_original_is_canonicalized_before_the_shared_key_and_frame_grid(
             assert audio["source_sha256"] == hash_file(source)
         original = manifest["audio_variants"][0]["audio"]
         samples, rate = sf.read(io.BytesIO(archive.read(original["path"])))
-        from practice_player.transpose import prepare_pitch
+        from practice_player.separation.transpose import prepare_pitch
 
         expected, _ = sf.read(prepare_pitch(result.variants["original"].path, paths, pitch))
         np.testing.assert_allclose(samples, expected * manifest["audio_gain"], atol=1 / 32768)
@@ -157,8 +157,8 @@ def test_original_only_selection_needs_no_prepared_descriptor(tmp_path, monkeypa
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Original-only export needs no separation or cache preparation")
 
-    monkeypatch.setattr("practice_player.pipeline.process", forbidden)
-    monkeypatch.setattr("practice_player.engine.separate_stems", forbidden)
+    monkeypatch.setattr("practice_player.separation.pipeline.process", forbidden)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", forbidden)
     with zipfile.ZipFile(export_magic(request)) as archive:
         manifest = json.loads(archive.read("manifest.json"))
         assert manifest["version"] == 4
@@ -198,7 +198,7 @@ def test_supplied_original_is_once_and_its_prepared_identity_is_still_checked(
 
 
 def test_changed_source_during_original_decode_preserves_previous_export(tmp_path, monkeypatch):
-    from practice_player import magic_bundle
+    from practice_player.portable import magic_bundle
 
     request, _, _ = portable_study(tmp_path / "project", "pdf", count=4)
     request.update(audio_variants=[], include_original=True, default_audio_variant="original",
@@ -223,7 +223,7 @@ def test_changed_source_during_original_decode_preserves_previous_export(tmp_pat
 def test_changed_input_before_export_snapshot_cannot_relabel_the_timeline(
     tmp_path, monkeypatch, changed_field,
 ):
-    from practice_player import magic_bundle
+    from practice_player.portable import magic_bundle
 
     request, _, _ = portable_study(tmp_path / "project", "pdf", count=4)
     request.update(audio_variants=[], include_original=True, default_audio_variant="original",

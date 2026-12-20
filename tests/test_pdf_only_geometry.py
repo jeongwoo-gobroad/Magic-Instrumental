@@ -6,7 +6,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, NameObject
 from scipy import ndimage
 
-from practice_player.score_geometry import (
+from practice_player.scores.score_geometry import (
     detect_pdf_layout,
     find_staves,
     ink_mask,
@@ -245,7 +245,7 @@ def consensus_fixture(count):
 def test_discarded_boundary_is_reported_for_review(monkeypatch):
     observations = iter([[50, 300, 500, 700, 950], [50, 300, 700, 950], [50, 300, 700, 950]])
     monkeypatch.setattr(
-        "practice_player.score_geometry.barlines", lambda *a, **k: next(observations)
+        "practice_player.scores.score_geometry.barlines", lambda *a, **k: next(observations)
     )
     ink, staves = consensus_fixture(3)
     xs, info = shared_bar_boundaries(ink, staves, [])
@@ -257,7 +257,7 @@ def test_discarded_boundary_is_reported_for_review(monkeypatch):
 def test_chained_outliers_cannot_vote_for_one_shared_boundary(monkeypatch):
     observations = iter([[50, x, 950] for x in (300, 315, 330, 345, 360)])
     monkeypatch.setattr(
-        "practice_player.score_geometry.barlines", lambda *a, **k: next(observations)
+        "practice_player.scores.score_geometry.barlines", lambda *a, **k: next(observations)
     )
     ink, staves = consensus_fixture(5)
     with pytest.raises(ValueError, match="충돌"):

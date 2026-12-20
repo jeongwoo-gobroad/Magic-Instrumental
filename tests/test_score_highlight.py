@@ -9,12 +9,12 @@ from PySide6.QtCore import QCoreApplication, QEvent, QSettings, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialogButtonBox, QTableWidget
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.gui import STYLE, Window
-from practice_player.score import ScoreTimeline
-from practice_player.score_gui import PdfView, ScorePanel
-from practice_player.theme import stylesheet
+from practice_player.desktop.gui import STYLE, Window
+from practice_player.desktop.score_gui import PdfView, ScorePanel
+from practice_player.desktop.theme import stylesheet
+from practice_player.scores.score import ScoreTimeline
+from practice_player.separation.cache import hash_file
 from tests.test_gui import wait_until
 
 FIRST = {"left": 0.15, "right": 0.55, "top": 0.2, "bottom": 0.35}

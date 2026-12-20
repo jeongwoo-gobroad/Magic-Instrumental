@@ -15,12 +15,16 @@ from pypdf.generic import (
 from scipy import ndimage
 
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score, parse_notation, validate_omr_systems
-from practice_player.score_geometry import detect_pdf_layout, page_geometry
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_symbols import printed_measure_numbers, supplement_xml
-from practice_player.score_view import view_profile
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import (
+    analyze_score,
+    parse_notation,
+    validate_omr_systems,
+)
+from practice_player.scores.score_geometry import detect_pdf_layout, page_geometry
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_symbols import printed_measure_numbers, supplement_xml
+from practice_player.scores.score_view import view_profile
 from tests.test_score import xml_file
 
 
@@ -394,7 +398,7 @@ def test_conflicting_pdf_jump_is_not_silently_replaced(tmp_path):
 
 
 def test_unrelated_text_and_ambiguous_symbol_location_are_not_commands():
-    from practice_player.score_symbols import locate_mark, word_marks
+    from practice_player.scores.score_symbols import locate_mark, word_marks
 
     assert word_marks("D string, crescendo, DCmotor, defined") == []
     assert [x[0] for x in word_marks("D.S. al Coda")] == ["dalsegno"]

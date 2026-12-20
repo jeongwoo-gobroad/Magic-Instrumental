@@ -15,10 +15,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.magic_bundle import AUDIO_VARIANT_SPECS, export_magic
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.portable.magic_bundle import AUDIO_VARIANT_SPECS, export_magic
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
 from tests import test_session_player as session_tests
 from tests import test_web_player as player_tests
 from tests.test_magic_bundle import portable_study

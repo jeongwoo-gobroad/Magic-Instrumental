@@ -168,7 +168,7 @@ class Paths:
     cache_location_revision: tuple | None = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
-        from .cache_locations import read_cache_locations
+        from .runtime.cache_locations import read_cache_locations
 
         object.__setattr__(self, "root", Path(self.root))
         audio, score, error, revision = read_cache_locations(self.root)
@@ -178,7 +178,7 @@ class Paths:
         object.__setattr__(self, "cache_location_revision", revision)
 
     def require_cache_locations(self) -> None:
-        from .cache_locations import require_current_locations
+        from .runtime.cache_locations import require_current_locations
 
         require_current_locations(self)
 

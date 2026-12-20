@@ -7,16 +7,16 @@ import pytest
 from guitarpro import models as gp
 from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QDoubleSpinBox
 
-from practice_player.cache import hash_file
 from practice_player.cli import main
 from practice_player.config import Paths
-from practice_player.gp_render import prepare_gp
-from practice_player.magic_bundle import export_magic
-from practice_player.score import ScoreTimeline, load_last_timeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_gui import ScorePanel
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.desktop.score_gui import ScorePanel
+from practice_player.guitar.gp_render import prepare_gp
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.scores.score import ScoreTimeline, load_last_timeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
 from tests.test_guitar_pro import gp_song
 from tests.test_magic_bundle import portable_study
 
@@ -70,7 +70,7 @@ def test_gp_fixed_and_duration_use_performed_beats_without_matching(tmp_path, to
     prepared = prepare_gp(source, paths)
     display = {k: prepared[k] for k in ("source", "signature", "pdf", "layout")}
     pdf = Path(prepared["pdf"])
-    monkeypatch.setattr("practice_player.score_analysis.align_audio",
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio",
                         lambda *_: pytest.fail("BPM analysis must bypass DTW"))
 
     def analyze(mode, bpm=120, lead=0.2, **kwargs):

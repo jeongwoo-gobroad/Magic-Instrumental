@@ -8,16 +8,17 @@ from pathlib import Path
 
 import pytest
 
-from practice_player import gp_collection
-from practice_player.magic_bundle import export_magic
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.timeline_edit import fixed_tempo
+from practice_player.guitar import gp_collection
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.timeline_edit import fixed_tempo
 from tests.test_magic_bundle import portable_study
 from tests.test_magic_import import change_package, make_package, workspace
 from tests.test_pdf_progression import repeated_score
 from tests.test_pdf_progression import study as study
+from tests.test_score_geometry import vector_pdf
 
 
 def test_pdf_export_keeps_pickup_and_repeated_beats_for_retiming(study):
@@ -122,3 +123,27 @@ def test_every_gp_part_must_share_the_same_optional_counts(tmp_path, other):
     for part in bundle["parts"]:
         plan = ScoreTimeline.load(Path(part["timeline"]))
         assert [cue["beats"] for cue in plan.cues] == other
+
+
+def test_fixed_pdf_coda_survives_export_import_and_bpm_change(study):
+    audio, pdf, paths = study
+    vector_pdf(pdf, [
+        ((700, 500), [(250, [40, 240, 440, 640], [(245, "Segno"), (560, "To Coda")])], [5]),
+        ((700, 500), [(250, [40, 240, 440, 640], [(125, "D.S. al Coda"), (245, "Coda")])], [5]),
+    ])
+    timeline = analyze_score(*study, mode="pdf", bpm=120, meter_beats=3, start_offset=-0.125)
+    output = export_magic({
+        "root": str(paths.root), "audio": str(audio), "instrumental": str(audio),
+        "pdf": str(pdf), "timeline": str(timeline), "audio_format": "wav",
+        "output": str(paths.root / "coda.magic"),
+    })
+    bundle = load_imported(import_magic(output, paths)["bundle_path"])
+    saved = ScoreTimeline.load(Path(bundle["parts"][0]["timeline"]))
+    assert saved.starts == [1.5 * i for i in range(8)]
+    changed = ScoreTimeline(fixed_tempo(saved.data, bpm=180, lead_in=0.25, beats=4, unit=4))
+    assert changed.starts == [0.25 + i for i in range(8)]
+    assert changed.end == 8.25 and changed.data["offset"] == -0.125
+    for plan in (saved, changed):
+        assert [c["source_index"] for c in plan.cues] == [0, 1, 2, 3, 1, 2, 4, 5]
+        assert [c["page"] for c in plan.cues] == [0, 0, 0, 1, 0, 0, 1, 1]
+        assert [c["visit"] for c in plan.cues] == [1, 1, 1, 1, 2, 2, 1, 1]

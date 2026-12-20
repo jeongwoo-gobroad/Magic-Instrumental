@@ -1,8 +1,13 @@
 # Landing page and GitHub Pages publication
 
-## 3.6.1 version and downloads
+## 3.6.2 version and downloads
 
-The landing version and immutable download URLs use 3.6.1. The hero is a web-player
+For 3.6.1 and earlier, place the standalone updater link before ordinary update
+instructions. The previous path policy rejects Python subpackages. Keep the app
+folder and external environment in place. For older straight-through archives,
+point to a fresh analysis of the original PDF/GP, then a new export.
+
+The landing version and immutable download URLs use 3.6.2. The hero is a web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`, which also writes desktop and phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The integrated image URL is pinned to the release tag. The Pages publisher verifies the
@@ -77,7 +82,7 @@ Keep the initial migration distinct: v2.4.7 and older pages lack the new buttons
 
 For v2.4.2, distinguish notation data from PDF display and geometry. A corresponding selected MusicXML file, or a valid MusicXML attachment embedded in the PDF, is preferred for notation analysis. Without it, PDF note recognition can be supplemented by supported printed navigation text and music-font glyphs. An arbitrary XML attachment is not necessarily MusicXML. Do not promise universal recognition of a publisher's scores, every font, or a scan.
 
-With a PDF and either tempo option, users can select `PDF 마디선과 입력 박자만 사용` to skip MusicXML and optical music recognition. This uses printed barlines and the entered meter. For repeated sections, specify the performed order in `연주 순서 직접 보정`. The separate automatic mode can still fall back to geometry and fixed BPM if recognition fails. It can find measure layouts in paired standard-notation/TAB PDFs and multi-staff scores; this does not split parts or transcribe TAB numerals into pitches. Invalid or conflicting navigation and a failed supplied MusicXML analysis must not be described as successful straight-through playback. Explain that users need to check repeat/coda routes, pickups, meter/tempo changes and the actual recording before relying on following. PNG/JPG/JPEG are not direct inputs, and image-based PDFs may fail recognition.
+With a PDF and either tempo option, users can select `PDF 마디선·반복 기호와 입력 박자 사용` to skip MusicXML and optical music recognition. This uses printed barlines, supported repeat and navigation signs, and the entered meter. To override a missed or ambiguous jump, specify the performed order in `연주 순서 직접 보정`. The separate automatic mode can still fall back to geometry and fixed BPM if recognition fails. It can find measure layouts in paired standard-notation/TAB PDFs and multi-staff scores; this does not split parts or transcribe TAB numerals into pitches. Invalid or conflicting navigation and a failed supplied MusicXML analysis must not be described as successful straight-through playback. Explain that users need to check repeat/coda routes, pickups, meter/tempo changes and the actual recording before relying on following. PNG/JPG/JPEG are not direct inputs, and image-based PDFs may fail recognition.
 
 Use the current UI labels for the PDF MusicXML selector and all three timing choices. v2.4.9 stacks PDF and GP pages vertically and centers the active measure in the score viewport, with space above and below the document so first/last measures can also center. Consecutive forward system/page transitions within one viewport height move smoothly; longer moves, seeks, repeats and coda jumps go directly to the intended location. Simultaneous staves are centered as one block, so tall full scores still need an appropriate user-selected zoom or page fit. Do not guarantee that the next page is always visible: preview depends on zoom, viewport height and the original page margins. Suggest lower zoom, desktop page fit or more vertical space when needed; preserve complete source pages. Manual movement suspends following; re-enabling `자동 넘김 · 스크롤` on desktop or `자동 따라가기` on web immediately centers the actual current measure, including when paused. Saved measure boxes adapt to zoom, resize and preparation-panel changes without reanalysis. Only missing legacy measure positions require `악보 사전 분석` → `기존 마디 시간표 유지 · 화면 이동 경로만 분석`; this preserves the existing timeline. Corrected timings require a new `.magic` export, but the centered-view change alone does not.
 

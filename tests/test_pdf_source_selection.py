@@ -8,12 +8,12 @@ import pytest
 from defusedxml import ElementTree as ET
 from pypdf import PdfReader, PdfWriter
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
 from tests.test_pdf_only_analysis import cached_omr, estimated_alignment, score_pdf
 from tests.test_score import xml_file
 
@@ -46,9 +46,11 @@ def test_existing_musicxml_is_used_before_omr_and_geometry_fallback(
         with pdf.open("wb") as output:
             writer.write(output)
     original = pdf.read_bytes()
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_fallback)
-    monkeypatch.setattr("practice_player.score_analysis._analyze_pdf_timing", forbid_fallback)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_fallback)
+    monkeypatch.setattr(
+        "practice_player.scores.score_analysis._analyze_pdf_timing", forbid_fallback
+    )
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     result = analyze_score(tone, pdf, paths, **options)
     plan = ScoreTimeline.load(result)
     assert plan.data["notation_selection"] == selection
@@ -70,8 +72,10 @@ def test_invalid_supplied_notation_is_not_replaced_by_printed_order(
     xml = paths.score_targets / ("selected.musicxml" if explicit else "study.musicxml")
     xml.write_text("<score-partwise><broken>", encoding="utf-8")
     before = xml.read_bytes()
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_fallback)
-    monkeypatch.setattr("practice_player.score_analysis._analyze_pdf_timing", forbid_fallback)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_fallback)
+    monkeypatch.setattr(
+        "practice_player.scores.score_analysis._analyze_pdf_timing", forbid_fallback
+    )
     with pytest.raises((ValueError, ET.ParseError)):
         analyze_score(tone, pdf, paths, musicxml=xml if explicit else None)
     assert xml.read_bytes() == before
@@ -83,8 +87,10 @@ def test_notation_mismatch_keeps_notes_and_does_not_invent_printed_timing(
 ):
     paths, pdf = study
     xml = xml_file(paths.score_targets, [""] * 2)
-    monkeypatch.setattr("practice_player.score_analysis._analyze_pdf_timing", forbid_fallback)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr(
+        "practice_player.scores.score_analysis._analyze_pdf_timing", forbid_fallback
+    )
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     timing = analyze_score(tone, pdf, paths, musicxml=xml)
     plan = ScoreTimeline.load(timing)
     assert len(plan.cues) == 2 and "analysis_fallback" not in plan.data
@@ -101,8 +107,10 @@ def test_new_reviewed_notation_precedes_previous_generated_omr(study, tone, monk
         "", '<barline location="left"><repeat direction="forward"/></barline>', "",
         '<barline location="right"><repeat direction="backward"/></barline>', "", "",
     ]).rename(previous.parent.parent / "recognition/reviewed.musicxml")
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_fallback)
-    monkeypatch.setattr("practice_player.score_analysis._analyze_pdf_timing", forbid_fallback)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_fallback)
+    monkeypatch.setattr(
+        "practice_player.scores.score_analysis._analyze_pdf_timing", forbid_fallback
+    )
     result = analyze_score(tone, pdf, paths, mode="tempo")
     plan = ScoreTimeline.load(result)
     assert plan.data["notation_selection"] == "reviewed"
@@ -141,7 +149,7 @@ def test_gui_selected_xml_and_timing_mode_reach_worker(study, tone, monkeypatch)
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLineEdit
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     paths, pdf = study
     xml = xml_file(paths.score_targets, [""] * 6)
@@ -182,7 +190,7 @@ def test_gui_new_reviewed_source_precedes_generated_cache_but_keeps_selected_xml
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QLineEdit
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     paths, pdf = study
     source = cached_omr(paths, pdf, tone)
@@ -217,8 +225,10 @@ def test_gui_new_reviewed_source_precedes_generated_cache_but_keeps_selected_xml
         return QDialog.DialogCode.Accepted
 
     monkeypatch.setattr(QDialog, "exec", accept)
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_fallback)
-    monkeypatch.setattr("practice_player.score_analysis._analyze_pdf_timing", forbid_fallback)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_fallback)
+    monkeypatch.setattr(
+        "practice_player.scores.score_analysis._analyze_pdf_timing", forbid_fallback
+    )
     try:
         panel.open_pdf(pdf)
         panel.analysis_options()

@@ -6,9 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths, Settings
-from practice_player.pipeline import process
+from practice_player.separation.cache import hash_file
+from practice_player.separation.pipeline import process
 
 
 def test_renamed_identical_bytes_reuse_cache_without_model(tone, tmp_path, fake_engine):
@@ -86,7 +86,7 @@ def test_source_changed_during_snapshot_does_not_publish(tone, tmp_path, monkeyp
         with dest.open("ab") as output:
             output.write(b"mutation")
 
-    monkeypatch.setattr("practice_player.pipeline.shutil.copyfile", mutated)
+    monkeypatch.setattr("practice_player.separation.pipeline.shutil.copyfile", mutated)
     paths = Paths(tmp_path / "project")
     with pytest.raises(RuntimeError, match="변경"):
         process(tone, Settings(), paths)

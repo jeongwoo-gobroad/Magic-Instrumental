@@ -9,8 +9,8 @@ from pathlib import Path
 
 from . import __version__
 from .config import MODELS, ROOT, Paths, Settings
-from .gp_encoding import GP_ENCODINGS
-from .variants import ALL_VARIANTS, SUPPORTED_VARIANTS
+from .guitar.gp_encoding import GP_ENCODINGS
+from .separation.variants import ALL_VARIANTS, SUPPORTED_VARIANTS
 
 EVENT_PREFIX = "@@PRACTICE@@"
 
@@ -65,7 +65,7 @@ def parser() -> argparse.ArgumentParser:
                        choices=["auto", "audio", "tempo", "duration", "pdf", "pdf-duration"],
                        default="auto", help="audio: 음표와 음원 정렬, tempo: 고정 BPM, "
                        "duration: 첫 박부터 음원 끝까지 평균 BPM, "
-                       "pdf / pdf-duration: PDF 마디선만으로 고정 / 평균 BPM")
+                       "pdf / pdf-duration: PDF의 마디선·반복·이동 기호로 고정 / 평균 BPM")
     score.add_argument("--bpm", type=float, default=120)
     score.add_argument("--meter-beats", type=int, default=4, help="PDF 모드 박자표 분자 (1~32)")
     score.add_argument("--meter-unit", type=int, default=4,
@@ -113,10 +113,10 @@ def prepare_audio_options(source, model, device, low_memory, paths, report, *,
     """Group independent choices by model, then prepare any explicit sequential removals."""
     from dataclasses import replace
 
-    from .cache import find_cached_variants, hash_file
-    from .combinations import combination_signature, process_combination
-    from .pipeline import process
-    from .variants import is_combination, recommended_model, supported_variants
+    from .separation.cache import find_cached_variants, hash_file
+    from .separation.combinations import combination_signature, process_combination
+    from .separation.pipeline import process
+    from .separation.variants import is_combination, recommended_model, supported_variants
 
     if prepare_all and variant_ids is not None:
         raise ValueError("전체 준비와 선택한 음원 목록을 함께 지정할 수 없습니다.")
@@ -203,9 +203,9 @@ def doctor() -> int:
 
     import torch
 
-    from .audio import ffmpeg
-    from .engine import select_device
-    from .score_analysis import audiveris_path
+    from .scores.score_analysis import audiveris_path
+    from .separation.audio import ffmpeg
+    from .separation.engine import select_device
 
     data = {
         "python": sys.version.split()[0],
@@ -244,13 +244,13 @@ def main(argv=None) -> int:
 
     try:
         if args.command in (None, "gui"):
-            from .gui import run
+            from .desktop.gui import run
 
             return run()
         if args.command == "doctor":
             return doctor()
         if args.command == "cached-audio":
-            from .cache import discover_cached_audio
+            from .separation.cache import discover_cached_audio
 
             cached = discover_cached_audio(
                 args.input, Paths(args.root.resolve()), progress, variant_id=args.variant,
@@ -261,7 +261,7 @@ def main(argv=None) -> int:
             emit("cached_audio", **cached, message=message)
             return 0
         if args.command == "export":
-            from .audio import export_tempo
+            from .separation.audio import export_tempo
 
             path = export_tempo(args.input, args.output, args.speed, overwrite=args.overwrite)
             emit("exported", path=str(path), message=f"저장 완료: {path}")
@@ -273,19 +273,19 @@ def main(argv=None) -> int:
 
             signal.signal(signal.SIGTERM, cancelled)
         if args.command == "magic-export":
-            from .magic_bundle import export_magic
+            from .portable.magic_bundle import export_magic
 
             path = export_magic(json.loads(args.request.read_text(encoding="utf-8")), progress)
             emit("magic_result", path=str(path))
             return 0
         if args.command == "magic-import":
-            from .magic_import import import_magic
+            from .portable.magic_import import import_magic
 
             imported = import_magic(args.input, Paths(args.root.resolve()), progress)
             emit("magic_imported", **imported)
             return 0
         if args.command == "gp-prepare":
-            from .gp_collection import prepare_all_gp, recover_gp_timeline
+            from .guitar.gp_collection import prepare_all_gp, recover_gp_timeline
 
             paths = Paths(args.root.resolve())
             parts = prepare_all_gp(
@@ -299,9 +299,9 @@ def main(argv=None) -> int:
                  **{k: v for k, v in info.items() if k not in {"bars", "files"}})
             return 0
         if args.command == "pitch":
-            from .audio import inspect_audio
-            from .cache import hash_file
-            from .transpose import prepare_pitch
+            from .separation.audio import inspect_audio
+            from .separation.cache import hash_file
+            from .separation.transpose import prepare_pitch
 
             if args.expected_sha256 is not None:
                 import re
@@ -326,9 +326,9 @@ def main(argv=None) -> int:
             emit("pitch_result", path=str(path), semitones=args.semitones)
             return 0
         if args.command == "score-analyze":
-            from .score_analysis import analyze_score
-            from .score_layout import analyze_scroll
-            from .score_view import view_profile
+            from .scores.score_analysis import analyze_score
+            from .scores.score_layout import analyze_scroll
+            from .scores.score_view import view_profile
 
             if args.mode in {"pdf", "pdf-duration"} and (args.gp or args.musicxml):
                 raise ValueError(
@@ -338,7 +338,7 @@ def main(argv=None) -> int:
             paths.create()
             gp_display = None
             if args.gp:
-                from .gp_render import prepare_gp
+                from .guitar.gp_render import prepare_gp
 
                 prepared = prepare_gp(
                     args.gp, paths, args.gp_track, progress, encoding=args.gp_encoding,
@@ -379,12 +379,12 @@ def main(argv=None) -> int:
                     force=bool(args.force and not args.base_timeline),
                 )
             if args.gp:
-                from .gp_collection import prepare_collection
+                from .guitar.gp_collection import prepare_collection
 
                 prepare_collection(path, paths, progress)
             emit("score_result", path=str(path), message=f"악보 분석 저장: {path}")
             return 0
-        from .audio import discover
+        from .separation.audio import discover
 
         paths = Paths(args.root.resolve())
         paths.create()

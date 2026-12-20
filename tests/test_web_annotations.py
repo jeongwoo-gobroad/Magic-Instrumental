@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from practice_player.magic_import import import_magic, load_imported
+from practice_player.portable.magic_import import import_magic, load_imported
 from tests import test_web_player as player_tests
 from tests.test_annotations import ink
 from tests.test_magic_import import make_package, workspace
@@ -160,10 +160,10 @@ def test_view_mode_long_press_dot_and_selection_suppression(page, tmp_path):
 
 
 def test_desktop_timing_edits_play_in_web_and_survive_copy_save(page, tmp_path):
-    from practice_player.annotation_archive import rewrite_magic
-    from practice_player.cache import hash_file
-    from practice_player.score import ScoreTimeline
-    from practice_player.timeline_edit import common_timing, corrected
+    from practice_player.portable.annotation_archive import rewrite_magic
+    from practice_player.scores.score import ScoreTimeline
+    from practice_player.scores.timeline_edit import common_timing, corrected
+    from practice_player.separation.cache import hash_file
 
     source = make_package(tmp_path / 'input', gp=True)
     bundle = load_imported(Path(import_magic(source, workspace(tmp_path))['bundle_path']))

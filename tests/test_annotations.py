@@ -5,10 +5,10 @@ from copy import deepcopy
 
 import pytest
 
-from practice_player.annotation_archive import rewrite_magic
-from practice_player.annotations import empty_ink, hit_stroke, validate_ink
-from practice_player.cache import hash_file
-from practice_player.magic_import import import_magic, load_imported
+from practice_player.portable.annotation_archive import rewrite_magic
+from practice_player.portable.annotations import empty_ink, hit_stroke, validate_ink
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.separation.cache import hash_file
 from tests.test_magic_import import change_package, make_package, workspace
 
 
@@ -79,7 +79,7 @@ def test_reject_wrong_part_and_corrupt_payload(tmp_path):
 
 
 def test_pixel_eraser_alpha_and_new_pen_survives():
-    from practice_player.annotation_gui import ink_image
+    from practice_player.desktop.annotation_gui import ink_image
 
     strokes = ink()["pages"][0]["strokes"]
     image = ink_image(strokes, 1000, 1200)
@@ -98,8 +98,8 @@ def test_pixel_eraser_alpha_and_new_pen_survives():
 def test_source_project_export_includes_matching_draft(tmp_path):
     from pathlib import Path
 
-    from practice_player.annotation_archive import project_ink_path, save_ink
-    from practice_player.magic_bundle import export_magic
+    from practice_player.portable.annotation_archive import project_ink_path, save_ink
+    from practice_player.portable.magic_bundle import export_magic
     from tests.test_magic_bundle import portable_study
 
     request, _prepared, paths = portable_study(tmp_path / "project", "gp")
@@ -117,7 +117,7 @@ def test_native_pointer_edit_undo_part_switch_and_restore(tmp_path):
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     app = QApplication.instance() or QApplication([])
     paths = workspace(tmp_path)

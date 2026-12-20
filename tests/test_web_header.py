@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from practice_player.magic_bundle import export_magic
+from practice_player.portable.magic_bundle import export_magic
 from tests import test_web_player as player_tests
 from tests.test_magic_bundle import portable_study
 

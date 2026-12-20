@@ -3,7 +3,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtMultimedia import QMediaPlayer
 from PySide6.QtWidgets import QApplication
 
-from practice_player.metronome import ClickScheduler, MetronomeBar, beat_number
+from practice_player.playback.metronome import ClickScheduler, MetronomeBar, beat_number
 
 
 def test_beat_math_meter_pickup_and_speed():
@@ -46,7 +46,7 @@ class Transport(QObject):
 def test_independent_linked_pause_seek_and_rate(monkeypatch):
     app = QApplication.instance() or QApplication([])
     now = [100.0]
-    monkeypatch.setattr("practice_player.metronome.time.monotonic", lambda: now[0])
+    monkeypatch.setattr("practice_player.playback.metronome.time.monotonic", lambda: now[0])
     transport = Transport()
     bar = MetronomeBar(transport)
     bar.mute.setChecked(True)
@@ -154,7 +154,7 @@ def test_click_scheduler_rejects_midbeat_and_duplicate_transport_samples():
 def setup_clock(monkeypatch):
     app = QApplication.instance() or QApplication([])
     now = [100.0]
-    monkeypatch.setattr("practice_player.metronome.time.monotonic", lambda: now[0])
+    monkeypatch.setattr("practice_player.playback.metronome.time.monotonic", lambda: now[0])
     transport = Transport()
     bar = MetronomeBar(transport)
     bar.sounds = [RecordingClick(), RecordingClick()]

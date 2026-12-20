@@ -11,11 +11,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QLineEdit, QPushButton, QScrollArea
 
 from practice_player.config import Paths, Settings
-from practice_player.gui import CacheLocationsDialog, Window
-from practice_player.magic_bundle import export_magic
-from practice_player.magic_import import import_magic
-from practice_player.pipeline import process
-from practice_player.transpose import prepare_pitch
+from practice_player.desktop.gui import CacheLocationsDialog, Window
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.portable.magic_import import import_magic
+from practice_player.separation.pipeline import process
+from practice_player.separation.transpose import prepare_pitch
 from tests.test_gui import wait_until
 from tests.test_magic_bundle import portable_study
 from tests.test_magic_variants import variant_study
@@ -153,6 +153,7 @@ def test_remaining_single_cache_can_replace_a_missing_current_option(cached_wind
     combo = window.playback_variants
     combo.showPopup()
     assert combo.isEnabled() and combo.count() == 1 and combo.currentIndex() == -1
+    wait_until(app, combo.view().isVisible, timeout=3)
     index = combo.model().index(0, 0)
     QTest.mouseClick(combo.view().viewport(), Qt.MouseButton.LeftButton,
                      pos=combo.view().visualRect(index).center())

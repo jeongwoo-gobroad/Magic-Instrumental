@@ -15,11 +15,11 @@ from PIL import Image
 from PySide6.QtSvg import QSvgRenderer
 
 from practice_player.config import Paths
-from practice_player.gp_render import SVG, display_xml, prepare_gp, render_application
-from practice_player.magic_bundle import export_magic
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.guitar.gp_render import SVG, display_xml, prepare_gp, render_application
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
 from tests.test_guitar_pro import gp_song
 
 CHORDS = ["F#m7/C#", "B♭add9", "G", "N.C."]

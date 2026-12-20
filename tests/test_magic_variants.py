@@ -11,9 +11,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.cache import hash_file
-from practice_player.magic_bundle import AUDIO_VARIANT_SPECS, export_magic
-from practice_player.variants import variant_label
+from practice_player.portable.magic_bundle import AUDIO_VARIANT_SPECS, export_magic
+from practice_player.separation.cache import hash_file
+from practice_player.separation.variants import variant_label
 from tests.test_magic_bundle import portable_study
 
 
@@ -141,7 +141,7 @@ def test_explicit_single_or_all_options_use_format_four(tmp_path, identifiers):
 @pytest.mark.parametrize("audio_format", ["mp3", "wav"])
 def test_all_fifteen_versions_roundtrip_with_distinct_keyboard_outputs(tmp_path, audio_format):
     from practice_player.config import Paths
-    from practice_player.magic_import import import_magic, load_imported
+    from practice_player.portable.magic_import import import_magic, load_imported
 
     request, _, _, frequencies = all_variant_study(tmp_path / "export", audio_format=audio_format)
     archive = export_magic(request)
@@ -164,8 +164,8 @@ def test_all_fifteen_versions_roundtrip_with_distinct_keyboard_outputs(tmp_path,
 
 @pytest.mark.parametrize("pitch", [0, 2])
 def test_float_peaks_use_one_gain_after_pitch_without_clipping(tmp_path, pitch):
-    from practice_player.magic_bundle import PCM16_CEILING
-    from practice_player.transpose import prepare_pitch
+    from practice_player.portable.magic_bundle import PCM16_CEILING
+    from practice_player.separation.transpose import prepare_pitch
 
     request, _, paths = variant_study(tmp_path, audio_format="wav", pitch=pitch)
     times = np.arange(16 * 44100, dtype=np.float64) / 44100
@@ -248,7 +248,7 @@ def test_variant_length_mismatch_preserves_existing_export(tmp_path):
 
 
 def test_variant_source_change_during_export_never_publishes(tmp_path, monkeypatch):
-    import practice_player.magic_bundle as bundle
+    import practice_player.portable.magic_bundle as bundle
 
     request, _, _ = variant_study(tmp_path, audio_format="wav")
     output = Path(request["output"])
@@ -271,7 +271,7 @@ def test_variant_source_change_during_export_never_publishes(tmp_path, monkeypat
 
 @pytest.mark.parametrize("limit", ["MAX_AUDIO_BYTES", "MAX_BUNDLE_BYTES"])
 def test_audio_and_archive_limits_apply_to_multiple_versions(tmp_path, monkeypatch, limit):
-    import practice_player.magic_bundle as bundle
+    import practice_player.portable.magic_bundle as bundle
 
     request, _, _ = variant_study(tmp_path)
     monkeypatch.setattr(bundle, limit, 1024)

@@ -13,7 +13,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from app_guard import app_guard
-from practice_player.omr_runtime import managed_ready
+from practice_player.runtime.omr_runtime import managed_ready
 
 ROOT = Path(__file__).resolve().parent
 
@@ -175,13 +175,15 @@ def main() -> int:
         else:
             ffmpeg_alias.symlink_to(ffmpeg_path)
     if not args.launch_only:
-        subprocess.run([str(python), "-m", "practice_player.omr_install"], cwd=ROOT, check=True)
+        subprocess.run(
+            [str(python), "-m", "practice_player.runtime.omr_install"], cwd=ROOT, check=True
+        )
     if not args.launch_only:
         subprocess.run(
             [
                 str(python),
                 "-c",
-                "from practice_player.gp_render import verify_runtime; verify_runtime()",
+                "from practice_player.guitar.gp_render import verify_runtime; verify_runtime()",
             ],
             check=True,
             cwd=ROOT,

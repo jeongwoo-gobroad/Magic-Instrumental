@@ -10,9 +10,9 @@ from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer, QUrl
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QDoubleSpinBox
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.gui import STYLE, Window
+from practice_player.desktop.gui import STYLE, Window
+from practice_player.separation.cache import hash_file
 from tests.test_gui import wait_until
 from tests.test_pdf_navigation_regression import direction
 from tests.test_score import xml_file
@@ -112,8 +112,8 @@ def test_first_worker_result_follows_real_playback_and_resized_pages(
         def no_analysis(*_args, **_kwargs):
             pytest.fail("Playback and viewport changes must not analyze the PDF")
 
-        monkeypatch.setattr("practice_player.score_layout.analyze_layout", no_analysis)
-        monkeypatch.setattr("practice_player.score_geometry.detect_pdf_layout", no_analysis)
+        monkeypatch.setattr("practice_player.scores.score_layout.analyze_layout", no_analysis)
+        monkeypatch.setattr("practice_player.scores.score_geometry.detect_pdf_layout", no_analysis)
         top = play_at(0.25, 0, 0)
         first_box = panel.view.label.highlight_box
         panel.highlight.click()

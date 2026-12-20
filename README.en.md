@@ -1,5 +1,13 @@
 # Magic-Instrumental
 
+## 3.6.2 · Follow repeats and Coda at a fixed tempo
+
+Open the original PDF or GP and choose **악보 사전 분석 → 마디 진행 → 고정 BPM**. Clear **기존 마디 시간표 유지** to recalculate a saved plan. Both BPM modes assign time to performed visits after resolving repeats, D.C., D.S., Coda and Fine. A six-bar score played as `1-4,2-3,5-6` lasts 16 seconds at 120 quarter notes per minute in 4/4.
+
+With **PDF 마디선·반복 기호와 입력 박자 사용** checked, the app reads available navigation signs and repeat dots directly from the PDF and applies a single meter. For scans or complex endings, check the result and supply MusicXML or enter the performed order under **연주 순서 직접 보정**. Retiming an existing `.magic` preserves its saved visits and skips. To restore missing repeats, analyze the original and export a fresh file for the web player.
+
+**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
+
 ## 3.6.1 · Set a fixed BPM in an opened .magic file
 
 On Windows or macOS, open a `.magic` file and click **고정 BPM** beside **시간표 · 보정** above the score. Enter the original quarter-note BPM and the first score beat in seconds. Check the displayed times, then save.
@@ -13,7 +21,7 @@ On Windows or macOS, open a `.magic` file and click **고정 BPM** beside **시�
 Open the original PDF and recording in the Windows or macOS app. Go to **악보 사전 분석 → 마디 진행**. Changing the mode clears the reuse checkbox. To edit values in the current mode, clear **기존 마디 시간표 유지** yourself.
 
 - Choose **고정 BPM** for a known quarter-note tempo or **전체 길이 맞춤** to divide the span from the first beat to the recording end by the performed beat count. Trailing silence affects the average.
-- Enable **PDF 마디선과 입력 박자만 사용** for printed bars and a single meter. Enter repeats in performed order, for example `1-8,1-6,9-16`. Clear this option and connect MusicXML to follow its repeats and meter changes.
+- Use **PDF 마디선·반복 기호와 입력 박자 사용** for one meter and PDF navigation signs. Clear it to use linked notation for changing meters and endings.
 - The signed start correction carries over. Previous per-measure edits stay with the old timeline. Check the new result in **시간표 · 보정** and export a new `.magic` for the web player.
 
 ## 3.5.9 · Guitar Pro timing and page numbers
@@ -112,7 +120,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. The desktop app for Apple Silicon Macs and Windows saves the original mix, selected audio versions and the score in one `.magic` file. Open it in Magic Player on a computer, phone or tablet to choose what to hear.
 
-Current version: **3.6.1** · Mac / Windows / web player
+Current version: **3.6.2** · Mac / Windows / web player
 
 [Official site and downloads (Korean)](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/) · [Open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) · [한국어 / full beginner guide](README.md) · [Web player guide (Korean)](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -125,31 +133,33 @@ With options open, the large **재생** (Play) button is on the left of the tran
 
 ## Install and open
 
-Download the [3.6.1 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.1/Magic-Instrumental-3.6.1.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [3.6.2 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-3.6.2.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
 The installer prepares Python, dependencies, FFmpeg, Audiveris, Java, English OCR data and GP engraving tools without a preinstalled Python or administrator access. All project packages live in an external virtual environment. An internet connection is needed for initial setup and model downloads. Supported desktop targets: macOS 14+ Apple Silicon and Windows 10/11 x64. The interface is Korean.
 
-**If Windows freezes or closes while checking for updates:** close the app and error window, double-click the existing `update.bat`, then reopen with `start.bat`. Update to v2.3.1 or later; no in-app button is needed. Keep your audio, scores and processed results. Reinstallation is not required for this fix.
-
 ## Update without moving your songs
 
-**3.2.0 always includes the original mix when saving a `.magic` from the desktop, alongside the separated versions you select.** You do not need a different file for each instrument. The save dialog shows **원곡 1개 + 분리 음원 N개 · .magic 파일 하나** (one original mix plus N separated versions in one file). The web player's **원곡 선택** (select original) button makes comparison easy. The playback selector still lists only stored audio, and the separate audio/score cache-folder settings remain available. Existing 2.4.x and 3.0.x installations use the regular updater below.
+**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
+
+**For later updates**
+
+At startup, the desktop shows your current version and checks the latest stable release in the background. When available, use **변경 내용** (release notes) and **종료하고 업데이트** (close and update). The updater waits for the app to exit, then preserves your files and settings. Reopen with `start` after completion. Offline checks never block practice, and **다시 확인** retries. Finish any analysis/export before updating. Nothing installs automatically.
+
+Close the app, then double-click **`update.command` (Mac)** or **`update.bat` (Windows)** in your existing app folder. Wait for completion and use the same `start` file. The updater checks required tools in your existing external environment automatically.
+
+Recordings, scores, processed instrumentals, reviewed timings, models, `.magic` exports and personal settings stay in place, including separately selected cache folders and their saved locations. Do not delete the old folder. Internet is required. If interrupted, run the updater again to recover and retry. Developer Git checkouts are not updated by this tool. [Detailed steps (Korean)](docs/UPDATING.md)
+
+### Using earlier recordings and mixes
+
+**3.2.0 always includes the original mix when saving a `.magic` from the desktop, alongside the separated versions you select.** You do not need a different file for each instrument. The save dialog shows **원곡 1개 + 분리 음원 N개 · .magic 파일 하나** (one original mix plus N separated versions in one file). The web player's **원곡 선택** (select original) button makes comparison easy. The playback selector still lists only stored audio, and the separate audio/score cache-folder settings remain available.
 
 Check two or more **없는 반주** (without this part) options to prepare the individual versions plus one combined backing track. For example, vocals and guitar also produce **(보컬 + 기타) 없는 반주**, selected initially. The parentheses mean both parts are removed from the same track. Sequential separation needs extra processing the first time; a verified completed combination can be reused.
 
 Old recordings, scores, reviewed timings and `.magic` files stay usable. An older file containing only separate vocal-removed and guitar-removed versions has no jointly removed track. Prepare that combination from the original recording, then export a new `.magic` including it; score reanalysis is unnecessary. Files containing combined tracks require desktop/web player **3.0.2 or later**.
 
 On Windows, the key controls become available as soon as the first instrumental is ready. Cancelling an analysis or separation also stops its helper processes. Completed instrumentals remain available on the next launch.
-
-At startup, the desktop shows your current version and checks the latest stable release in the background. When available, use **변경 내용** (release notes) and **종료하고 업데이트** (close and update). The updater waits for the app to exit, then preserves your files and settings. Reopen with `start` after completion. Offline checks never block practice, and **다시 확인** retries. Finish any analysis/export before updating. Nothing installs automatically.
-
-Close the app, then double-click **`update.command` (Mac)** or **`update.bat` (Windows)** in your existing app folder. Wait for completion and use the same `start` file. The updater checks required tools in your existing external environment automatically.
-
-If your older version has no update file, download and fully extract the [small updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/latest/download/Magic-Instrumental-Updater.zip). Double-click its update file and select your **existing app folder containing `start` and `targets`**. Future updates use the update file added to that original folder.
-
-Recordings, scores, processed instrumentals, reviewed timings, models, `.magic` exports and personal settings stay in place, including separately selected cache folders and their saved locations. Do not delete the old folder. Internet is required. If interrupted, run the updater again to recover and retry. Developer Git checkouts are not updated by this tool. [Detailed steps (Korean)](docs/UPDATING.md)
 
 ## Your first practice session
 
@@ -182,7 +192,7 @@ On the desktop, scrolling or turning pages manually disables following. Turn **�
 
 **PDF full scores and combined notation/TAB:** enter quarter-note BPM, meter and lead-in, then run score pre-analysis. In automatic mode, when no supplied MusicXML is available and OMR recognition fails, the app can read shared measure boundaries directly from 4-, 5- and 6-line staves and estimate timing from your settings. Review the estimated timing. The original full score stays together, with no part separation or TAB numeral-to-pitch transcription. Choose a zoom that fits the simultaneous staves.
 
-When the app falls back to PDF measure/BPM timing, it follows printed order unless you supply a performed measure route. Missing or conflicting repeat/coda instructions stop analysis and ask for a corrected route or MusicXML; they are not replaced with a successful straight-through timeline. Pickups, meter changes and tempo changes need timing review. Existing note/audio alignment still requires Audiveris or corresponding MusicXML/GP and does not guarantee full-score or TAB transcription. PNG/JPG/JPEG score images are not direct inputs. Image-only or scanned PDFs can fail because of resolution, skew, blur or ambiguous system grouping. GPX and GP6/7/8 are currently unsupported. GP drum parts use fixed-BPM timing.
+An automatic alignment fallback may follow printed order. Fixed-tempo PDF timing checks navigation signs and flags ambiguous routes for review. Incomplete notation commands require a correction or an explicit route. Pickups, meter changes and tempo changes need timing review. Existing note/audio alignment still requires Audiveris or corresponding MusicXML/GP and does not guarantee full-score or TAB transcription. PNG/JPG/JPEG score images are not direct inputs. Image-only or scanned PDFs can fail because of resolution, skew, blur or ambiguous system grouping. GPX and GP6/7/8 are currently unsupported. GP drum parts use fixed-BPM timing.
 
 **If repeat/coda behavior changed after an update:** reopen the score. When the latest result is an unreviewed automatic fallback from an older analysis policy, the app reconnects an earlier reviewed timeline for the exact same audio and PDF if one remains available. Otherwise run score pre-analysis again. Previous recognition sources are reused only when their contents match the saved analysis. Existing files, reviewed timing and explicit routes are preserved. Save a new `.magic` after changing the timeline so the tablet receives the correction.
 

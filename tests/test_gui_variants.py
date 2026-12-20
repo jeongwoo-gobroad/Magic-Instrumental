@@ -20,16 +20,16 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 
-from practice_player.cache import hash_file
-from practice_player.combinations import process_combination
 from practice_player.config import Paths, Settings
-from practice_player.gui import Window
-from practice_player.magic_bundle import export_magic
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.page_images import PageImages
-from practice_player.pipeline import process
-from practice_player.score import ScoreTimeline
-from practice_player.variants import SUPPORTED_VARIANTS, canonical_combination
+from practice_player.desktop.gui import Window
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.portable.page_images import PageImages
+from practice_player.scores.score import ScoreTimeline
+from practice_player.separation.cache import hash_file
+from practice_player.separation.combinations import process_combination
+from practice_player.separation.pipeline import process
+from practice_player.separation.variants import SUPPORTED_VARIANTS, canonical_combination
 from tests.test_audio_combinations import SequentialTestEngine
 from tests.test_audio_variants import KeysSynthEngine, SixStemEngine
 from tests.test_gui import wait_until
@@ -67,6 +67,8 @@ def select_option(combo, identifier):
     index = combo.findData(identifier)
     assert index >= 0 and combo.isEnabled()
     combo.showPopup()
+    # Windows에서 목록이 열리는 애니메이션이 끝나야 클릭을 받는다.
+    wait_until(QApplication.instance(), combo.view().isVisible, timeout=3)
     model_index = combo.model().index(index, 0)
     combo.view().scrollTo(model_index)
     QTest.mouseClick(combo.view().viewport(), Qt.MouseButton.LeftButton,

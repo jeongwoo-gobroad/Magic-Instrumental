@@ -12,12 +12,12 @@ from PySide6.QtCore import QAbstractAnimation, QCoreApplication, QEvent, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.gp_render import native_layout, prepare_gp
-from practice_player.gui import STYLE, Window
-from practice_player.score import ScoreTimeline
-from practice_player.score_layout import analyze_layout, plan_camera
+from practice_player.desktop.gui import STYLE, Window
+from practice_player.guitar.gp_render import native_layout, prepare_gp
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_layout import analyze_layout, plan_camera
+from practice_player.separation.cache import hash_file
 from tests.test_gui import wait_until
 from tests.test_guitar_pro import gp_song
 from tests.test_score_follow_resume import assert_current_measure_visible, settle_view, wheel_score
@@ -97,10 +97,10 @@ def continuous_score(request, tmp_path, monkeypatch):
     def no_analysis(*_args, **_kwargs):
         pytest.fail("Following must use existing geometry without recognition or realignment")
 
-    monkeypatch.setattr("practice_player.score_geometry.detect_pdf_layout", no_analysis)
-    monkeypatch.setattr("practice_player.score_layout.analyze_layout", no_analysis)
-    monkeypatch.setattr("practice_player.score_layout.plan_camera", no_analysis)
-    monkeypatch.setattr("practice_player.gp_render.native_layout", no_analysis)
+    monkeypatch.setattr("practice_player.scores.score_geometry.detect_pdf_layout", no_analysis)
+    monkeypatch.setattr("practice_player.scores.score_layout.analyze_layout", no_analysis)
+    monkeypatch.setattr("practice_player.scores.score_layout.plan_camera", no_analysis)
+    monkeypatch.setattr("practice_player.guitar.gp_render.native_layout", no_analysis)
     yield app, window, request.param
     assert all(hash_file(path) == digest for path, digest in protected.items())
 

@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 from practice_player import __version__  # noqa: E402
-from practice_player.magic_bundle import export_magic  # noqa: E402
+from practice_player.portable.magic_bundle import export_magic  # noqa: E402
 from tests.test_magic_bundle import portable_study  # noqa: E402
 
 

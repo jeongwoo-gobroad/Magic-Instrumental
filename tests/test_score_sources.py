@@ -17,8 +17,8 @@ from pypdf.generic import (
     TextStringObject,
 )
 
-from practice_player import score_sources
-from practice_player.score_sources import embedded_musicxml, read_musicxml_bytes
+from practice_player.scores import score_sources
+from practice_player.scores.score_sources import embedded_musicxml, read_musicxml_bytes
 from tests.test_score import xml_file
 
 

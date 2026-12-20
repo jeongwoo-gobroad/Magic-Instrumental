@@ -14,16 +14,16 @@ from PySide6.QtWidgets import (
     QTableWidget,
 )
 
-from practice_player import gp_render
-from practice_player.cache import hash_file
-from practice_player.gp_collection import recover_gp_timeline
-from practice_player.magic_bundle import export_magic
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.score import ScoreTimeline, load_last_timeline
-from practice_player.score_gui import ScorePanel
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
-from practice_player.timeline_edit import corrected
+from practice_player.desktop.score_gui import ScorePanel
+from practice_player.guitar import gp_render
+from practice_player.guitar.gp_collection import recover_gp_timeline
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.scores.score import ScoreTimeline, load_last_timeline
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.scores.timeline_edit import corrected
+from practice_player.separation.cache import hash_file
 from tests.test_magic_bundle import portable_study
 from tests.test_region_loop import loop_window, wait_until  # noqa: F401
 

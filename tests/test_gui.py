@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QApplication
 
 from app_guard import app_guard
 from practice_player.config import Paths, Settings
-from practice_player.gui import STYLE, Window
-from practice_player.pipeline import process
+from practice_player.desktop.gui import STYLE, Window
+from practice_player.separation.pipeline import process
 
 
 def wait_until(app, condition, timeout=20):
@@ -86,14 +86,14 @@ def test_cancel_stops_worker_and_leaves_ui_usable(tmp_path, monkeypatch):
         script = (
             "import os,sys,subprocess\n"
             f"sys.path.insert(0, {str(ROOT)!r})\n"
-            "from practice_player.windows_job import join_worker_job\n"
+            "from practice_player.runtime.windows_job import join_worker_job\n"
             "join_worker_job(os.environ.pop('MAGIC_WORKER_JOB'))\n"
             f"subprocess.run([sys.executable, '-c', {child!r}])\n"
         )
     else:
         script = "from pathlib import Path\nimport time\nPath('ready').touch()\ntime.sleep(30)\n"
     (tmp_path / "main.py").write_text(script, encoding="utf-8")
-    monkeypatch.setattr("practice_player.gui.ROOT", tmp_path)
+    monkeypatch.setattr("practice_player.desktop.gui.ROOT", tmp_path)
     window = Window(Paths(tmp_path))
     window.start_job([])
     wait_until(app, lambda: (tmp_path / "ready").exists())
@@ -116,7 +116,7 @@ def test_cancel_stops_worker_and_leaves_ui_usable(tmp_path, monkeypatch):
 def test_click_volume_is_independent_persistent_and_does_not_restart_beats(tmp_path, monkeypatch):
     app = QApplication.instance() or QApplication([])
     now = [100.0]
-    monkeypatch.setattr("practice_player.metronome.time.monotonic", lambda: now[0])
+    monkeypatch.setattr("practice_player.playback.metronome.time.monotonic", lambda: now[0])
     paths = Paths(tmp_path)
     window = Window(paths)
     try:

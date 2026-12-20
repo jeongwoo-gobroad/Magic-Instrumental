@@ -13,18 +13,18 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.audio import is_managed_audio
-from practice_player.cache import discover_cached_audio, hash_file
 from practice_player.cli import parser, prepare_audio_options
-from practice_player.combinations import (
+from practice_player.config import MODELS, Paths
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.separation.audio import is_managed_audio
+from practice_player.separation.cache import discover_cached_audio, hash_file
+from practice_player.separation.combinations import (
     combination_cache_key,
     combination_signature,
     process_combination,
 )
-from practice_player.config import MODELS, Paths
-from practice_player.magic_bundle import export_magic
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.variants import (
+from practice_player.separation.variants import (
     ALL_VARIANTS,
     SUPPORTED_VARIANTS,
     canonical_combination,
@@ -55,7 +55,7 @@ class SequentialTestEngine:
 @pytest.fixture
 def sequential_engine(monkeypatch):
     engine = SequentialTestEngine()
-    monkeypatch.setattr("practice_player.engine.separate_stems", engine)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", engine)
     return engine
 
 
@@ -117,7 +117,7 @@ def test_combination_reuse_and_discovery_are_verified_and_do_not_infer(
     first = process_combination(tone, "no_vocals_guitar", "auto", "cpu", True, paths)
     renamed = tmp_path / "same-content.wav"
     shutil.copyfile(tone, renamed)
-    monkeypatch.setattr("practice_player.engine.separate_stems", forbidden)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", forbidden)
     hit = process_combination(renamed, "no_vocals_guitar", "auto", "cuda", True, paths)
     assert hit == replace(first, cached=True)
     before = {path.relative_to(paths.root): path.read_bytes()
@@ -250,7 +250,7 @@ def test_real_preparation_export_import_preserves_combination(
 
 
 def test_combination_cannot_be_disguised_as_legacy_format_four(tmp_path):
-    from practice_player.magic_import import _validate_manifest
+    from practice_player.portable.magic_import import _validate_manifest
 
     # Identity validation is performed before decoding or touching any referenced member.
     identity = {"id": "no_vocals_guitar", "label": "combined", "mode": "without",
@@ -306,12 +306,12 @@ def test_failed_stage_never_publishes_combination(tone, tmp_path, sequential_eng
             raise RuntimeError("cancelled")
         return engine(source, output, settings, *args, **kwargs)
 
-    monkeypatch.setattr("practice_player.engine.separate_stems", interrupted)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", interrupted)
     with pytest.raises(RuntimeError, match="cancelled"):
         process_combination(tone, "no_vocals_guitar", "auto", "cpu", False, paths)
     assert "no_vocals_guitar" not in discover_cached_audio(tone, paths)["variants"]
     assert len(engine.calls) == 1
-    monkeypatch.setattr("practice_player.engine.separate_stems", engine)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", engine)
     result = process_combination(tone, "no_vocals_guitar", "auto", "cpu", False, paths)
     assert result.selected_variant == "no_vocals_guitar"
     assert len(engine.calls) == 2

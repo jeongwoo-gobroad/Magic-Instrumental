@@ -232,7 +232,7 @@ def test_packaged_helper_is_reproducible_and_compatible_with_existing_updater(tm
     build_release.build(root)
     baseline = (root / "dist/PUBLIC_FILES.json").read_bytes()
     monkeypatch.setattr(repair, "BASELINE_MANIFEST_SHA256", repair.digest(baseline))
-    changed = root / "practice_player/score_gui.py"
+    changed = root / "practice_player/desktop/score_gui.py"
     changed.write_bytes(changed.read_bytes() + b"\n# Authored repair packaging probe.\n")
     files = builder.build(root, baseline, "a" * 40)
     first = {p.name: p.read_bytes() for p in files}

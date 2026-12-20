@@ -4,9 +4,9 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QColorDialog
 
 from practice_player.config import Paths
-from practice_player.gui import STYLE, Window
-from practice_player.theme import saved_colors, stylesheet
-from practice_player.theme_dialog import ThemeColorsDialog
+from practice_player.desktop.gui import STYLE, Window
+from practice_player.desktop.theme import saved_colors, stylesheet
+from practice_player.desktop.theme_dialog import ThemeColorsDialog
 
 
 def test_invalid_colors_and_one_pass_substitution(tmp_path):

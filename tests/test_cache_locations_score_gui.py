@@ -9,12 +9,12 @@ from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from practice_player.cache import hash_file
-from practice_player.cache_locations import SETTINGS_NAME, save_cache_locations
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_gui import ScorePanel
+from practice_player.desktop.score_gui import ScorePanel
+from practice_player.runtime.cache_locations import SETTINGS_NAME, save_cache_locations
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.separation.cache import hash_file
 from tests.test_pdf_only_analysis import score_pdf
 
 
@@ -122,8 +122,8 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
     from PySide6.QtWidgets import QDialog
 
     from practice_player.config import Settings
-    from practice_player.gui import Window
-    from practice_player.pipeline import process
+    from practice_player.desktop.gui import Window
+    from practice_player.separation.pipeline import process
     from tests.test_gui import wait_until
     from tests.test_magic_bundle import portable_study
 
@@ -179,7 +179,7 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
             assert control.isEnabled()
             if control is panel.parts:
                 QTest.mouseClick(control, Qt.MouseButton.LeftButton)
-                assert control.view().isVisible()
+                wait_until(app, control.view().isVisible, timeout=3)
                 control.hidePopup()
             elif control in (panel.analyze, panel.review):
                 opened = []

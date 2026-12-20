@@ -12,11 +12,11 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractSlider, QApplication
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.gui import STYLE, Window
-from practice_player.score import ScoreTimeline
-from practice_player.score_view import rendered_size
+from practice_player.desktop.gui import STYLE, Window
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_view import rendered_size
+from practice_player.separation.cache import hash_file
 from tests.test_gui import wait_until
 
 
@@ -122,9 +122,9 @@ def resume_score(tmp_path, monkeypatch):
     def forbidden(*_args, **_kwargs):
         pytest.fail("Following must not analyze the score or rebuild camera paths")
 
-    monkeypatch.setattr("practice_player.score_geometry.detect_pdf_layout", forbidden)
-    monkeypatch.setattr("practice_player.score_layout.analyze_layout", forbidden)
-    monkeypatch.setattr("practice_player.score_layout.plan_camera", forbidden)
+    monkeypatch.setattr("practice_player.scores.score_geometry.detect_pdf_layout", forbidden)
+    monkeypatch.setattr("practice_player.scores.score_layout.analyze_layout", forbidden)
+    monkeypatch.setattr("practice_player.scores.score_layout.plan_camera", forbidden)
     try:
         yield app, window, path
         assert all(hash_file(file) == digest for file, digest in protected.items())

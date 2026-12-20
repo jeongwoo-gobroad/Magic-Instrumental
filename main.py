@@ -16,7 +16,7 @@ if __name__ == "__main__":
     try:
         job = os.environ.pop("MAGIC_WORKER_JOB", None)
         if sys.platform == "win32" and job:
-            from practice_player.windows_job import join_worker_job
+            from practice_player.runtime.windows_job import join_worker_job
             join_worker_job(job)
         with app_guard(project):
             from practice_player.cli import main

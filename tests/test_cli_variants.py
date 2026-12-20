@@ -10,11 +10,11 @@ from dataclasses import replace
 import pytest
 import soundfile as sf
 
-from practice_player.cache import discover_cached_audio, hash_file
 from practice_player.cli import parser, prepare_audio_options
 from practice_player.config import ROOT, Paths, Settings
-from practice_player.pipeline import Result, process
-from practice_player.variants import SUPPORTED_VARIANTS, AudioVariant, supported_variants
+from practice_player.separation.cache import discover_cached_audio, hash_file
+from practice_player.separation.pipeline import Result, process
+from practice_player.separation.variants import SUPPORTED_VARIANTS, AudioVariant, supported_variants
 from tests.test_audio_variants import KeysSynthEngine, SixStemEngine
 
 
@@ -40,8 +40,8 @@ def recipes(tmp_path, monkeypatch):
         calls.append((source, settings, paths, report, options))
         return results[settings.model]
 
-    monkeypatch.setattr("practice_player.pipeline.process", run)
-    monkeypatch.setattr("practice_player.cache.hash_file", lambda _: "a" * 64)
+    monkeypatch.setattr("practice_player.separation.pipeline.process", run)
+    monkeypatch.setattr("practice_player.separation.cache.hash_file", lambda _: "a" * 64)
     return calls, results
 
 
@@ -115,7 +115,7 @@ def test_one_option_keeps_only_ready_versions_from_the_assigned_recipe(
 def test_original_only_ignores_manual_separation_model_and_explicit_cuda(
     tone, tmp_path, monkeypatch, model,
 ):
-    from practice_player import pipeline
+    from practice_player.separation import pipeline
 
     calls, process = [], pipeline.process
 
@@ -127,7 +127,7 @@ def test_original_only_ignores_manual_separation_model_and_explicit_cuda(
         raise AssertionError("An original-only request must not invoke a separation model")
 
     monkeypatch.setattr(pipeline, "process", record)
-    monkeypatch.setattr("practice_player.engine.separate_stems", forbidden)
+    monkeypatch.setattr("practice_player.separation.engine.separate_stems", forbidden)
     result = prepare_audio_options(
         tone, model, "cuda", False, Paths(tmp_path / "project"), lambda *_: None,
         variant_id="original", offline=True,
@@ -334,7 +334,7 @@ def test_cached_audio_cli_and_batch_run_without_ml_imports(tone, tmp_path, fake_
     script = """
 import sys
 from practice_player.cli import main
-sys.modules['practice_player.engine'] = None
+sys.modules['practice_player.separation.engine'] = None
 sys.modules['torch'] = None
 sys.modules['pymss'] = None
 raise SystemExit(main(sys.argv[1:]))
@@ -356,7 +356,7 @@ raise SystemExit(main(sys.argv[1:]))
 
 
 def test_discovery_rechecks_input_bytes(tone, tmp_path, monkeypatch):
-    from practice_player import cache
+    from practice_player.separation import cache
 
     def changed(*_args, **_kwargs):
         with tone.open("ab") as output:
@@ -371,7 +371,7 @@ def test_discovery_rechecks_input_bytes(tone, tmp_path, monkeypatch):
 def test_preparation_rechecks_source_after_collecting_other_cached_variants(
     tone, tmp_path, fake_engine, monkeypatch,
 ):
-    from practice_player import cache
+    from practice_player.separation import cache
 
     paths = Paths(tmp_path / "project")
     cached = process(tone, Settings("leap"), paths, runner=fake_engine)

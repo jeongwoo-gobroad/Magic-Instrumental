@@ -16,13 +16,13 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from practice_player.cache import hash_file  # noqa: E402
-from practice_player.combinations import process_combination  # noqa: E402
 from practice_player.config import Settings  # noqa: E402
-from practice_player.gui import CacheLocationsDialog, Window, export_variant_request  # noqa: E402
-from practice_player.magic_bundle import export_magic  # noqa: E402
-from practice_player.pipeline import process  # noqa: E402
-from practice_player.score_layout import analyze_scroll  # noqa: E402
+from practice_player.desktop.gui import CacheLocationsDialog, Window, export_variant_request  # noqa: E402
+from practice_player.portable.magic_bundle import export_magic  # noqa: E402
+from practice_player.scores.score_layout import analyze_scroll  # noqa: E402
+from practice_player.separation.cache import hash_file  # noqa: E402
+from practice_player.separation.combinations import process_combination  # noqa: E402
+from practice_player.separation.pipeline import process  # noqa: E402
 from tests.test_audio_variants import SixStemEngine  # noqa: E402
 from tests.test_magic_bundle import portable_study  # noqa: E402
 

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from practice_player import omr_install as installer
-from practice_player import omr_runtime as runtime
-from practice_player.msi_extract import file_layout
+from practice_player.runtime import omr_install as installer
+from practice_player.runtime import omr_runtime as runtime
+from practice_player.runtime.msi_extract import file_layout
 
 
 def test_download_rejects_bad_bytes_and_never_publishes(monkeypatch, tmp_path):
@@ -110,7 +110,7 @@ def test_failed_verification_keeps_previous_install_and_does_not_publish(monkeyp
 
 
 def test_managed_program_precedes_path_but_explicit_override_wins(monkeypatch, tmp_path):
-    from practice_player import score_analysis
+    from practice_player.scores import score_analysis
 
     managed = runtime.executable(tmp_path)
     managed.parent.mkdir(parents=True)

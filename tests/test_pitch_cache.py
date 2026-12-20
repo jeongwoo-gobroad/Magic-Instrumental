@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.transpose import PITCH_VERSION, prepare_pitch
+from practice_player.separation.cache import hash_file
+from practice_player.separation.transpose import PITCH_VERSION, prepare_pitch
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def metadata(target):
 
 
 def test_existing_valid_v1_pitch_cache_is_reused_without_reencoding(source_audio, monkeypatch):
-    import practice_player.transpose as module
+    import practice_player.separation.transpose as module
 
     source, paths = source_audio
     target = prepare_pitch(source, paths, 2)
@@ -60,7 +60,7 @@ def test_existing_valid_v1_pitch_cache_is_reused_without_reencoding(source_audio
     ],
 )
 def test_wrong_recipe_identity_rebuilds_a_matching_hash_cache(source_audio, change, monkeypatch):
-    import practice_player.transpose as module
+    import practice_player.separation.transpose as module
 
     source, paths = source_audio
     target = prepare_pitch(source, paths, 2)
@@ -122,7 +122,7 @@ def test_hash_consistent_wrong_clock_or_nonfinite_output_is_rebuilt(source_audio
 def test_source_change_during_encoding_preserves_previous_cache_and_user_exports(
     source_audio, monkeypatch
 ):
-    import practice_player.transpose as module
+    import practice_player.separation.transpose as module
 
     source, paths = source_audio
     target = prepare_pitch(source, paths, 2)
@@ -149,7 +149,7 @@ def test_source_change_during_encoding_preserves_previous_cache_and_user_exports
 
 
 def test_source_change_while_validating_a_hit_is_detected(source_audio, monkeypatch):
-    import practice_player.transpose as module
+    import practice_player.separation.transpose as module
 
     source, paths = source_audio
     target = prepare_pitch(source, paths, 2)
@@ -211,7 +211,7 @@ def test_managed_pitch_symlinks_do_not_write_outside_the_cache(source_audio, tmp
 def test_symlink_installed_during_conversion_is_rejected_before_publication(
     source_audio, tmp_path, monkeypatch
 ):
-    import practice_player.transpose as module
+    import practice_player.separation.transpose as module
 
     source, paths = source_audio
     outside = tmp_path / "external.wav"

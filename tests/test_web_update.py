@@ -225,6 +225,42 @@ def cached_digest(page, url):
     }""", url)
 
 
+def test_tab_and_install_icons_work_offline(page, update_server):
+    build = update_server.builds["old"]
+    wait_for_initial_install(page, build, update_server)
+    page.context.set_offline(True)
+    page.reload()
+    manifest_url = page.locator('link[rel="manifest"]').get_attribute("href")
+    manifest = page.evaluate("async url => (await fetch(url)).json()", manifest_url)
+    icons = {icon["sizes"]: icon["src"] for icon in manifest["icons"]}
+    assert page.locator('link[rel="apple-touch-icon"]').get_attribute("href") == icons["192x192"]
+    fallback = page.locator('link[rel="icon"][type="image/png"]')
+    assert fallback.get_attribute("href") == icons["192x192"]
+    for size in (192, 512):
+        src = icons[f"{size}x{size}"]
+        assert cached_digest(page, src) == hashlib.sha256(build["files"][src]).hexdigest()
+        assert page.evaluate("""async src => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return [image.naturalWidth, image.naturalHeight];
+        }""", src) == [size, size]
+
+    favicon = page.locator('link[rel="icon"][type="image/svg+xml"][sizes="any"]')
+    assert favicon.evaluate("""async link => {
+        const image = new Image(16, 16);
+        image.src = link.href;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 16;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0, 16, 16);
+        const pixels = ctx.getImageData(0, 0, 16, 16).data;
+        const reds = pixels.filter((_, i) => i % 4 === 0 && pixels[i + 3] === 255);
+        return pixels[3] < 50 && Math.max(...reds) - Math.min(...reds) > 100;
+    }""")
+
+
 def verify_landing_layout(page):
     root = Path(__file__).resolve().parents[1]
     player_url = "https://jeongwoo-gobroad.github.io/Magic-Instrumental/"

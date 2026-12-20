@@ -4,12 +4,14 @@ import hashlib
 import re
 import shutil
 import stat
+import subprocess
+import sys
 import zipfile
 
 import pytest
 
 from practice_player import __version__
-from tools.build_release import ROOT, build, public_files
+from tools.build_release import PACKAGES, ROOT, build, public_files
 
 
 def test_committed_web_version_and_integrity_match_release():
@@ -34,6 +36,17 @@ def test_committed_web_version_and_integrity_match_release():
     assert f"integrity: 'sha256-{base64.b64encode(digest).decode()}'" in worker
 
 
+def test_landing_links_match_release_and_offer_the_standalone_migration():
+    html = (ROOT / "landing/index.html").read_text(encoding="utf-8")
+    version = f"v{__version__}"
+    prefix = f"https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/{version}"
+    assert f'href="{prefix}/Magic-Instrumental-{__version__}.zip"' in html
+    assert f'href="{prefix}/Magic-Instrumental-Updater.zip"' in html
+    assert f"/{version}/docs/images/web-hero.png" in html
+    assert f"{version} · Mac / Windows" in html
+    assert "새 업데이트 도구" in html and 'href="#update"' in html
+
+
 def test_public_bundle_excludes_media_settings_and_preserves_launch_modes(tmp_path):
     for source in public_files():
         target = tmp_path / source.relative_to(ROOT)
@@ -48,6 +61,19 @@ def test_public_bundle_excludes_media_settings_and_preserves_launch_modes(tmp_pa
         path.write_text("private data", encoding="utf-8")
     with zipfile.ZipFile(build(tmp_path)) as archive:
         names = archive.namelist()
+        root = tmp_path / "isolated"
+        archive.extractall(root)
+        installed = root / f"Magic-Instrumental-{__version__}"
+        app = installed / "practice_player"
+        assert {p.stem for p in app.glob("*.py")} == {"cli", "config", "__init__"}
+        assert {p.name for p in app.iterdir() if p.is_dir()} == {*PACKAGES, "assets"}
+        for package in PACKAGES:
+            assert (app / package / "__init__.py").is_file()
+        probe = subprocess.run(
+            [sys.executable, "main.py", "--version"], cwd=installed, text=True,
+            capture_output=True, check=True,
+        )
+        assert __version__ in probe.stdout
         assert not any("Private" in name or "private" in name for name in names)
         assert not any(name.endswith(("ui.ini", "windows.txt", ".env")) for name in names)
         command = next(

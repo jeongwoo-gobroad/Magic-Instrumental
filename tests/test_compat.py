@@ -2,7 +2,7 @@
 import pytest
 import torch
 
-from practice_player.compat import sum_bands
+from practice_player.separation.compat import sum_bands
 
 
 @pytest.mark.parametrize("device", ["cpu", "mps"])

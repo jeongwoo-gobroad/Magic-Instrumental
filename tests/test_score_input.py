@@ -5,12 +5,12 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_geometry import find_staves, ink_mask, page_geometry
-from practice_player.score_input import OMR_VERSION, prepare_omr_input
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_geometry import find_staves, ink_mask, page_geometry
+from practice_player.scores.score_input import OMR_VERSION, prepare_omr_input
+from practice_player.separation.cache import hash_file
 from tests.test_score import xml_file
 from tests.test_score_geometry import vector_pdf
 
@@ -82,7 +82,7 @@ def test_legacy_omr_cache_is_not_reused_and_new_cache_skips_omr(tmp_path, tone, 
         }))
         return xml
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", omr)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", omr)
     first = analyze_score(tone, pdf, paths, mode="tempo")
     second = analyze_score(tone, pdf, paths, mode="tempo")
     assert first == second and len(calls) == 1

@@ -18,7 +18,7 @@ import urllib.request
 import uuid
 import zipfile
 from contextlib import ExitStack, contextmanager
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from app_guard import app_guard
 
@@ -28,6 +28,57 @@ RELEASES = f"https://github.com/{REPO}/releases/download/"
 MAX_ARCHIVE = 80 * 1024 * 1024
 MAX_EXPANDED = 160 * 1024 * 1024
 DATA_DIRS = {"targets", "score_targets", "processed", "models"}
+APP_PACKAGES = {"desktop", "playback", "separation", "guitar", "scores", "portable", "runtime"}
+# Match original v3.6.1 release bytes before retiring a flat module.
+# Keep these pins in the standalone updater, independent of the incoming manifest.
+LEGACY_MODULES = {
+    "annotation_archive.py": "20fd629359aec3ac06f7b96699383d9d503f24d1d12664b727f93e2151dfd749",
+    "annotation_gui.py": "b1154cd1c75703be78b102f3924ef3896fbd63ba1ef40612be864eb9789db18f",
+    "annotations.py": "02de6997d963d95de507bde171970e65c447d9075471f5172c4d58a3833ad23c",
+    "audio.py": "61d2a9d2450f2d3dc9b851ba50f4d77d06e610f333307c9bde612cdf073e3142",
+    "cache.py": "68022c23c7a4cda600af0c634b0cbe641e43c52e5c70cbc7943cff158bcc9ec5",
+    "cache_locations.py": "d416a8d89df6b695d24539ce4d43358896c6b5e4dbe147d41faeaf130fc46c12",
+    "combinations.py": "ed5d7ae8335787b2c61f56834e44798c0ce037f2d2f58d685fe8bd708f9712d3",
+    "compat.py": "c5d98c9e2cdd8d9015d62d773817bd93765fed8fbc5c591d4cbebf51b09e8707",
+    "count_in.py": "d06c5210c4b656f24e82109ffc94e3aecea1b0981593c0cfd7f0f91b4d3bd9c8",
+    "engine.py": "423c1b36846c1a196418df43be90f1282d09b14bfdd58c9a7c52339bde7aa085",
+    "floating_transport.py": "9252e1279c6feb9e570a6d41d9a62a4f76c6d21530c8a973d58b6b7a5e0d0578",
+    "gp_collection.py": "d4cfd71ed3709175fc5b3f48c5e2a832351a8907c673cd21c7db2fae4030cff4",
+    "gp_encoding.py": "0bce5e148f1ea26b5aaf25bc56cc15dd99412bdd5b4368134ac0585aaa020bc6",
+    "gp_render.py": "ec92b3a8b86748adefb427290a83d4429d285dcca6c7d69b473495c768e39b69",
+    "gp_text.py": "582b375f5c0383faf62b9007ea993c544ea9194cbc595d15374b65770d08d51b",
+    "gui.py": "d36d11c85eec540a9899dd4a4132796118d2d6b7ff26c9c6bf93c9af3563c70e",
+    "guitar_pro.py": "4437350c9269e924d09d03645913c55873cd4e4d3525243d1b8331b758b6dc67",
+    "icons.py": "ca9931510d01921e972b1cf48d566181f7e551205c96f2f717882dfd8465644e",
+    "magic_bundle.py": "1533cf42d78978daf752c4640afb04aecf2b7cf4b4dc09d99b2b2df11eb2a54c",
+    "magic_import.py": "b3a44c833ac5c77a6bd8f5c9fed5b18199e89195de6eb4b6edf6d5749fb1039c",
+    "metronome.py": "3e4edfccad9227f26c667c87663776dd7ff63b9f6d5b08052de8011f09f08087",
+    "models.py": "59a620f789412c7c3c3f4b5f07c6cd15f24cb4d40036814f313e793a74abde66",
+    "msi_extract.py": "8a2a0e49a65b16c17102619ed38ce4f8d4490c16ed151fff6b6fcc4733e65cc0",
+    "omr_install.py": "f1dce74dd04cfe797c2068a14cfe0135beaabac095cdfd665ecd68bd55f88e01",
+    "omr_runtime.py": "81fd4a309a3c5ce535b97db82771b5d9e308a56c97138644c710c8cb629afdd8",
+    "page_images.py": "bf8f075e240577220b4274a30b2f7edc26dfaa936e02a22654a7ee5036f71633",
+    "pipeline.py": "942a9d0e7296713fe985a53e58dc157b1f28a1238ece4e6eb3ea987e96499cf8",
+    "region_loop.py": "bf48502a9dce8fbe6ed01b3e8440ba7a53764207e9a6ea2c42f12aa8f1699fd9",
+    "release_check.py": "c41ac8923a784318f8fdbe4a244e4bf770118155cc99470014543fad9cb3d916",
+    "score.py": "4b7b59e6d39f734d32ef9195c1718013750124fee540092ac19a9c52c4cd6e56",
+    "score_analysis.py": "02a2ccfb7f6c834dd16dfcc985f95b012bca1101e6a0f904fb145d325e4c1d31",
+    "score_geometry.py": "9c35f005591cbf95ed22ceb69bce818012d64f551acc4291b1ac13cc1fba8485",
+    "score_gui.py": "5951ea78d6da465f53b28225f206627bf50275c9b34148d08c7a04d6ee5e8769",
+    "score_input.py": "722a6ccea04a7c3ddda51a9a0d3be8b692f6c50d27ef67aae07268c0531cbb57",
+    "score_layout.py": "6f5994c26aa2ae7bffab94c53c7a2a605ea49e3955569c903f766755c4a7f260",
+    "score_sources.py": "7a06aae586624b832866bc0804520faa85ed9777d6bb65e22b82e0f5c2300f81",
+    "score_symbols.py": "1ba3dfb5371406b56e41cf01a5912e547c552657e38f62ea3162ebf3fe0bbff1",
+    "score_view.py": "0f5d6c7168046b9a2abd4c4a52cc2adf8fd31cbc956b2745d2118410e16a2963",
+    "theme.py": "100bf6a356c7c01576a2e83c99c8e6d11ceba9451bbaf0f0d857aefa92cf2b75",
+    "theme_dialog.py": "35103ee352b6d5708dc94023e4381fa062c1e8b2348d81c2e75ff8df5045fb75",
+    "timeline_edit.py": "cd45732c5b4f12c928505a13b1176fb76df42901d0523c75d5743990438db2c9",
+    "timeline_gui.py": "cffb23768de09246cd0332709940fbc859bc6fbaa53e013e7522fe3a07d28cf3",
+    "transpose.py": "d320b48abbfa33344d72d36665e145ddcbfd00998d1f3c42f48293f02c5d5dfb",
+    "updates.py": "baf4e816acbf9bf244f83c86b6342899510b510e98da8ecfc46660947dd5d27a",
+    "variants.py": "3aa59415cb140f99bcc7007d7f44bdf9416b5fb886074224183b994b831f9898",
+    "windows_job.py": "120246bdc4a0202382ea45fe69afde532b7982e96323a9928957f349b6286a39",
+}
 ROOT_FILES = {
     ".gitattributes",
     ".gitignore",
@@ -77,9 +128,10 @@ def public_path(name: str) -> bool:
     """Defense in depth: release metadata cannot authorize writes to private data."""
     p = PurePosixPath(name)
     if (
-        not name
+        not p.parts
         or p.is_absolute()
         or p.as_posix() != name
+        or PureWindowsPath(name).is_reserved()
         or any(c in name for c in ("\\", ":", "\x00"))
         or any(part in {".", ".."} or part.endswith((" ", ".")) for part in p.parts)
     ):
@@ -88,10 +140,17 @@ def public_path(name: str) -> bool:
         return name == f"{p.parts[0]}/.gitkeep"
     if len(p.parts) == 1:
         return name in ROOT_FILES
+    if p.suffix == ".py" and not re.fullmatch(r"[a-z_][a-z_0-9]*\.py", p.name):
+        return False
+    if p.parts[0] == "practice_player" and p.suffix == ".py":
+        if len(p.parts) == 2:
+            # Pending journals from the previous layout still need these paths.
+            return p.name in {"__init__.py", "cli.py", "config.py"} or p.name in LEGACY_MODULES
+        return len(p.parts) == 3 and p.parts[1] in APP_PACKAGES
     if len(p.parts) == 2:
         directory, filename = p.parts
         return (
-            directory in {"practice_player", "tests", "tools"}
+            directory in {"tests", "tools"}
             and p.suffix == ".py"
             or directory == "docs"
             and p.suffix == ".md"
@@ -334,6 +393,9 @@ def restore_pending(root: Path, installer=setup):
         name = record["path"]
         target = safe_target(root, name)
         if record["existed"]:
+            if record.get("retired") and target.exists():
+                # 삭제 전 중단됐거나 사용자가 그 자리에 새 파일을 만들었다.
+                continue
             atomic_copy(root / ".magic-updates" / journal["transaction"] / "backup" / name, target)
         else:
             target.unlink(missing_ok=True)
@@ -343,14 +405,46 @@ def restore_pending(root: Path, installer=setup):
     pending.unlink()
 
 
+def _file_digest(path: Path) -> str:
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def _retired_modules(root: Path, stage: Path, names: set[str]) -> dict[str, str]:
+    """Only migrate known flat files when their packaged replacements are present."""
+    if not version(installed_version(root)) < (3, 6, 2) <= version(installed_version(stage)):
+        return {}
+    for name in names:
+        parts = PurePosixPath(name).parts
+        if len(parts) == 3 and parts[0] == "practice_player" and parts[1] in APP_PACKAGES:
+            target = safe_target(root, name)
+            if target.is_file() and _file_digest(target) != _file_digest(stage / name):
+                raise ValueError(f"새 프로그램 경로에 기존 파일이 있습니다. 확인해 주세요: {name}")
+    retired = {}
+    for filename, digest in LEGACY_MODULES.items():
+        old = f"practice_player/{filename}"
+        if old in names or not any(
+            f"practice_player/{package}/{filename}" in names
+            and f"practice_player/{package}/__init__.py" in names
+            for package in APP_PACKAGES
+        ):
+            continue
+        target = safe_target(root, old)
+        if target.is_file() and _file_digest(target) == digest:
+            retired[old] = digest
+    return retired
+
+
 def apply_release(root: Path, stage: Path, names: list[str], installer=setup):
     transaction = uuid.uuid4().hex
     backup = root / ".magic-updates" / transaction / "backup"
     records = []
-    # Finish all backups before the first program-file change.
     for name in names:
         if not public_path(name) or PurePosixPath(name).parts[0] in DATA_DIRS:
             raise ValueError("프로그램 파일만 교체할 수 있습니다.")
+    retired = _retired_modules(root, stage, set(names))
+    # Finish all backups before the first program-file change.
+    for name in [*names, *retired]:
         target = safe_target(root, name)
         existed = target.exists()
         if existed and not target.is_file():
@@ -360,13 +454,21 @@ def apply_release(root: Path, stage: Path, names: list[str], installer=setup):
             saved = backup / name
             saved.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, saved)
-            record["sha256"] = hashlib.sha256(saved.read_bytes()).hexdigest()
+            record["sha256"] = _file_digest(saved)
+        if name in retired:
+            if record.get("sha256") != retired[name]:
+                raise ValueError(f"백업 중 이전 프로그램 파일이 변경되었습니다: {name}")
+            record["retired"] = True
         records.append(record)
     journal = {"transaction": transaction, "files": records, "setup_started": False}
     save_journal(root, journal)
     try:
         for name in names:
             atomic_copy(stage / name, safe_target(root, name))
+        for name, digest in retired.items():
+            target = safe_target(root, name)
+            if target.is_file() and _file_digest(target) == digest:
+                target.unlink()
         journal["setup_started"] = True
         save_journal(root, journal)
         print("실행에 필요한 도구를 확인합니다. 창을 닫지 마세요.", flush=True)

@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from practice_player.cache import hash_file
 from practice_player.config import Settings
-from practice_player.magic_bundle import export_magic
-from practice_player.pipeline import process
+from practice_player.portable.magic_bundle import export_magic
+from practice_player.separation.cache import hash_file
+from practice_player.separation.pipeline import process
 from tests.test_audio_variants import SixStemEngine
 from tests.test_magic_bundle import portable_study
 
@@ -37,7 +37,7 @@ def provenance_request(tmp_path):
 def test_wrong_prepared_provenance_preserves_previous_export_and_originals(
     provenance_request, monkeypatch, field, value,
 ):
-    from practice_player import transpose
+    from practice_player.separation import transpose
 
     request = provenance_request
     output = Path(request["output"])

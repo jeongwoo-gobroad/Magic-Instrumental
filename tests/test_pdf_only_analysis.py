@@ -9,12 +9,12 @@ import pytest
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, NameObject
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
 from tests.test_score import xml_file
 from tests.test_score_geometry import vector_pdf
 
@@ -58,7 +58,7 @@ def test_pdf_without_musicxml_recognizes_bars_and_uses_entered_meter(
     pdf = score_pdf(paths.score_targets / "score.pdf", pattern)
     original = pdf.read_bytes()
     for name in ("run_omr", "parse_notation", "align_audio", "matching_musicxml"):
-        monkeypatch.setattr(f"practice_player.score_analysis.{name}", forbid_notation)
+        monkeypatch.setattr(f"practice_player.scores.score_analysis.{name}", forbid_notation)
     result = analyze_score(
         tone, pdf, paths, mode="pdf", bpm=90, meter_beats=6, meter_unit=8, lead_in=0.5,
     )
@@ -102,7 +102,7 @@ def test_pdf_scroll_reuses_timing_without_xml_and_checks_source_changes(
     plan = ScoreTimeline.load(base)
     plan.data.update(reviewed=True, offset=0.25)
     plan.save(base)
-    monkeypatch.setattr("practice_player.score_layout.matching_musicxml", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_layout.matching_musicxml", forbid_notation)
     profile = view_profile(2, 420, 360)
     result = analyze_scroll(tone, pdf, paths, base, profile)
     view = ScoreTimeline.load(result)
@@ -130,7 +130,7 @@ def test_invalid_pdf_settings_do_not_publish_timing(pdf_study, tone, settings):
 
 
 def test_pdf_change_during_detection_does_not_publish_timing(pdf_study, tone, monkeypatch):
-    from practice_player import score_geometry
+    from practice_player.scores import score_geometry
 
     paths, pdf = pdf_study
     detect = score_geometry.detect_pdf_layout
@@ -171,8 +171,8 @@ def test_pdf_gui_defaults_and_worker_arguments(pdf_study, tone, monkeypatch, sav
     from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QPushButton, QSpinBox
 
     from practice_player.cli import parser
-    from practice_player.gui import Window
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.gui import Window
+    from practice_player.desktop.score_gui import ScorePanel
 
     app = QApplication.instance() or QApplication([])
     paths, pdf = pdf_study
@@ -247,8 +247,8 @@ def omr_failure(*_args, **_kwargs):
 def test_auto_uses_matching_notation_and_preserves_its_cache(pdf_study, tone, monkeypatch):
     paths, pdf = pdf_study
     xml = same_score_xml(paths, pdf)
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_notation)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     result = analyze_score(tone, pdf, paths)
     plan = ScoreTimeline.load(result)
     assert plan.data["signature"]["mode"] == "auto"
@@ -257,7 +257,7 @@ def test_auto_uses_matching_notation_and_preserves_its_cache(pdf_study, tone, mo
     assert plan.data["alignment"]["method"] == "test-note-alignment"
     plan.data.update(reviewed=True, offset=0.2)
     plan.save(result)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", forbid_notation)
     assert analyze_score(tone, pdf, paths) == result
     assert ScoreTimeline.load(result).data["offset"] == 0.2
 
@@ -270,8 +270,8 @@ def test_auto_uses_successful_omr_before_geometry_fallback(pdf_study, tone, monk
         (work / "input.json").write_text('{"method":"pdf-original"}', encoding="utf-8")
         return xml_file(work, [""] * 6)
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", recognized)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", recognized)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     plan = ScoreTimeline.load(analyze_score(tone, pdf, paths))
     assert plan.data["alignment"]["method"] == "test-note-alignment"
     assert "analysis_fallback" not in plan.data
@@ -287,7 +287,7 @@ def test_auto_generated_notation_fallback_immediately_reuses_reviewed_cache(
         (work / "input.json").write_text('{"method":"pdf-original"}', encoding="utf-8")
         return xml_file(work, [""] * 2)
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", recognized)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", recognized)
     result = analyze_score(tone, pdf, paths)
     plan = ScoreTimeline.load(result)
     generated = next(paths.processed.rglob("score.mxl"))
@@ -296,9 +296,9 @@ def test_auto_generated_notation_fallback_immediately_reuses_reviewed_cache(
     plan.data.update(reviewed=True, offset=0.4)
     plan.save(result)
     saved = result.read_bytes()
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_notation)
-    monkeypatch.setattr("practice_player.score_layout.analyze_layout", forbid_notation)
-    monkeypatch.setattr("practice_player.score_geometry.detect_pdf_layout", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_layout.analyze_layout", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_geometry.detect_pdf_layout", forbid_notation)
     assert analyze_score(tone, pdf, paths) == result
     assert result.read_bytes() == saved
 
@@ -307,7 +307,7 @@ def test_auto_generated_notation_fallback_immediately_reuses_reviewed_cache(
 def test_auto_generated_notation_changes_are_not_published(
     pdf_study, tone, monkeypatch, stage,
 ):
-    from practice_player import score_analysis, score_geometry
+    from practice_player.scores import score_analysis, score_geometry
 
     paths, pdf = pdf_study
 
@@ -330,7 +330,9 @@ def test_auto_generated_notation_changes_are_not_published(
             xml.write_bytes(xml.read_bytes() + b"\n")
             raise ValueError("인식 결과와 마디 배치 불일치")
 
-        monkeypatch.setattr("practice_player.score_layout.analyze_layout", changed_recognition)
+        monkeypatch.setattr(
+            "practice_player.scores.score_layout.analyze_layout", changed_recognition
+        )
     else:
         detect = score_geometry.detect_pdf_layout
 
@@ -354,7 +356,7 @@ def test_auto_omr_failure_reuses_fallback_until_request_changes(pdf_study, tone,
         attempts.append(args)
         omr_failure()
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", failed)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", failed)
     result = analyze_score(tone, pdf, paths, bpm=90, meter_beats=6, meter_unit=8)
     plan = ScoreTimeline.load(result)
     assert plan.data["analysis_fallback"]["stage"] == "omr"
@@ -372,7 +374,7 @@ def test_auto_omr_failure_reuses_fallback_until_request_changes(pdf_study, tone,
     assert len(attempts) == 3 and len({result, changed, forced}) == 3
     assert result.read_bytes() == original
     same_score_xml(paths, pdf)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     recovered = ScoreTimeline.load(analyze_score(tone, pdf, paths, **settings))
     assert "analysis_fallback" not in recovered.data
     assert len(attempts) == 3
@@ -381,7 +383,7 @@ def test_auto_omr_failure_reuses_fallback_until_request_changes(pdf_study, tone,
 def test_auto_layout_mismatch_falls_back_to_printed_bars(pdf_study, tone, monkeypatch):
     paths, pdf = pdf_study
     cached_omr(paths, pdf, tone, count=2)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", forbid_notation)
     plan = ScoreTimeline.load(analyze_score(tone, pdf, paths))
     assert len(plan.cues) == 6
     assert plan.data["analysis_fallback"]["stage"] == "layout"
@@ -392,12 +394,12 @@ def test_mismatched_omr_with_repeat_marks_keeps_editable_pdf_timeline(
 ):
     from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QTableWidget
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     paths, pdf = pdf_study
     xml = cached_omr(paths, pdf, tone, count=5)
     before = xml.read_bytes()
-    from practice_player import score_geometry
+    from practice_player.scores import score_geometry
 
     detect = score_geometry.detect_pdf_layout
 
@@ -408,7 +410,7 @@ def test_mismatched_omr_with_repeat_marks_keeps_editable_pdf_timeline(
         return sizes, bars, layout
 
     monkeypatch.setattr(score_geometry, "detect_pdf_layout", with_repeat)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", forbid_notation)
     timing = analyze_score(tone, pdf, paths, bpm=180)
     result = analyze_scroll(tone, pdf, paths, timing, view_profile("page", 640, 420))
     plan = ScoreTimeline.load(result)
@@ -464,8 +466,8 @@ def test_auto_only_note_failure_may_fall_back(pdf_study, tone, monkeypatch, stag
     def failed(*_args, **_kwargs):
         raise ValueError("반복 구조 인식 실패")
 
-    target = ("practice_player.score_analysis.parse_notation" if stage == "notation" else
-              "practice_player.score_symbols.supplement_xml")
+    target = ("practice_player.scores.score_analysis.parse_notation" if stage == "notation" else
+              "practice_player.scores.score_symbols.supplement_xml")
     monkeypatch.setattr(target, failed)
     if stage == "navigation":
         with pytest.raises(ValueError, match="반복 구조"):
@@ -478,12 +480,12 @@ def test_auto_only_note_failure_may_fall_back(pdf_study, tone, monkeypatch, stag
 
 def test_auto_reports_failure_when_both_recognition_paths_fail(pdf_study, tone, monkeypatch):
     paths, pdf = pdf_study
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", omr_failure)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", omr_failure)
 
     def no_geometry(*_args, **_kwargs):
         raise ValueError("마디 경계 불명확")
 
-    monkeypatch.setattr("practice_player.score_geometry.detect_pdf_layout", no_geometry)
+    monkeypatch.setattr("practice_player.scores.score_geometry.detect_pdf_layout", no_geometry)
     with pytest.raises(ValueError, match="마디 경계"):
         analyze_score(tone, pdf, paths)
     assert not list(paths.processed.rglob("timeline.json"))
@@ -496,7 +498,7 @@ def test_auto_does_not_hide_filesystem_errors(pdf_study, tone, monkeypatch, fail
     def failed(*_args):
         raise failure
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", failed)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", failed)
     with pytest.raises(OSError):
         analyze_score(tone, pdf, paths)
     assert not list(paths.processed.rglob("timeline.json"))
@@ -509,7 +511,7 @@ def test_auto_does_not_hide_audio_alignment_or_bad_route(pdf_study, tone, monkey
     def failed(*_args):
         raise ValueError("음원 정렬 실패")
 
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", failed)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", failed)
     with pytest.raises(ValueError, match="음원 정렬"):
         analyze_score(tone, pdf, paths)
     with pytest.raises(ValueError, match="마디 범위"):
@@ -523,14 +525,14 @@ def test_auto_does_not_hide_audio_alignment_or_bad_route(pdf_study, tone, monkey
 ])
 def test_auto_rejects_settings_before_recognition(pdf_study, tone, monkeypatch, settings):
     paths, pdf = pdf_study
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_notation)
     with pytest.raises(ValueError):
         analyze_score(tone, pdf, paths, **settings)
 
 
 def test_auto_missing_explicit_notation_is_an_input_error(pdf_study, tone, monkeypatch):
     paths, pdf = pdf_study
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_notation)
     with pytest.raises(FileNotFoundError):
         analyze_score(tone, pdf, paths, musicxml=paths.score_targets / "missing.musicxml")
 
@@ -544,14 +546,14 @@ def test_auto_changed_source_during_failed_recognition_is_not_published(
         pdf.write_bytes(pdf.read_bytes() + b"\n% changed\n")
         omr_failure()
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", changed)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", changed)
     with pytest.raises(ValueError, match="변경"):
         analyze_score(tone, pdf, paths)
     assert not list(paths.processed.rglob("timeline.json"))
 
 
 def test_auto_checks_notation_source_before_fallback_publication(pdf_study, tone, monkeypatch):
-    from practice_player import score_geometry
+    from practice_player.scores import score_geometry
 
     paths, pdf = pdf_study
     xml = cached_omr(paths, pdf, tone, count=2)
@@ -570,7 +572,7 @@ def test_auto_checks_notation_source_before_fallback_publication(pdf_study, tone
 
 def test_auto_fallback_cache_rechecks_source_bytes(pdf_study, tone, monkeypatch):
     paths, pdf = pdf_study
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", omr_failure)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", omr_failure)
     result = analyze_score(tone, pdf, paths)
     saved = result.read_bytes()
     load = ScoreTimeline.load
@@ -581,7 +583,7 @@ def test_auto_fallback_cache_rechecks_source_bytes(pdf_study, tone, monkeypatch)
         return plan
 
     monkeypatch.setattr(ScoreTimeline, "load", changed)
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", forbid_notation)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", forbid_notation)
     with pytest.raises(ValueError, match="변경"):
         analyze_score(tone, pdf, paths)
     assert result.read_bytes() == saved
@@ -591,10 +593,10 @@ def test_auto_fallback_status_is_visible(pdf_study, tone, monkeypatch):
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     paths, pdf = pdf_study
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", omr_failure)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", omr_failure)
     analyze_score(tone, pdf, paths)
     app = QApplication.instance() or QApplication([])
     panel = ScorePanel(paths)
@@ -624,7 +626,7 @@ def test_pdf_geometry_review_count_is_visible(pdf_study, tone, requires_review):
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     app = QApplication.instance() or QApplication([])
     paths, pdf = pdf_study

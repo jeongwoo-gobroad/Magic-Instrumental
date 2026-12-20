@@ -14,10 +14,10 @@ from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from practice_player import __version__  # noqa: E402
-from practice_player.cache import hash_file  # noqa: E402
-from practice_player.gui import Window  # noqa: E402
-from practice_player.score_layout import analyze_scroll  # noqa: E402
-from practice_player.updates import RELEASES  # noqa: E402
+from practice_player.desktop.gui import Window  # noqa: E402
+from practice_player.runtime.updates import RELEASES  # noqa: E402
+from practice_player.scores.score_layout import analyze_scroll  # noqa: E402
+from practice_player.separation.cache import hash_file  # noqa: E402
 from tests.test_magic_bundle import portable_study  # noqa: E402
 
 

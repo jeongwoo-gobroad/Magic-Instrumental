@@ -16,10 +16,10 @@ import pytest
 import soundfile as sf
 from PIL import Image
 
-from practice_player.audio import run_ffmpeg
 from practice_player.config import Paths
-from practice_player.magic_import import import_magic, load_imported
-from practice_player.score import ScoreTimeline
+from practice_player.portable.magic_import import import_magic, load_imported
+from practice_player.scores.score import ScoreTimeline
+from practice_player.separation.audio import run_ffmpeg
 
 SPECS = {
     "no_vocals": ("without", "vocals"),
@@ -310,7 +310,7 @@ def test_import_preserves_encoded_audio_pages_route_and_originals(tmp_path, vers
 
 
 def test_all_variants_share_grid_and_cache_hit_skips_parsing(tmp_path, monkeypatch):
-    import practice_player.magic_import as module
+    import practice_player.portable.magic_import as module
 
     variants = [(name, "mp3" if index == 0 else "wav") for index, name in enumerate(SPECS)]
     archive = make_package(tmp_path / "all-options", gp=True, variants=variants)
@@ -331,7 +331,7 @@ def test_all_variants_share_grid_and_cache_hit_skips_parsing(tmp_path, monkeypat
 
 @pytest.mark.parametrize("kind", ["pdf", "gp"])
 def test_current_exporter_roundtrips_into_native_portable_plans(tmp_path, kind):
-    from practice_player.magic_bundle import export_magic
+    from practice_player.portable.magic_bundle import export_magic
     from tests.test_magic_variants import variant_study
 
     request, _, _ = variant_study(tmp_path / "export", kind=kind, pitch=2)
@@ -549,7 +549,7 @@ def test_corrupt_assets_and_part_routes_cannot_be_published(tmp_path, fault):
 
 
 def test_mp3_profile_checked_before_decoder(tmp_path, monkeypatch):
-    import practice_player.audio as audio
+    import practice_player.separation.audio as audio
 
     archive = make_package(tmp_path / "mp3", version=3)
 
@@ -615,7 +615,7 @@ def test_tampered_cache_reimports_original_bytes_and_rejects_external_descriptor
 
 
 def test_import_source_change_leaves_existing_import_intact(tmp_path, monkeypatch):
-    import practice_player.magic_import as module
+    import practice_player.portable.magic_import as module
 
     paths = workspace(tmp_path)
     old = import_magic(make_package(tmp_path / "previous"), paths)

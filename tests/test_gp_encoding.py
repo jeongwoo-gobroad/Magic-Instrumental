@@ -9,12 +9,12 @@ from defusedxml import ElementTree as XML
 
 from practice_player.cli import parser
 from practice_player.config import Paths
-from practice_player.gp_collection import prepare_all_gp, prepare_collection
-from practice_player.gp_encoding import GPEncodingError, GPFormatError, read_source
-from practice_player.gp_render import prepare_gp
-from practice_player.guitar_pro import list_tracks, read_gp
-from practice_player.score import ScoreTimeline
-from practice_player.score_analysis import analyze_score
+from practice_player.guitar.gp_collection import prepare_all_gp, prepare_collection
+from practice_player.guitar.gp_encoding import GPEncodingError, GPFormatError, read_source
+from practice_player.guitar.gp_render import prepare_gp
+from practice_player.guitar.guitar_pro import list_tracks, read_gp
+from practice_player.scores.score import ScoreTimeline
+from practice_player.scores.score_analysis import analyze_score
 from tests.test_guitar_pro import gp_song
 
 

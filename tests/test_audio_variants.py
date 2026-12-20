@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.audio import decode, export_tempo, inspect_audio, is_managed_audio
-from practice_player.cache import hash_file, read_cache
 from practice_player.config import Paths, Settings
-from practice_player.pipeline import process
-from practice_player.variants import (
+from practice_player.separation.audio import decode, export_tempo, inspect_audio, is_managed_audio
+from practice_player.separation.cache import hash_file, read_cache
+from practice_player.separation.pipeline import process
+from practice_player.separation.variants import (
     SUPPORTED_VARIANTS,
     recommended_model,
     supported_variants,

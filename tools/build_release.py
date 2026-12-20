@@ -45,7 +45,8 @@ ROOT_FILES = (
     "installers/update-windows.ps1",
     ".github/workflows/checks.yml",
 )
-PATTERNS = ("practice_player/*.py", "tests/*.py", "docs/*.md", "tools/*.py")
+PACKAGES = ("desktop", "playback", "separation", "guitar", "scores", "portable", "runtime")
+PATTERNS = ("tests/*.py", "docs/*.md", "tools/*.py")
 WEB_FILES = (
     "web_player/README.md",
     "web_player/index.html",
@@ -98,6 +99,12 @@ IMAGES = (
 
 def public_files(root: Path = ROOT) -> list[Path]:
     paths = {root / name for name in (*ROOT_FILES, *PLACEHOLDERS, *IMAGES, *WEB_FILES)}
+    app = root / "practice_player"
+    paths.update(app / name for name in ("__init__.py", "cli.py", "config.py"))
+    for package in PACKAGES:
+        folder = app / package
+        paths.add(folder / "__init__.py")
+        paths.update(folder.glob("*.py"))
     for pattern in PATTERNS:
         paths.update(root.glob(pattern))
     for path in sorted(paths):

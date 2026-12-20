@@ -7,9 +7,8 @@ import pytest
 from filelock import FileLock
 from pypdf import PdfWriter
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import (
+from practice_player.scores.score import (
     AUTO_ANALYSIS_VERSION,
     ScoreTimeline,
     atomic_json,
@@ -17,6 +16,7 @@ from practice_player.score import (
     recover_notation_source,
     stale_pdf_fallback,
 )
+from practice_player.separation.cache import hash_file
 from tests.test_score import xml_file
 
 
@@ -136,7 +136,7 @@ def test_no_prior_result_and_missing_pointer_do_not_create_a_new_analysis(saved_
 
 
 def test_recovery_scan_is_bounded(saved_score, monkeypatch):
-    from practice_player import score
+    from practice_player.scores import score
 
     paths, pdf, _, audio_hash, folder, data = saved_score
     save_plan(folder, "previous", data)
@@ -153,7 +153,7 @@ def test_read_only_pointer_still_allows_recovered_timeline(saved_score, monkeypa
     def unavailable(*_args, **_kwargs):
         raise PermissionError("Read-only cache")
 
-    monkeypatch.setattr("practice_player.score.atomic_json", unavailable)
+    monkeypatch.setattr("practice_player.scores.score.atomic_json", unavailable)
     assert load_last_timeline(pdf, paths, audio_hash)[0] == previous
 
 

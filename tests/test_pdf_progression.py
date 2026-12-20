@@ -5,12 +5,12 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline, load_last_timeline
-from practice_player.score_analysis import analyze_score
-from practice_player.score_layout import analyze_scroll
-from practice_player.score_view import view_profile
+from practice_player.scores.score import ScoreTimeline, load_last_timeline
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.scores.score_layout import analyze_scroll
+from practice_player.scores.score_view import view_profile
+from practice_player.separation.cache import hash_file
 from tests.test_score import xml_file
 from tests.test_score_geometry import vector_pdf
 
@@ -30,7 +30,7 @@ def study(tmp_path, monkeypatch):
         pytest.fail("Duration and printed-bar timing must not run OMR or DTW")
 
     for name in ("run_omr", "align_audio"):
-        monkeypatch.setattr(f"practice_player.score_analysis.{name}", unexpected)
+        monkeypatch.setattr(f"practice_player.scores.score_analysis.{name}", unexpected)
     return audio, pdf, paths
 
 
@@ -61,7 +61,7 @@ def test_pdf_mode_switch_carries_sync_to_worker_and_keeps_review(study, monkeypa
     )
 
     from practice_player.cli import main
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     audio, pdf, paths = study
     if with_xml:
@@ -186,7 +186,7 @@ def test_explicit_bar_modes_bypass_matching_xml(study, monkeypatch, mode, method
         pytest.fail("Explicit printed-bar modes must bypass matching notation")
 
     for name in ("matching_musicxml", "parse_notation"):
-        monkeypatch.setattr(f"practice_player.score_analysis.{name}", unexpected)
+        monkeypatch.setattr(f"practice_player.scores.score_analysis.{name}", unexpected)
     base = analyze_score(*study, mode=mode, bpm=120, lead_in=0.5, meter_beats=3, start_offset=-0.25)
     plan = ScoreTimeline.load(base)
     assert plan.data["notation_source"]["method"] == "pdf-geometry"
@@ -227,3 +227,118 @@ def test_invalid_duration_keeps_last_timeline(study, settings):
         analyze_score(*study, mode="duration", **settings)
     assert load_last_timeline(pdf, paths, hash_file(audio))[0] == previous
     assert previous.read_bytes() == before
+
+
+@pytest.mark.parametrize("mode", ["tempo", "pdf", "duration", "pdf-duration"])
+def test_pdf_coda_precedes_fixed_or_duration_timing(study, mode, monkeypatch):
+    audio, pdf, paths = study
+    vector_pdf(pdf, [
+        ((700, 500), [(250, [40, 240, 440, 640], [(245, "Segno"), (560, "To Coda")])], [5]),
+        ((700, 500), [(250, [40, 240, 440, 640], [(125, "D.S. al Coda"), (245, "Coda")])], [5]),
+    ])
+    original = pdf.read_bytes()
+    if mode == "tempo":
+        def no_notes(*args):
+            raise RuntimeError("No reliable notes in this fixture")
+        monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", no_notes)
+    options = dict(mode=mode, bpm=90, meter_beats=6, meter_unit=8, lead_in=0.5, start_offset=-0.15)
+    base = analyze_score(*study, **options)
+    assert analyze_score(*study, **options) == base
+    view = analyze_scroll(audio, pdf, paths, base, view_profile("page", 640, 420))
+    plan = ScoreTimeline.load(view)
+    step = 1.5 if "duration" in mode else 2
+    assert plan.data["signature"]["mode"] == mode
+    assert plan.data["alignment"]["route_source"] == "pdf-symbols"
+    assert [c["source_index"] for c in plan.cues] == [0, 1, 2, 3, 1, 2, 4, 5]
+    assert [c["visit"] for c in plan.cues] == [1, 1, 1, 1, 2, 2, 1, 1]
+    assert plan.starts == [0.5 + step * i for i in range(8)]
+    assert plan.end == 0.5 + 8 * step
+    assert plan.index_at(0.35 + 6 * step, plan.data["offset"]) == 6
+    assert [f["page"] for f in plan.data["scroll"]["frames"]] == [0, 0, 0, 1, 0, 0, 1, 1]
+    assert pdf.read_bytes() == original
+
+
+def test_partial_pdf_jump_is_visible_and_manual_route_wins(study):
+    _, pdf, _ = study
+    vector_pdf(pdf, [
+        ((700, 500), [(250, [40, 240, 440, 640], [(470, "D.S. al Coda")])], [5]),
+    ])
+    path = analyze_score(*study, mode="pdf")
+    plan = ScoreTimeline.load(path)
+    assert plan.data["alignment"]["route_review"]
+    assert "보정 필요" in plan.data["warnings"][0]
+    assert [c["source_index"] for c in plan.cues] == [0, 1, 2]
+    manual = ScoreTimeline.load(analyze_score(*study, mode="pdf", route_override="1-2,1-3"))
+    assert manual.data["alignment"]["route_source"] == "manual"
+    assert [c["source_index"] for c in manual.cues] == [0, 1, 0, 1, 2]
+
+
+@pytest.mark.parametrize("old,reviewed,keep", [(False, False, True), (True, False, False),
+                                               (True, True, True)])
+def test_previous_linear_timing_does_not_hide_navigation(study, monkeypatch, old, reviewed, keep):
+    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog
+
+    from practice_player.desktop.score_gui import ScorePanel
+
+    audio, pdf, paths = study
+    path = analyze_score(*study, mode="pdf")
+    plan = ScoreTimeline.load(path)
+    if old:
+        plan.data["signature"].pop("pdf_symbols")
+    plan.data["reviewed"] = reviewed
+    plan.save(path)
+    before = path.read_bytes()
+    app = QApplication.instance() or QApplication([])
+    panel = ScorePanel(paths)
+    panel.audio, panel.source_hash = audio, hash_file(audio)
+
+    def inspect(dialog):
+        reuse = dialog.findChild(QCheckBox, "scoreReuseTiming")
+        assert reuse.isChecked() == keep
+        assert dialog.findChild(QComboBox, "scoreAlignmentMode").currentData() == "tempo"
+        assert dialog.findChild(QCheckBox, "scorePdfBarsOnly").isChecked() == keep
+        return QDialog.DialogCode.Rejected
+
+    monkeypatch.setattr(QDialog, "exec", inspect)
+    try:
+        panel.open_pdf(pdf)
+        panel.analysis_options()
+        assert path.read_bytes() == before
+    finally:
+        panel.view.clear()
+        panel.close()
+        app.processEvents()
+
+
+def test_new_pdf_bpm_uses_notation_by_default_and_can_opt_into_pdf_signs(study, monkeypatch):
+    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QLineEdit
+
+    from practice_player.desktop.score_gui import ScorePanel
+
+    audio, pdf, paths = study
+    app = QApplication.instance() or QApplication([])
+    panel = ScorePanel(paths)
+    panel.audio, panel.source_hash = audio, hash_file(audio)
+    requests = []
+    panel.analysis_requested.connect(requests.append)
+
+    def inspect(dialog):
+        mode = dialog.findChild(QComboBox, "scoreAlignmentMode")
+        mode.setCurrentIndex(mode.findData("tempo"))
+        direct = dialog.findChild(QCheckBox, "scorePdfBarsOnly")
+        assert not direct.isChecked() and direct.isEnabled()
+        assert dialog.findChild(QLineEdit, "scoreMusicXML").isEnabled()
+        if requests:
+            direct.setChecked(True)
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(QDialog, "exec", inspect)
+    try:
+        panel.open_pdf(pdf)
+        panel.analysis_options()
+        panel.analysis_options()
+        assert [r["mode"] for r in requests] == ["tempo", "pdf"]
+    finally:
+        panel.view.clear()
+        panel.close()
+        app.processEvents()

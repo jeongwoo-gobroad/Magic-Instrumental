@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from practice_player.magic_bundle import export_magic
+from practice_player.portable.magic_bundle import export_magic
 from tests.test_magic_bundle import portable_study
 
 pytestmark = pytest.mark.skipif(

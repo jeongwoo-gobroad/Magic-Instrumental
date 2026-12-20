@@ -4,10 +4,10 @@ from hashlib import sha256
 
 import pytest
 
-from practice_player.cache import hash_file
 from practice_player.config import Paths
-from practice_player.score import ScoreTimeline, atomic_json
-from practice_player.score_analysis import analyze_score
+from practice_player.scores.score import ScoreTimeline, atomic_json
+from practice_player.scores.score_analysis import analyze_score
+from practice_player.separation.cache import hash_file
 from tests.test_score import xml_file
 from tests.test_score_geometry import vector_pdf
 
@@ -52,12 +52,12 @@ def test_valid_coda_navigation_survives_missing_camera_geometry(
 ):
     paths, pdf, xml = navigation_study
     original = xml.read_bytes()
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     if not layout_available:
         def unavailable(*_args, **_kwargs):
             raise ValueError("Synthetic score has no reliable camera geometry")
 
-        monkeypatch.setattr("practice_player.score_layout.analyze_layout", unavailable)
+        monkeypatch.setattr("practice_player.scores.score_layout.analyze_layout", unavailable)
     plan = ScoreTimeline.load(analyze_score(tone, pdf, paths))
     assert [cue["source_index"] for cue in plan.cues] == [0, 1, 2, 3, 1, 2, 4, 5]
     assert [cue["page"] for cue in plan.cues] == [0, 0, 0, 1, 0, 0, 1, 1]
@@ -91,7 +91,7 @@ def test_incomplete_navigation_does_not_publish_linear_automatic_timing(
     def no_alignment(*_args, **_kwargs):
         pytest.fail("Incomplete navigation must be resolved before audio alignment")
 
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", no_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", no_alignment)
     with pytest.raises((ValueError, RuntimeError)):
         analyze_score(tone, pdf, paths)
     assert not list(paths.processed.rglob("timeline.json"))
@@ -137,7 +137,7 @@ def test_old_automatic_fallback_is_reconsidered_without_overwriting_reviewed_fil
     paths, pdf, xml = navigation_study
     previous = legacy_fallback(tone, pdf, xml, paths)
     reviewed_bytes = previous.read_bytes()
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     result = analyze_score(tone, pdf, paths)
     plan = ScoreTimeline.load(result)
     assert result != previous
@@ -163,8 +163,8 @@ def test_full_analysis_recovers_verified_legacy_recognition_without_rerunning_om
     def no_omr(*_args, **_kwargs):
         pytest.fail("A hash-verified previous recognition source should be reused")
 
-    monkeypatch.setattr("practice_player.score_analysis.run_omr", no_omr)
-    monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+    monkeypatch.setattr("practice_player.scores.score_analysis.run_omr", no_omr)
+    monkeypatch.setattr("practice_player.scores.score_analysis.align_audio", estimated_alignment)
     result = ScoreTimeline.load(analyze_score(tone, pdf, paths))
     assert [cue["source_index"] for cue in result.cues] == [0, 1, 2, 3, 1, 2, 4, 5]
     assert result.data["xml_sha256"] == hash_file(legacy)
@@ -178,7 +178,7 @@ def test_full_pdf_reanalysis_retains_verified_source_and_tempo_choice(
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication, QCheckBox, QDialog
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     paths, pdf, xml = navigation_study
     xml = xml.rename(paths.score_targets / "reviewed-notation.musicxml")
@@ -225,13 +225,15 @@ def test_pdf_analysis_dialog_rechecks_old_fallback_but_keeps_valid_reviewed_timi
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication, QCheckBox, QDialog
 
-    from practice_player.score_gui import ScorePanel
+    from practice_player.desktop.score_gui import ScorePanel
 
     paths, pdf, xml = navigation_study
     if old_fallback:
         previous = legacy_fallback(tone, pdf, xml, paths, reviewed=reviewed, route=route)
     else:
-        monkeypatch.setattr("practice_player.score_analysis.align_audio", estimated_alignment)
+        monkeypatch.setattr(
+            "practice_player.scores.score_analysis.align_audio", estimated_alignment
+        )
         previous = analyze_score(tone, pdf, paths)
         plan = ScoreTimeline.load(previous)
         plan.data.update(reviewed=True, offset=0.375)

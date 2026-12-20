@@ -18,7 +18,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QEvent, QTimer
 from PySide6.QtWidgets import QApplication
 from practice_player.config import Paths
-from practice_player.gui import Window
+from practice_player.desktop.gui import Window
 app = QApplication([])
 window = Window(Paths(Path(sys.argv[1])))
 window.show()
