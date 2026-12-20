@@ -158,7 +158,7 @@ With `MAGIC_RENDER_CHECK_DIR` set, the scheduled Session test saves `session-rea
 
 The same bounded observer records `session-readiness-<engine>-loop-count-play.json`, `-shared-variants-file.json` and `-shared-combined-file.json` for repeated-range playback and Session downloads. These include decoded frame counts, page preparation, loop/count settings and pending command timing. The original 7-second playback and 30-second file-ready waits remain unchanged, with no automatic retries.
 
-Deployment maintainers: [separate branch and routing ownership](docs/DEPLOYMENT_BRANCHES.md). Publish landing-page and serverside independently; keep this information out of beginner-facing pages.
+Follow the [publication and routing guide](docs/DEPLOYMENT_BRANCHES.md) for the Magic-Instrumental-Web Pages site, mobile-player and serverside. Keep deployment details in developer documentation.
 
 
 ## Source updater maintenance

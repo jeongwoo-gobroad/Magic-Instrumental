@@ -1,12 +1,12 @@
-# Landing page — developer deployment branch
+# Landing page and GitHub Pages publication
 
 ## 3.6.1 version and downloads
 
 The landing version and immutable download URLs use 3.6.1. The hero is a web-player
 capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`, which also writes desktop and phone landing
-previews to ignored `output/playwright/`. It changes no end-user theme defaults. The public image
-URL is pinned to the release tag so an older landing page retains its matching screenshot.
+previews to ignored `output/playwright/`. It changes no end-user theme defaults. The integrated image URL is pinned to the release tag. The Pages publisher verifies the
+matching screenshot and serves it locally as `./web-hero.png`.
 For an existing `.magic`, open the file on the desktop and select `고정 BPM` next to
 `시간표 · 보정`. Set the original BPM and first beat. Check the common meter for older
 files. Select `저장`, then `.magic 복사본 저장` to take the revised timing to another
@@ -26,14 +26,14 @@ The page also describes the mini metronome, BPM settings, options, palette and g
 floating playback and 50% zoom. It distinguishes desktop timeline editing from web playback
 and annotation.
 
-This branch contains the independent introduction/install page for Magic-Instrumental. General users should open the page itself or the application's main README.
+The [public guide](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/) is maintained separately from [Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/).
 
 - `index.html`: standalone HTML/CSS; no account, upload, runtime JavaScript or application backend dependency.
 - `LICENSE`: GPL-3.0-only for original page code.
 - The visible Session link opens the existing GitHub Pages player.
 - The footer links to jeongwoo.gobroad@gmail.com for bug reports and suggestions, the author’s CV and the third-party notices.
 
-The integrated source is `landing/index.html` on `main`. Publish a reviewed copy here and deploy this branch to a separate static web root. Operator configuration belongs in developer documentation and private server files, never in the page. See the main branch's [deployment guide](https://github.com/jeongwoo-gobroad/Magic-Instrumental/blob/main/docs/DEPLOYMENT_BRANCHES.md).
+Edit `landing/index.html` on `Magic-Instrumental/main` and publish through [Magic-Instrumental-Web](https://github.com/jeongwoo-gobroad/Magic-Instrumental-Web#readme). Its `sync.py` checks the released assets and image, then stages the HTML and PNG for Pages. Only `main:/docs` in that repository goes live. The former `landing-page` branch is retained for history. See the [deployment guide](https://github.com/jeongwoo-gobroad/Magic-Instrumental/blob/main/docs/DEPLOYMENT_BRANCHES.md).
 
 Prepare versioned links with the release changes, but publish the page only after both immutable release ZIP assets exist and their downloaded bytes match the release checksums. Verify desktop/phone layout, download response, footer links and supported-format wording. Place desktop installation first, followed by home-screen installation and web updates, score requirements, instrument choices, first-song practice, Session and the remaining material. Recommend Guitar Pro sources (GP3/4/5) and explain how preparing audio isolates a selected instrument or creates a backing track without it.
 
@@ -63,7 +63,9 @@ Explain the iPad file-opening sequence in the first-song section: open the playe
 
 The earlier v2.4.5 release added accompaniment quality to `.magic` export. The current desktop `한 곡을 .magic 파일 하나로 저장` dialog's `음질` defaults to `MP3 256 kbps · 권장`; it also offers 128, 192 and 320 kbps MP3 and `WAV · 무손실`, then `저장 위치 선택…`. Keep the landing explanation short. Existing WAV bundles keep working and are not converted automatically; both MP3 and WAV bundles follow the base-option/combination player-version requirements above. Earlier different deployments also displayed 2.4.5; current user guidance points to 3.0.7 or later through the web update instructions. Describe smaller embedded audio files, with total savings depending on selected audio and score assets. Do not promise a fixed reduction ratio or lower playback memory: the player decodes the active audio before playback. Keep codec/schema details in `MAGIC_FORMAT.md`.
 
-## Home-screen installation and web updates
+## Web app installation and updates
+
+Keep the existing `#tablet-install` anchor. Include desktop Chrome on Windows and Mac, Windows Edge and Safari’s Add to Dock on macOS Sonoma 14 or later. Cover both iPhone and iPad in the mobile Apple instructions. Launch the installed icon online to prepare the cache and keep local copies of practice files. The [player guide](https://github.com/jeongwoo-gobroad/Magic-Instrumental/blob/main/web_player/README.md) includes the platform-specific links.
 
 Link to the player URL first and tell users to add that player page. Give separate paths for iPad Safari, iPad Chrome and Android Chrome, retaining the direct browser option. Safari uses Share → Add to Home Screen → Add; opening More may be needed, and Open as Web App should be enabled when offered. Chrome on iPad also supports Share → Add to Home Screen → Add; if unavailable, offer the same player URL in Safari. Android Chrome uses More → Install and create shortcuts → Install, with older Install app / Add to Home screen labels noted. Source links: [Apple iPad guide](https://support.apple.com/ko-kr/guide/ipad/ipad8f1f7a29/ipados), [Google iPad Chrome guide](https://support.google.com/chrome/answer/9658361?hl=ko&co=GENIE.Platform%3DiOS) and [Google Android Chrome guide](https://support.google.com/chrome/answer/9658361?hl=ko&co=GENIE.Platform%3DAndroid). Do not promise identical menus on every OS/browser version.
 
@@ -83,9 +85,9 @@ For v2.4.4, describe `마디 강조` as an optional display setting, on by defau
 
 ## Deployment verification
 
-A successful push to `landing-page` is not a server deployment. Compare the public HTTPS response bytes with the reviewed branch's `index.html` after updating the static root. Record branch publication and live-host verification separately. Keep the Session links, author/CV attribution, third-party notice and existing design intact.
+After publishing, verify the GitHub Pages deployment with `sync.py --live` from the publisher checkout. Check that the old HTTP and HTTPS links still redirect to the new guide. Keep Session links, author/CV attribution, third-party notice and existing design intact.
 
-Operator-only LAN packages may transport the reviewed HTML to the existing host. Before replacement, validate the release and packaged payload, identify the currently served file by a reviewed SHA-256, and refuse unrecognized local edits. Replace only the landing file atomically, preserving metadata; verify the served HTTPS bytes with ordinary certificate checks and restore the previous page on failure. A landing-only update must not restart the relay, alter DNS/TLS configuration or publish LAN addresses and operator credentials in the public page or repository.
+Keep the old LAN installer and static HTML for rollback only. Guide updates need no server login, relay restart or DNS/TLS change. Keep private addresses, operational backups and credentials outside both public repositories.
 
 3.0.7: Introduce separate light/dark foreground and background selection, desktop preview/save and web immediate persistence, and current-mode reset. Keep score colors unchanged.
 

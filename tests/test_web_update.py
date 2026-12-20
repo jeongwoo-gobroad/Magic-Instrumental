@@ -238,13 +238,20 @@ def verify_landing_layout(page):
     install = page.locator("#tablet-install")
     cards = install.locator(".platform")
     assert cards.locator("h3").all_text_contents() == [
-        "iPad · Safari", "iPad · Chrome", "Android · Chrome",
+        "Windows·Mac · Chrome", "Windows · Edge", "Mac · Safari",
+        "Android · Chrome", "iPhone·iPad · Safari", "iPhone·iPad · Chrome",
     ]
+    assert page.locator('link[rel="canonical"]').get_attribute("href") == (
+        "https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/"
+    )
+    assert page.locator('link[rel="manifest"], script').count() == 0
+    assert page.locator(".hero .secondary").get_attribute("href") == player_url
+    assert page.locator("#session .button").get_attribute("href") == player_url + "#ensemble"
     assert install.locator(".actions a").get_attribute("href") == player_url
     assert "적용 후에는 .magic 파일을 다시 선택" in install.inner_text()
     destination = os.environ.get("MAGIC_RENDER_CHECK_DIR")
     engine = page.context.browser.browser_type.name
-    for width in (360, 1280):
+    for width in (320, 390, 820, 1280):
         page.set_viewport_size({"width": width, "height": 820})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         for card in cards.all():

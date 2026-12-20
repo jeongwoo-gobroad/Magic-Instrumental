@@ -110,11 +110,11 @@ Choose foreground (text) and background colors separately for light and dark mod
 Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor.
 
 
-Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. Save the original mix, several selected separated versions and the score in one `.magic` file, and choose what to hear on PC, iPad or Android. A Python desktop app for Apple Silicon macOS and Windows, with a separate offline tablet player.
+Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. The desktop app for Apple Silicon Macs and Windows saves the original mix, selected audio versions and the score in one `.magic` file. Open it in Magic Player on a computer, phone or tablet to choose what to hear.
 
 Current version: **3.6.1** · Mac / Windows / web player
 
-[한국어 / full beginner guide](README.md) · [Tablet guide](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
+[Official site and downloads (Korean)](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/) · [Open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) · [한국어 / full beginner guide](README.md) · [Web player guide (Korean)](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
 ![Desktop app with a project-authored GP study](docs/images/desktop-light.png)
 
@@ -190,7 +190,7 @@ When the app falls back to PDF measure/BPM timing, it follows printed order unle
 
 **Desktop metronome alone:** uncheck ‘음원과 연동’ (link to audio), then press ‘메트로놈 켜기’ (turn metronome on). No song is required. The settings panel shows guidance and status for standalone playback, waiting for audio, linked playback, or other waiting states; mute and zero volume are also indicated.
 
-On iPad, [open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) in Safari or Chrome; on Android, use Chrome. Open the web address first, tap **.magic 파일 열기** (open a .magic file), then choose the file saved on your computer. Other file types may also appear in the picker; an invalid file produces an error when opened.
+[Open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) in your browser, select **.magic 파일 열기** (open a .magic file), then choose the file you prepared on your computer. The picker may show other file types. If you select an unsupported file, the player displays an error.
 
 **If file opening stopped responding in iPad Chrome or the home-screen app:** follow the web update steps below and check that the footer shows **3.2.0 or later**. Selecting a file shows loading progress. Wait for the song title, duration and score, then press **재생** (Play). If audio preparation fails, the loaded song stays available so you can press Play again. Existing files need no rename or new export for this correction.
 
@@ -198,17 +198,20 @@ On iPad, [open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrument
 
 ### Home-screen installation and web updates
 
-Open [Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) first, then add **that player page** to your home screen.
+Open [Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) and install it **from the player screen**. If you start on the [official site](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/), follow the player link first. If you already have Magic Player installed, keep using the same icon.
 
 | Device and browser | Add the player |
 |---|---|
-| iPad Safari | **Share → Add to Home Screen → Add**. Open **More** if needed and enable **Open as Web App** when offered. |
-| iPad Chrome | **Share → Add to Home Screen → Add**. If the option is missing, open the same player URL in Safari and add it there. |
+| Chrome on Windows or Mac | Choose **⋮ → Cast, save, and share → Install page as app** or use the install icon in the address bar. |
+| Edge on Windows | Choose **… → More tools → Apps → Install this site as an app**. |
+| Safari on Mac | On macOS Sonoma 14 or later, choose **File → Add to Dock → Add**. |
+| Safari on iPhone or iPad | **Share → Add to Home Screen → Add**. Open **More** if needed and enable **Open as Web App** when offered. |
+| Chrome on iPhone or iPad | **Share → Add to Home Screen → Add**. If the option is missing, open the same player URL in Safari and add it there. |
 | Android Chrome | **⋮ → Install and create shortcuts → Install**. Some versions label the action **Install app** or **Add to Home screen**. |
 
-Connect to the internet for the first launch and wait for **오프라인 준비 완료** (offline ready). Solo practice then works offline; songs remain local. Session requires internet and sends only files explicitly shared. Direct HTML opening in iPad's Files app is not a supported installation route. Keep the player visible during practice; backgrounding pauses playback. [Detailed steps and official help](web_player/README.md#홈-화면에-앱으로-추가하기)
+While online, open the player from its **installed icon** and wait for **오프라인 준비 완료** (offline ready). Download your `.magic` files to the device separately for offline solo practice. Session requires an internet connection and sends only files you explicitly share. On iPad, install from the browser and use **.magic 파일 열기** inside the player. Keep the player visible during practice because switching apps pauses playback. [Detailed steps and official help (Korean)](web_player/README.md#웹-앱-설치하기)
 
-**From 2.4.8**, the player checks at startup, on returning to the foreground and on reconnecting. You can also press **업데이트 확인** (check for updates). When a new screen is ready, **업데이트 적용 · 다시 열기** (apply update and reopen) appears; the current practice screen never reloads automatically. Finish file loading/audio preparation, stop playback, turn off the metronome, and leave Session before applying. **Select your .magic again after the screen reopens.** An update already downloaded can be applied offline. A failed or offline check does not mean that the app is up to date.
+**From 2.4.8**, the player checks at startup, on returning to the foreground and on reconnecting. You can also press **업데이트 확인** (check for updates). When a new version is ready, **업데이트 적용 · 다시 열기** (apply update and reopen) appears. The practice screen stays open until you choose to apply it. Wait for file loading and audio preparation to finish, stop playback, turn off the metronome and leave Session. Save any annotations with **필기 포함 .magic 저장** before applying. **Select your .magic again after the screen reopens.** You can apply a downloaded update offline. If a check fails, reconnect and check again.
 
 **For the first upgrade from 2.4.7 or earlier**, open the existing home-screen app online so it can receive the update, then refresh or fully close and reopen it. Confirm **3.2.0 or later** in the footer. If you use a browser tab, perform the same steps there. Older screens do not have the new update buttons; reinstalling the home-screen app is not required. [Web update steps (Korean)](docs/UPDATING.md#웹-재생기-업데이트)
 

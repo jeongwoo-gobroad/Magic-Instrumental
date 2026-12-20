@@ -2,6 +2,10 @@
 
 The optional `relay/duckdns_update.py` utility keeps a DuckDNS IPv4 record aligned with the server's public connection. It runs independently of Session and never restarts the player, relay or proxy. This is server administration, not an end-user installation step. Source and unit templates are maintained on `serverside`, with integration copies on `main`.
 
+## After the GitHub Pages migration
+
+Keep the relay hostname pointed at this server. Its HTTP and HTTPS root URLs now redirect to the [guide](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/). The same hostname serves the Session API and WebSocket on port 13579. Pointing it at Pages would also reroute that traffic. The timer, Caddy certificate management and port forwarding stay in place. See [routing](DEPLOYMENT_BRANCHES.md).
+
 ## Behavior
 
 - The systemd timer runs shortly after boot and approximately every five minutes, with up to 25 seconds of scheduling slack/jitter.
