@@ -19,6 +19,8 @@ The integrated sources and regression tests live on `Magic-Instrumental/main`. P
 
 Install the player from `/Magic-Instrumental/`. Keep its relative manifest start URL, service worker scope and icons. Session links open `/Magic-Instrumental/#ensemble` and invitations use the same player with a room fragment. The landing page has no worker. The two Pages projects share the origin `https://jeongwoo-gobroad.github.io`, so never clear origin-wide storage or caches from the guide. The existing relay origin allowlist already covers the player.
 
+Keep the standalone pen-check.html diagnostic at the mobile-player root. It uses web_player/archive.js from the same release. Test a single pen and a single touch on the pad and verify no contact data leaves the browser. Keep this browser-only tool outside the desktop ZIP for compatibility with installed updater allowlists.
+
 Publish the reviewed player sources, build script, license notices, manifest, icons and generated HTML/worker together. Serve the same generated assets at the root and under web_player/. Verify upgrade from the previous cached build, offline solo playback, both themes and Session in a fresh browser.
 
 ## Session deployment

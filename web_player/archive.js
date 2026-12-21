@@ -162,10 +162,12 @@ const Ink = {
     if (!this.enabled || !this.editing || !archive || !ready || this.saving || $('inkTool').value === 'move') return;
     event.preventDefault();
     const kind = event.pointerType;
+    // 기기가 종류를 비워 보내도 펜으로 간주하지 않는다. 일반 마우스는 계속 쓸 수 있다.
+    if ($('inkPenOnly').checked && kind !== 'pen' && kind !== 'mouse') return;
     if (kind === 'mouse' && this.fromTouch(event)) return;
     if (this.drawing?.pending) this.finish();
     if (kind === 'touch') {
-      if ($('inkPenOnly').checked || !event.isPrimary || wideTouch(event) || performance.now() < this.guardUntil) return;
+      if (!event.isPrimary || wideTouch(event) || performance.now() < this.guardUntil) return;
     }
     const eraser = kind === 'pen' && (event.button === 5 || (event.buttons & 32));
     if (this.drawing || (event.button !== 0 && !eraser)) return;

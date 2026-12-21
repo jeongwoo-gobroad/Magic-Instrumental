@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="4.1.0"><meta name="magic-build" content="d42f8cdaa241d0460baa1acb7e3fbac6ca4a665ef069df2dcdee9bd3bc29d2fd">
+<meta name="magic-version" content="4.1.0"><meta name="magic-build" content="1720dc6ca883a4ef3367ef3bee2982010f3dc44fcaef4891211a7ac960fe1a2e">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f9">
 <meta name="color-scheme" content="light dark">
@@ -1415,10 +1415,12 @@ const Ink = {
     if (!this.enabled || !this.editing || !archive || !ready || this.saving || $('inkTool').value === 'move') return;
     event.preventDefault();
     const kind = event.pointerType;
+    // 기기가 종류를 비워 보내도 펜으로 간주하지 않는다. 일반 마우스는 계속 쓸 수 있다.
+    if ($('inkPenOnly').checked && kind !== 'pen' && kind !== 'mouse') return;
     if (kind === 'mouse' && this.fromTouch(event)) return;
     if (this.drawing?.pending) this.finish();
     if (kind === 'touch') {
-      if ($('inkPenOnly').checked || !event.isPrimary || wideTouch(event) || performance.now() < this.guardUntil) return;
+      if (!event.isPrimary || wideTouch(event) || performance.now() < this.guardUntil) return;
     }
     const eraser = kind === 'pen' && (event.button === 5 || (event.buttons & 32));
     if (this.drawing || (event.button !== 0 && !eraser)) return;
