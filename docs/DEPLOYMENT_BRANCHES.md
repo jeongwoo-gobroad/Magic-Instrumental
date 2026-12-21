@@ -13,7 +13,7 @@ The integrated sources and regression tests live on `Magic-Instrumental/main`. P
 
 1. Update `landing/index.html` in the integrated source. Keep the author/CV, support contact, third-party notices, internal anchors and direct Session link. Check the versioned ZIP links and release screenshot. Run the landing layout checks in `tests/test_web_update.py` with `RUN_WEB_TESTS=1`.
 2. Once both desktop assets and checksums are public, follow the [Pages publisher instructions](https://github.com/jeongwoo-gobroad/Magic-Instrumental-Web#readme). From that checkout, run `python sync.py ../Magic-Instrumental`. Review the two generated files and push to its `main` branch. Keep HTTPS enforced, `docs/.nojekyll` present and the custom domain empty.
-3. After the Pages deployment succeeds, run `python sync.py ../Magic-Instrumental --live`. This compares the public root, explicit HTML and PNG with the reviewed files. Test both ZIPs, player launch, Session and small-screen layout. Revert the publisher commit to restore an earlier guide if needed.
+3. After the Pages deployment succeeds, run `python sync.py ../Magic-Instrumental --live`. This compares the public root, explicit HTML and both desktop screenshots with the reviewed files. Test both ZIPs, player launch, Session and small-screen layout. Check the hero in light and dark modes. Revert the publisher commit to restore an earlier guide if needed.
 
 ## Player and Session
 

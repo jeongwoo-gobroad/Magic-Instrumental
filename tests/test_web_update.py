@@ -265,8 +265,9 @@ def verify_landing_layout(page):
     root = Path(__file__).resolve().parents[1]
     player_url = "https://jeongwoo-gobroad.github.io/Magic-Instrumental/"
     page.goto("about:blank")
-    page.route("https://raw.githubusercontent.com/**/docs/images/web-hero.png",
-               lambda route: route.fulfill(path=str(root / "docs/images/web-hero.png")))
+    page.route("https://raw.githubusercontent.com/**/docs/images/desktop-*.png",
+               lambda route: route.fulfill(
+                   path=root / "docs/images" / route.request.url.split("/")[-1]))
     page.set_content((root / "landing/index.html").read_text(encoding="utf-8"))
     contact = page.locator('footer a[href^="mailto:"]')
     assert contact.inner_text() == "jeongwoo.gobroad@gmail.com"

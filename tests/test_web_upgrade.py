@@ -41,12 +41,14 @@ def test_landing_update_routes_stay_readable_and_reachable(web_browser_pool, eng
     with web_browser_pool(engine).new_context() as context:
         page = context.new_page()
         page.route("**/*", lambda route: route.abort())
-        page.route("**/web-hero.png", lambda route: route.fulfill(
-            path=ROOT / "docs/images/web-hero.png"))
+        page.route("**/desktop-*.png", lambda route: route.fulfill(
+            path=ROOT / "docs/images" / route.request.url.split("/")[-1]))
         page.route("https://guide.test/", lambda route: route.fulfill(
             path=ROOT / "landing/index.html"))
         page.goto("https://guide.test/")
         notice = page.locator('.hero a[href="#update"]')
+        assert "새로워진 PC 앱" in page.locator(".hero-title").inner_text()
+        assert "PC 앱" in page.locator(".hero-visual img").get_attribute("alt")
         assert "3.6.1 이하" in notice.inner_text() and "3.6.2 이상" in notice.inner_text()
         legacy = page.locator("#update #legacy-update")
         regular = page.locator("#update #regular-update")
@@ -70,6 +72,11 @@ def test_landing_update_routes_stay_readable_and_reachable(web_browser_pool, eng
                 "mode => getComputedStyle(document.documentElement).colorScheme === mode",
                 arg=scheme,
             )
+            page.wait_for_function("""mode => {
+                const img = document.querySelector('.hero-visual img');
+                return img.currentSrc.endsWith('desktop-' + mode + '.png')
+                    && img.complete && img.naturalWidth > 0;
+            }""", arg=scheme)
             colors.append(legacy.evaluate("el => getComputedStyle(el).backgroundColor"))
         assert colors[0] == colors[2] != colors[1]
         for width, size in [(320, 100), (320, 150), (390, 100), (820, 125), (1280, 100)]:

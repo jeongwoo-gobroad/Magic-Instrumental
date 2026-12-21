@@ -75,8 +75,11 @@ def capture():
                     assert not errors, errors
                     page.route(
                         "https://raw.githubusercontent.com/jeongwoo-gobroad/"
-                        f"Magic-Instrumental/v{__version__}/docs/images/web-hero.png",
-                        lambda route: route.fulfill(path=hero, content_type="image/png"),
+                        f"Magic-Instrumental/v{__version__}/docs/images/desktop-*.png",
+                        lambda route: route.fulfill(
+                            path=ROOT / "docs/images" / route.request.url.split("/")[-1],
+                            content_type="image/png",
+                        ),
                     )
                     page.goto(base + "/landing/")
                     page.set_viewport_size({"width": 1360, "height": 1048})

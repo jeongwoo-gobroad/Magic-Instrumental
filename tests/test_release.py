@@ -42,7 +42,9 @@ def test_landing_links_match_release_and_offer_the_standalone_migration():
     prefix = f"https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/{version}"
     assert f'href="{prefix}/Magic-Instrumental-{__version__}.zip"' in html
     assert f'href="{prefix}/Magic-Instrumental-Updater.zip"' in html
-    assert f"/{version}/docs/images/web-hero.png" in html
+    for mode in ("light", "dark"):
+        assert f"/{version}/docs/images/desktop-{mode}.png" in html
+    assert 'property="og:image" content="https://jeongwoo-gobroad.github.io/' in html
     assert f"{version} · Mac / Windows" in html
     assert "새 업데이트 도구" in html and 'href="#update"' in html
 

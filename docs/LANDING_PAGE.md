@@ -7,10 +7,16 @@ instructions. The previous path policy rejects Python subpackages. Keep the app
 folder and external environment in place. For older straight-through archives,
 point to a fresh analysis of the original PDF/GP, then a new export.
 
-The landing version and immutable download URLs use 4.0.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action. The hero shows the default light palette and the authored Practice Study.
-Regenerate it with `tools/capture_header_screenshots.py`, which also writes desktop and phone landing
-previews to ignored `output/playwright/`. It changes no end-user theme defaults. The integrated image URL is pinned to the release tag. The Pages publisher verifies the
-matching screenshot and serves it locally as `./web-hero.png`.
+The landing version and immutable download URLs use 4.0.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action.
+
+Lead with the redesigned PC app. Generate `docs/images/desktop-light.png` and `desktop-dark.png`
+with `tools/capture_v2_screenshots.py` using the project-authored Practice Study.
+The hero uses a `picture` element to match the visitor's light or dark setting.
+The Pages publisher verifies both captures against the release tag before serving them
+as `./web-hero.png` and `./web-hero-dark.png`. The social sharing image uses the absolute
+Pages URL for the light screenshot. Run `tools/capture_header_screenshots.py` for separate
+web player captures and desktop and phone landing previews in ignored `output/playwright/`.
+
 For an existing `.magic`, open the file on the desktop and select `고정 BPM` next to
 `시간표 · 보정`. Set the original BPM and first beat. Check the common meter for older
 files. Select `저장`, then `.magic 복사본 저장` to take the revised timing to another
@@ -95,9 +101,7 @@ Keep the old LAN installer and static HTML for rollback only. Guide updates need
 
 3.0.7: Introduce separate light/dark foreground and background selection, desktop preview/save and web immediate persistence, and current-mode reset. Keep score colors unchanged.
 
-## 3.5.0 hero and editing guidance
+## Editing guidance
 
-The hero uses `docs/images/web-hero.png`, an actual current web-player capture of the project-authored
-Practice Study. Its navy/cream palette is set through existing local theme preferences; it does not
-change end-user defaults. Keep the screenshot public allowlist and image URL in sync. Landing copy
+Keep the screenshot public allowlist and image URLs in sync. Landing copy
 states that measure/timing detail editing is desktop-only while annotations remain available on both.

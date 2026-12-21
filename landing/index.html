@@ -1,5 +1,13 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="내 곡의 반주를 만들고, 속도와 키를 바꾸며 악보와 함께 연습하세요. Magic-Instrumental 무료 설치 안내."><title>Magic-Instrumental · 나의 속도로, 함께 연습하기</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic-Instrumental 4.0.0 · 새로워진 PC 앱과 웹 재생기</title>
+<meta name="description" content="원하는 파트만 뺀 반주를 만들고, 악보를 보며 내 속도로 연습하세요. 새로워진 Windows·Mac 앱과 웹 재생기를 무료로 만나보세요.">
+<meta property="og:title" content="Magic-Instrumental 4.0.0 · 새로워진 PC 앱과 웹 재생기">
+<meta property="og:description" content="음원 분리부터 악보 연습까지 한 화면에서. PC에서 만든 반주와 악보를 휴대폰과 태블릿에서도 이어서 연습하세요.">
+<meta property="og:image" content="https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/web-hero.png">
+<meta property="og:image:alt" content="Magic-Instrumental PC 앱에서 반주를 만들고 기타 악보를 따라 연습하는 화면">
+<meta property="og:url" content="https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/">
+<meta property="og:type" content="website">
 <link rel="canonical" href="https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/">
 <link rel="icon" href="https://jeongwoo-gobroad.github.io/Magic-Instrumental/icon-192.png">
 <style>
@@ -46,7 +54,7 @@ a { color: var(--blue); text-underline-offset: .2em }
 section, article { scroll-margin-block-start: 1rem }
 svg { flex: none; width: 1.28em; height: 1.28em; vertical-align: middle; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8 }
 h1, h2, h3 { text-wrap: balance; line-height: 1.32; letter-spacing: -.04em; margin: 0 0 1rem }
-h1 { font-size: clamp(2.25rem, 4.6vw, 3.8rem); line-height: 1.16; margin-bottom: 1.35rem; letter-spacing: -.055em }
+h1 { font-size: clamp(2rem, 4.25vw, 3.45rem); line-height: 1.2; margin-bottom: 1.15rem; letter-spacing: -.055em }
 h1 span { color: var(--blue) }
 h2 { font-size: clamp(1.45rem, 2.7vw, 1.85rem) }
 h3 { font-size: 1.16rem; margin-bottom: .65rem }
@@ -71,12 +79,16 @@ nav strong svg { width: 2rem; height: 2rem; border-radius: .5rem; color: white; 
 nav div { flex-wrap: wrap; gap: .25rem }
 nav a { text-decoration: none; text-align: center; color: var(--text); font-size: .9rem; font-weight: 600; padding: .6rem .7rem; border-radius: 10px }
 nav a:hover { color: var(--blue); background: var(--tint) }
-.hero { display: grid; grid-template-columns: 10fr 13fr; gap: clamp(24px, 4vw, 52px); align-items: center; padding-block: clamp(32px, 5vw, 62px) }
+.hero { display: grid; grid-template-columns: 10fr 13fr; column-gap: clamp(24px, 4vw, 52px); align-items: center; padding-block: clamp(32px, 5vw, 62px) }
+.hero-title { align-self: end }
+.hero-copy { align-self: start }
 .hero > *, .grid > *, .actions > * { min-width: 0 }
 .hero .lead { font-size: 1.1rem; max-width: 27em; text-wrap: pretty }
-.hero-visual { margin: 0 }
+.hero .eyebrow { font-size: .95rem; margin-bottom: .9rem }
+.hero-visual { grid-column: 2; grid-row: 1 / 3; margin: 0 }
+.hero-visual picture { display: block }
 .hero-visual img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 16px 36px -14px #122c5740 }
-figcaption { margin-top: 1.1rem; text-align: center; color: var(--soft); font-size: .85rem }
+figcaption { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem 1rem; margin-top: 1.1rem; text-align: center; color: var(--soft); font-size: .85rem }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.5rem 0 .75rem }
 .button {
   display: inline-flex;
@@ -134,13 +146,14 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--soft); font-si
   nav a { padding-inline: .2rem }
   .hero { grid-template-columns: 1fr }
   .hero .lead { max-width: 41em }
-  .hero-visual { max-width: 43rem; margin-inline: auto }
+  .hero-visual { grid-column: 1; grid-row: 2; max-width: 43rem; margin: 0 auto 1.3rem }
+  .hero-visual figcaption { margin-top: .8rem; text-wrap: balance }
 }
 @media (max-width: 40rem) {
   nav { padding-block: .85rem .6rem }
   nav div { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   nav a { padding-block: .55rem; font-size: .88rem }
-  .hero { gap: 1.25rem }
+  .hero { padding-top: 1.5rem }
   .hero .lead { font-size: 1rem }
   .hero-visual img { border-radius: 10px }
   .actions { margin-top: 1rem }
@@ -175,9 +188,13 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--soft); font-si
 </nav>
 <main>
 <header class="hero">
-  <div>
-    <h1>나의 속도로,<br><span>한 마디씩.</span></h1>
-    <p class="lead">좋아하는 곡에서 내 파트만 듣거나, 그 파트를 뺀 반주에 맞춰 연주하세요. 원곡과 여러 반주, 악보를 <b>.magic 파일 하나</b>로 가져갈 수 있어요.</p>
+  <div class="hero-title">
+    <span class="eyebrow">새로워진 PC 앱과 웹 재생기 · 4.0.0</span>
+    <h1>내 파트만 빼고,<br><span>내 속도로 연주.</span></h1>
+  </div>
+  <div class="hero-copy">
+    <p class="lead">원곡에서 기타만 따로 듣고, 기타를 뺀 반주에 맞춰 연주해 보세요. 새 PC 앱에서는 <b>반주 만들기와 악보 연습</b>을 한 화면에서 할 수 있어요.</p>
+    <p>반주와 악보를 <b>.magic 파일 하나</b>에 담아 휴대폰과 태블릿에서도 연습을 이어가세요.</p>
     <div class="actions">
       <a class="button" id="download" href="https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-4.0.0.zip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>PC 앱 처음 설치</a>
       <a class="button secondary" href="https://jeongwoo-gobroad.github.io/Magic-Instrumental/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 8.5v7l5-3.5Z"/></svg>웹 재생기 열기</a>
@@ -189,8 +206,11 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--soft); font-si
     </a>
   </div>
   <figure class="hero-visual">
-    <img src="https://raw.githubusercontent.com/jeongwoo-gobroad/Magic-Instrumental/v4.0.0/docs/images/web-hero.png" alt="4.0.0 웹 재생기에서 반주를 조절하고 현재 마디를 따라가는 기타 악보" width="1360" height="1048">
-    <figcaption>웹 재생기 4.0.0 · 직접 만든 연습곡 · <a href="#tablet-install">기기별 웹 앱 설치 방법</a></figcaption>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jeongwoo-gobroad/Magic-Instrumental/v4.0.0/docs/images/desktop-dark.png">
+      <img src="https://raw.githubusercontent.com/jeongwoo-gobroad/Magic-Instrumental/v4.0.0/docs/images/desktop-light.png" alt="PC 앱 왼쪽의 음원·분리·연습·저장 도구와 오른쪽 기타 악보에서 현재 연주 중인 마디를 강조한 모습" width="1480" height="1080" fetchpriority="high">
+    </picture>
+    <figcaption><span>PC 앱 실제 화면</span><a href="#workspace">4.0.0의 새 기능</a><a href="#tablet-install">웹 앱 설치</a></figcaption>
   </figure>
 </header>
 
@@ -226,8 +246,9 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--soft); font-si
 
 <section class="section" id="workspace">
   <span class="eyebrow">4.0.0 · PC와 웹</span>
-  <h2>연습 도구를 기능별로 모았습니다</h2>
-  <p>PC에서는 왼쪽 위의 <b>음원 · 분리 · 연습 · 저장</b>을 눌러 원하는 곳으로 바로 이동하세요. 웹에서는 <b>듣고 연습하기</b>에서 속도, 키, 음량과 드럼 카운트를 조절합니다.</p>
+  <h2>악보는 그대로 두고, 필요한 도구만 바로 열어요</h2>
+  <p>PC 앱 왼쪽의 <b>음원 · 분리 · 연습 · 저장</b> 아이콘으로 원하는 도구에 바로 가세요. 악보를 보면서 반주를 바꾸거나 어려운 마디를 반복할 수 있습니다. 웹 재생기에서는 <b>듣고 연습하기</b>에 속도, 키, 음량과 드럼 카운트를 모았습니다.</p>
+  <p>화면 폭을 줄이면 버튼이 다음 줄로 이동합니다. 기기의 라이트·다크 모드가 바뀌면 앱과 웹 재생기도 함께 바뀝니다. <a href="#theme-colors">한 가지 모드로 고정</a>할 수도 있습니다.</p>
   <div class="grid">
     <div class="feature">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h16L14.5 4h-5ZM12 16l8-12M8 16h8"/></svg>
