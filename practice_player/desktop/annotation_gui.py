@@ -6,12 +6,14 @@ from copy import deepcopy
 from PySide6.QtCore import QPointF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen
 from PySide6.QtWidgets import (
+    QCheckBox,
     QColorDialog,
     QComboBox,
     QHBoxLayout,
     QLabel,
     QLayout,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -20,6 +22,7 @@ from PySide6.QtWidgets import (
 from ..portable.annotation_archive import project_ink_path, read_ink, save_ink
 from ..portable.annotations import COLORS, empty_ink, hit_stroke, page_ink, replace_page
 from .icons import header_icon, set_icon
+from .ink_input import InkInput
 
 
 def ink_image(strokes, width, height):
@@ -69,29 +72,10 @@ class InkPage(QLabel):
         painter.drawImage(self.rect(), self.ink_cache[1])
         painter.end()
 
-    def mousePressEvent(self, event):
-        if (self.ink_editor and self.ink_editor.isVisible()
-                and self.ink_editor.tool.currentData() != "move"
-                and event.button() == Qt.MouseButton.LeftButton):
-            self.ink_editor.begin(self, event.position())
-            event.accept()
-        else:
-            super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event):
-        if self.ink_editor and self.ink_editor.drawing is self:
-            self.ink_editor.move(event.position())
-            event.accept()
-        else:
-            super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event):
-        if self.ink_editor and self.ink_editor.drawing is self:
-            self.ink_editor.move(event.position())
-            self.ink_editor.finish()
-            event.accept()
-        else:
-            super().mouseReleaseEvent(event)
+    def event(self, event):
+        if self.ink_editor and self.ink_editor.input.handle(self, event):
+            return True
+        return super().event(event)
 
 
 class InkEditor(QWidget):
@@ -100,6 +84,7 @@ class InkEditor(QWidget):
         self.panel = panel
         self.data, self.track, self.path = empty_ink(), 1, None
         self.revision, self.drawing, self.history, self.redo_history = 0, None, [], []
+        self.input = InkInput(self)
         self.color = COLORS[0]
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -167,6 +152,19 @@ class InkEditor(QWidget):
         self.notice = notice
         self.notice.setObjectName("muted")
         self.message_row = QHBoxLayout()
+        self.pen_only = QCheckBox("펜 전용")
+        self.pen_only.setObjectName("inkPenOnly")
+        self.pen_only.setToolTip(
+            "펜이 감지되면 손 터치를 자동으로 무시합니다.\n"
+            "펜 전용을 켜면 손가락 필기를 항상 막고 펜과 마우스만 사용합니다."
+        )
+        self.pen_only.setAccessibleDescription(self.pen_only.toolTip())
+        self.pen_only.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+        if panel.preferences is not None:
+            self.pen_only.setChecked(panel.preferences.value("ink/pen_only", False, type=bool))
+        self.pen_only.toggled.connect(self.change_pen_only)
+        self.message_row.addWidget(self.pen_only)
+        self.message_row.addSpacing(9)
         self.message_row.addWidget(self.notice, 1)
         layout.addLayout(self.message_row)
         self.set_color(self.color)
@@ -223,13 +221,18 @@ class InkEditor(QWidget):
         if color.isValid():
             self.set_color(color.name())
 
+    def change_pen_only(self, enabled):
+        if enabled and (self.input.touching or self.input.pending.isActive()):
+            self.input.cancel()
+        if self.panel.preferences is not None:
+            self.panel.preferences.setValue("ink/pen_only", enabled)
+
     def change_tool(self):
         self.finish()
-        if self.tool.currentData() != "move":
+        drawing = self.tool.currentData() != "move"
+        self.input.configure(drawing)
+        if drawing:
             self.panel.follow.setChecked(False)
-        for label in self.panel.view.labels:
-            label.setCursor(Qt.CursorShape.ArrowCursor if self.tool.currentData() == "move"
-                            else Qt.CursorShape.CrossCursor)
 
     def bind(self, pdf=None, bundle=None, track=1):
         self.finish()
@@ -246,6 +249,7 @@ class InkEditor(QWidget):
             self.history, self.redo_history = [], []
         for index, label in enumerate(self.panel.view.labels):
             label.ink_editor, label.ink_index = self, index
+        self.input.configure(self.tool.currentData() != "move")
         self.refresh()
 
     def strokes(self, page):
@@ -257,12 +261,11 @@ class InkEditor(QWidget):
         return [round(max(0, min(1, position.x() / self.drawing.width())), 6),
                 round(max(0, min(1, position.y() / self.drawing.height())), 6)]
 
-    def begin(self, label, position):
-        self.finish()
+    def begin(self, label, position, *, eraser=False):
         self.panel.follow.setChecked(False)
         self.drawing = label
         self.draft = deepcopy(page_ink(self.data, self.track, label.ink_index))
-        self.active_tool = self.tool.currentData()
+        self.active_tool = "erase" if eraser else self.tool.currentData()
         self.previous_point = None
         width = self.width.value() / 1000 * (4 if self.active_tool != "pen" else 1)
         self.radius = min(.1, width) / 2
@@ -289,6 +292,11 @@ class InkEditor(QWidget):
     def finish(self):
         if self.drawing is None:
             return
+        if self.input.touching:
+            self.input.cancel()
+            return
+        self.input.pending.stop()
+        self.input.owner = None
         page = self.drawing.ink_index
         self.drawing = None
         try:
@@ -319,8 +327,9 @@ class InkEditor(QWidget):
         self.refresh()
 
     def update_buttons(self):
-        self.undo.setEnabled(bool(self.history))
-        self.redo.setEnabled(bool(self.redo_history))
+        pending = self.input.pending.isActive()
+        self.undo.setEnabled(bool(self.history) or pending)
+        self.redo.setEnabled(bool(self.redo_history) and not pending)
 
     def refresh(self):
         self.revision += 1

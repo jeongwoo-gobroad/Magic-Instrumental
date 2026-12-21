@@ -91,7 +91,14 @@ async function markedArchive(selected, ink) {
   const result = new Blob([...chunks, ...central, end], {type: 'application/octet-stream'});
   requireMagic(result.size <= MAGIC_LIMIT, '연습 파일은 최대 1 GB입니다.'); return result;
 }
+// Chromium HeuristicStylusPalmDetectionFilter (Copyright 2019 The Chromium Authors,
+// BSD-3-Clause), adapted for Pointer Events. See THIRD_PARTY_NOTICES.md.
+const PEN_GUARD_MS = 400;
+// 펜이 닿기 직전 끝난 짧은 터치도 되돌릴 수 있도록 화면 표시와 확정을 나눈다.
+const TOUCH_SETTLE_MS = 100;
+const wideTouch = event => Math.min(event.width, event.height) >= 64;
 const Ink = {
+  guardUntil: 0, lastContact: null,
   dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: true, editing: false,
   reset() { this.cancel(); this.dirty = false; this.history = []; this.redo = []; this.controls(); },
   strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || EMPTY_INK_STROKES; },
@@ -104,22 +111,80 @@ const Ink = {
         if (this.enabled && this.editing && $('inkTool').value !== 'move') event.preventDefault();
       }, {passive: false});
     }
-    canvas.onpointerdown = event => {
-      if (!this.enabled || !this.editing || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
-      event.preventDefault(); window.getSelection()?.removeAllRanges(); $('follow').checked = false; resetFollow();
-      const tool = $('inkTool').value, size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
-      const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
-      this.drawing = {selected: archive, canvas, index, pointer: event.pointerId, tool, width, strokes: copyInk(this.strokes(index))};
-      if (tool !== 'object') this.drawing.strokes.push({tool, color: this.color, width, points: []});
-      canvas.setPointerCapture(event.pointerId); this.move(event);
-    };
+    canvas.onpointerdown = event => this.start(event, canvas, index);
     canvas.onpointermove = event => this.move(event);
-    canvas.onpointerup = event => { if (this.drawing?.pointer === event.pointerId) { this.move(event); this.finish(); } };
-    canvas.onpointercancel = event => { if (this.drawing?.pointer === event.pointerId) this.cancel(); };
-    canvas.onlostpointercapture = () => { if (this.drawing?.canvas === canvas) this.cancel(); };
+    canvas.onpointerup = event => {
+      if (!this.owns(event)) return;
+      this.move(event);
+      const d = this.drawing;
+      if (!d) return;
+      if (d.kind !== 'touch') return this.finish();
+      // 브라우저가 up 직후 보내는 lostpointercapture는 이미 끝난 획을 취소하지 않는다.
+      d.pending = setTimeout(() => { if (this.drawing === d) this.finish(); }, TOUCH_SETTLE_MS);
+    };
+    canvas.onpointercancel = canvas.onlostpointercapture = event => {
+      if (this.owns(event)) this.cancel();
+    };
+  },
+  owns(event) {
+    const d = this.drawing;
+    return !!d && !d.pending && d.canvas === event.currentTarget && d.pointer === event.pointerId &&
+      (!event.pointerType || event.pointerType === d.kind);
+  },
+  observeContact(event) {
+    if (!this.editing || !this.enabled || $('inkTool').value === 'move') return;
+    const now = performance.now(), kind = event.pointerType;
+    // AOSP UnwantedInteractionBlocker처럼 손이 먼저 닿아도 펜이 우선이다.
+    if (kind === 'pen') {
+      this.guardUntil = now + PEN_GUARD_MS;
+      if (this.drawing?.kind === 'touch') this.cancel();
+    }
+    if (kind === 'touch' && event.type === 'pointerdown' &&
+        this.drawing?.kind === 'touch' && !this.drawing.pending) {
+      // 두 번째 손이 페이지 사이의 여백에 닿아도 첫 번째 획을 취소한다.
+      this.cancel();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if ((kind === 'touch' || kind === 'pen') &&
+        ['pointerdown', 'pointerup', 'pointercancel'].includes(event.type)) {
+      this.lastContact = {x: event.clientX, y: event.clientY, time: now};
+    }
+  },
+  fromTouch(event) {
+    // 일부 기기는 터치 뒤 같은 좌표를 마우스로 한 번 더 알린다.
+    const previous = this.lastContact;
+    return event.sourceCapabilities?.firesTouchEvents ?? (previous &&
+      performance.now() - previous.time < PEN_GUARD_MS &&
+      Math.hypot(event.clientX - previous.x, event.clientY - previous.y) < 16);
+  },
+  start(event, canvas, index) {
+    if (!this.enabled || !this.editing || !archive || !ready || this.saving || $('inkTool').value === 'move') return;
+    event.preventDefault();
+    const kind = event.pointerType;
+    if (kind === 'mouse' && this.fromTouch(event)) return;
+    if (this.drawing?.pending) this.finish();
+    if (kind === 'touch') {
+      if ($('inkPenOnly').checked || !event.isPrimary || wideTouch(event) || performance.now() < this.guardUntil) return;
+    }
+    const eraser = kind === 'pen' && (event.button === 5 || (event.buttons & 32));
+    if (this.drawing || (event.button !== 0 && !eraser)) return;
+    try { canvas.setPointerCapture(event.pointerId); }
+    catch (_) { return; }
+    window.getSelection()?.removeAllRanges(); $('follow').checked = false; resetFollow();
+    const tool = eraser ? 'erase' : $('inkTool').value;
+    const size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
+    const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
+    this.drawing = {selected: archive, track: archive.activePart.track, canvas, index, pointer: event.pointerId,
+      kind, tool, width, strokes: copyInk(this.strokes(index))};
+    if (tool !== 'object') this.drawing.strokes.push({tool, color: this.color, width, points: []});
+    this.move(event);
   },
   move(event) {
-    const d = this.drawing; if (!d || d.pointer !== event.pointerId) return;
+    if (!this.owns(event)) return;
+    const d = this.drawing;
+    if (d.kind === 'touch' && wideTouch(event)) return this.cancel();
+    if (d.kind === 'pen' && event.type === 'pointermove' && !event.buttons) return this.cancel();
     event.preventDefault(); const rect = d.canvas.getBoundingClientRect();
     const samples = event.getCoalescedEvents?.();
     for (const e of samples?.length ? samples : [event]) {
@@ -130,9 +195,17 @@ const Ink = {
     }
     this.revision++; this.render(d.index);
   },
+  release() {
+    const d = this.drawing;
+    if (!d) return;
+    this.drawing = null;
+    if (d.pending) clearTimeout(d.pending);
+    else if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer);
+    return d;
+  },
   finish() {
-    const d = this.drawing; if (!d) return; this.drawing = null;
-    if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer);
+    const d = this.release();
+    if (!d || d.selected !== archive || d.track !== archive.activePart.track) return;
     let errorMessage = '';
     try {
       const data = copyInk(archive.ink);
@@ -148,8 +221,8 @@ const Ink = {
     if (errorMessage) $('inkStatus').textContent = errorMessage;
   },
   cancel() {
-    const d = this.drawing; this.drawing = null;
-    if (d) { if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer); this.render(d.index); }
+    const d = this.release();
+    if (d) this.render(d.index);
   },
   travel(redo) {
     this.finish(); const from = redo ? this.redo : this.history, to = redo ? this.history : this.redo;
@@ -173,7 +246,9 @@ const Ink = {
   controls() {
     $('inkUndo').disabled = !this.history.length || this.saving; $('inkRedo').disabled = !this.redo.length || this.saving;
     $('inkSave').disabled = !archive || this.saving;
-    $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' : '펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
+    const input = $('inkPenOnly').checked ? '손가락 필기 꺼짐 · 펜과 마우스를 사용하세요.' : '펜을 쓰는 동안 손 터치를 무시합니다.';
+    $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' :
+      input + ' 펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
     document.body.classList.toggle('inking', this.enabled && this.editing && $('inkTool').value !== 'move');
     document.body.classList.toggle('markup-enabled', this.enabled);
     $('inkToolbar').hidden = !this.editing;
@@ -197,6 +272,21 @@ const Ink = {
     } catch (error) { this.saving = false; this.controls(); $('inkStatus').textContent = '저장 실패: ' + error.message; }
   },
   init() {
+    const penOnly = $('inkPenOnly');
+    try { penOnly.checked = localStorage.getItem('magic-ink-pen-only') === 'true'; } catch (_) {}
+    penOnly.onchange = () => {
+      if (penOnly.checked && this.drawing?.kind === 'touch') this.cancel();
+      this.controls();
+      try { localStorage.setItem('magic-ink-pen-only', String(penOnly.checked)); }
+      catch (_) { $('inkStatus').textContent += ' 현재 화면에만 적용됩니다.'; }
+    };
+    // 악보의 다른 페이지에서 펜을 감지해도 먼저 닿은 손의 미리보기를 거둔다.
+    for (const type of ['pointerover', 'pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+      $('viewport').addEventListener(type, event => this.observeContact(event), true);
+    }
+    const interrupt = () => this.drawing?.pending ? this.finish() : this.cancel();
+    window.addEventListener('blur', interrupt);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt(); });
     $('markupToggle').onclick = () => {
       this.finish(); this.enabled = !this.enabled;
       if (!this.enabled) { this.editing = false; $('inkTool').value = 'move'; }
@@ -230,7 +320,7 @@ const Ink = {
     };
     $('inkTool').onchange = () => { this.finish(); if ($('inkTool').value !== 'move') { $('follow').checked = false; resetFollow(); } this.controls(); };
     $('inkUndo').onclick = () => this.travel(false); $('inkRedo').onclick = () => this.travel(true); $('inkSave').onclick = () => this.save();
-    window.addEventListener('beforeunload', e => { if (this.dirty || this.saving) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', e => { if (this.dirty || this.saving || this.drawing?.pending) { e.preventDefault(); e.returnValue = ''; } });
     this.controls();
   },
   palette() { [...$('inkColors').children].forEach((b, i) => b.setAttribute('aria-pressed', INK_COLORS[i] === this.color)); },

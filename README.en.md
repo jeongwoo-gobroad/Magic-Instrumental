@@ -1,12 +1,17 @@
 # Magic-Instrumental
 
+## 4.1.0 · Palm rejection and online rehearsals
+
+- Open **필기 수정** (Edit annotations) to write with a stylus. The player ignores touch while it detects the pen. Enable **펜 전용** (Pen only) to disable finger drawing at all times. [Drawing with a stylus](#drawing-with-a-stylus)
+- Before the next [Session](#session-mode), everyone needs web player 4.1.0 or later. The leader creates a new room and sends a fresh invite code or QR code.
+
+**Desktop versions 3.6.1 and earlier require the [new standalone updater](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.1.0/Magic-Instrumental-Updater.zip) once.** On 3.6.2 and later, use the usual in-app update. [Update guide](docs/UPDATING.md)
+
 ## 4.0.0 · Practice controls and system appearance
 
 Use **음원** for files, **분리** for instrument choices, **연습** for practice controls and **저장** for exports and Session. The shortcuts move through the sidebar without interrupting playback. A narrow score pane uses shorter labels and icon buttons with tooltips. The web player stacks the count-in selector below its label when the two no longer fit.
 
 New profiles follow system appearance. Saved light or dark choices stay fixed. Select **시스템 설정** next to the palette in the Windows or macOS app, or in **Palette → 화면 모드** in the browser on desktop, Android, iPhone and iPad. Each mode keeps its own color overrides.
-
-**3.6.1 and earlier require the [new standalone updater](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip) once.** On 3.6.2 and later, use the usual in-app update. [Update guide](docs/UPDATING.md)
 
 <details>
 <summary>Earlier releases and feature notes</summary>
@@ -17,7 +22,7 @@ Open the original PDF or GP and choose **악보 사전 분석 → 마디 진행 
 
 With **PDF 마디선·반복 기호와 입력 박자 사용** checked, the app reads available navigation signs and repeat dots directly from the PDF and applies a single meter. For scans or complex endings, check the result and supply MusicXML or enter the performed order under **연주 순서 직접 보정**. Retiming an existing `.magic` preserves its saved visits and skips. To restore missing repeats, analyze the original and export a fresh file for the web player.
 
-**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
+**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.1.0/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
 
 ## 3.6.1 · Set a fixed BPM in an opened .magic file
 
@@ -132,7 +137,7 @@ Adjust the metronome in 0.1 BPM steps after importing a score. For a recording w
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. The desktop app for Apple Silicon Macs and Windows saves the original mix, selected audio versions and the score in one `.magic` file. Open it in Magic Player on a computer, phone or tablet to choose what to hear.
 
-Current version: **4.0.0** · Mac / Windows / web player
+Current version: **4.1.0** · Mac / Windows / web player
 
 [Official site and downloads (Korean)](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/) · [Open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) · [한국어 / full beginner guide](README.md) · [Web player guide (Korean)](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
@@ -145,7 +150,7 @@ With options open, the large **재생** (Play) button is on the left of the tran
 
 ## Install and open
 
-Download the [4.0.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-4.0.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [4.1.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.1.0/Magic-Instrumental-4.1.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
@@ -153,7 +158,7 @@ The installer prepares Python, dependencies, FFmpeg, Audiveris, Java, English OC
 
 ## Update without moving your songs
 
-**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
+**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.1.0/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
 
 **For later updates**
 
@@ -241,13 +246,22 @@ While online, open the player from its **installed icon** and wait for **오프�
 
 ## Session mode
 
-The leader can press Ready while uploading. Members without a song can select **리더 파일 받고 준비** to open the shared file and become ready in one step. If the transfer temporarily slows the connection, keep the player open. Readiness returns automatically when the connection stabilizes.
+**Everyone needs web player 4.1.0 or later.** You cannot reuse rooms or invite codes from the previous relay. Create a new room for up to **16 people including the leader**. A room stays open for up to **four hours** from creation.
 
 Open the web player from the desktop's **Session 모드 · 함께 연습하기** button, or directly on PC/iPad/Android. The leader opens a `.magic`, enables leader mode and shares the eight-character invite code or QR. Once the leader shares the all-part GP bundle, members can use **리더 파일 받기** in the song panel as soon as they join, before anyone presses Ready. Members can also open their own file. Each player selects a part and presses **합주 준비** (Ready). Cancelling Ready stops playback. Only the person who cancelled needs to press Ready again. When everyone is ready, the leader can resume playback.
 
-The interface changes to a leader control view or a member score view. Only the leader can play, pause and seek; commands are scheduled 1–5 seconds ahead using the relay clock. The leader changes speed/key/count/loop settings while paused. Each participant controls their score part, zoom, volume and metronome on/off. Leaving Session restores the solo interface.
+The leader can press Ready while uploading. Members without a song can select **리더 파일 받고 준비** to open the shared file and become ready in one step. If the transfer temporarily slows the connection, keep the player open. Readiness returns automatically when the connection stabilizes.
 
-Own files must derive from the identical original recording bytes and duration, though scores may differ. All analysis stays on the desktop and playback runs on each device. The relay handles room membership, clock/control messages and opt-in file transfer. Shared files expire when the room closes, after four hours or on server restart. Solo playback remains offline; Session needs internet and a visible foreground page. Device/Bluetooth output delay is not automatically calibrated. PC leadership uses the same web player as tablets; the native desktop player is paused when opening it.
+When the leader presses Play, the default relay schedules a start **3–10 seconds ahead** based on the slowest device’s round-trip time and how much it varies. Devices acknowledge the proposed start time automatically. If any device fails to respond in time, the relay cancels the start. Keep the player visible and connected. There is no extra button to press.
+
+Only the leader can play, pause and seek. The leader changes speed, key, count-in and loop settings while paused. Each participant controls their score part, zoom, volume and metronome. Check for speaker or Bluetooth output lag before rehearsing. The player cannot automatically compensate for it. Opening Session pauses the desktop player. Leaving Session restores the solo interface. Offline practice works with local files in solo mode.
+
+### How Session uses your files
+
+The default [ChatGPT Sites relay](https://magic-instrumental-session.xoild.chatgpt.site) runs independently of the web player. It uses serverless D1 storage for room state and R2 for shared files. The Raspberry Pi has been retired from all routes, including failover. Version 4.1.0 resets stored addresses and invitations for the former server to the new default. Everyone should update the web player and start a new room. A different compatible relay explicitly configured by a developer remains available. To return to the default relay before joining a room, choose **중계 서버 주소 → 기본 서버로 복원** (Relay address → Restore default server).
+
+- **Open your own file** to keep audio and scores on your device. Use files made from the same original recording with the same duration. Your scores and mixes can differ. The relay uses a recording fingerprint and duration to match songs, along with nicknames and Session status to coordinate playback.
+- **Share a file** only if you have permission. The leader can select **내 GP 전체 파트 파일 공유** to upload an all-part GP `.magic` file up to **1 GiB**. Closing the room as leader deletes the server copy. If the connection ends unexpectedly, access expires and cleanup follows. Copies already received by members stay on their devices.
 
 **GP numbers appearing as black boxes on Windows:** update to v2.1.1 or later, reopen the GP file and run score pre-analysis. GP digits and labels are now stored as vector outlines. Export a new `.magic` to replace previously rendered pages. Original media, GP files and earlier reviewed timeline files are retained.
 
@@ -289,3 +303,11 @@ Choose Move, Pen, Pixel eraser or Stroke eraser above the score. Pick one of sev
 Selecting an editing tool disables automatic following. Choose Move for scrolling, then enable following again when ready. Desktop keeps a local draft; export .magic to carry it to another device. Imported .magic files can also be saved as annotated copies, preserving audio and pages without re-encoding and including any saved desktop timing changes. On the web, use the annotated .magic save button and complete the browser download before closing or reloading. Web drafts are kept only in the open document. Annotated archives need player 3.2.0 or later; legacy unannotated files still open. Session does not broadcast edits live: save and open the annotated copy before explicitly sharing it.
 
 Markup starts in View mode with the toolbar collapsed. Edit/Done controls the tools; Hide/View controls the ink without deleting data. A stroke is one pointer press-to-release gesture; stroke erasing removes that entire gesture.
+
+### Drawing with a stylus
+
+The desktop app and web player give the pen priority when you draw or erase. A finger stroke appears immediately and remains provisional for 100 ms after you lift your finger. If a pen arrives during the stroke or during that interval, the app discards the touch edit. The app also ignores new touches for about 400 ms after you lift the pen or the device last detects it hovering. Lift and retouch the screen to resume finger drawing.
+
+The player ignores multiple simultaneous touches. If the device reports contact size, the player also ignores touches measuring at least 64 screen pixels across their shorter axis. On devices that detect the eraser end of a pen, flipping the pen lets you use the pixel eraser temporarily without changing the selected tool.
+
+If your palm still leaves marks, enable **펜 전용** (Pen only) in **필기 수정** (Edit annotations). You can still use a mouse. Select **이동** (Move) to scroll. The desktop app and each browser remember this setting separately. If the device reports your stylus as a finger, leave Pen only off. When a driver reports both pen and touch as mouse input, the player cannot tell them apart.

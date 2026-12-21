@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="4.0.0"><meta name="magic-build" content="/*BUILD*/">
+<meta name="magic-version" content="4.1.0"><meta name="magic-build" content="/*BUILD*/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f9">
 <meta name="color-scheme" content="light dark">
@@ -119,7 +119,8 @@
 <p id="ensembleStatus" class="ensemble-state" role="status">합주 모드 꺼짐 · 혼자 연습할 수 있습니다.</p>
 <label>내 이름 <input id="memberName" maxlength="40" placeholder="팀에서 부를 이름"></label>
 <label>초대 코드 <input id="inviteCode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8자리 코드"></label>
-<details><summary>중계 서버 주소</summary><input id="relayURL" type="url" aria-label="중계 서버 주소"></details>
+<p class="small">ChatGPT Sites 중계 · 각 기기의 지연을 측정하고 전원이 확인하면 3~10초 예약에 맞춰 재생합니다. 이전 버전의 방은 새로 만들어 주세요.</p>
+<details><summary>중계 서버 주소</summary><input id="relayURL" type="url" aria-label="중계 서버 주소"><button id="resetRelay" type="button">기본 서버로 복원</button></details>
 </div><div id="invitation" hidden><strong id="roomCode"></strong><details><summary>QR 초대 보기</summary><img id="inviteQR" alt="멤버 초대 QR 코드"><a id="inviteLink" target="_blank" rel="noopener">초대 링크</a></details><p class="small">코드나 QR을 팀원에게 알려 주세요.</p></div>
 <button id="ensembleReady" class="primary" hidden>합주 준비</button>
 <ul id="members"></ul>
@@ -159,9 +160,10 @@
   </div>
 <div id="inkToolbar" class="ink-toolbar" aria-label="악보 필기" hidden>
 <select id="inkTool" aria-label="필기 도구"><option value="move">이동</option><option value="pen">펜</option><option value="erase">픽셀 지우개</option><option value="object">획 단위 지우개</option></select>
+<label title="손가락 필기를 차단하고 펜과 마우스를 사용합니다. 이동 도구에서는 손가락으로 스크롤할 수 있습니다."><input id="inkPenOnly" type="checkbox"> 펜 전용</label>
 <label>굵기 <input id="inkWidth" type="number" min="1" max="30" value="3"></label>
-<span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
-<button id="inkUndo" title="실행 취소" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5"/></svg><span>실행 취소</span></button><button id="inkRedo" title="다시 실행" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10H10a6 6 0 0 0 0 12M15 5l5 5-5 5"/></svg><span>다시 실행</span></button>
+<span id="inkColors" role="group" aria-label="기본 7색"></span><label class="ink-custom" title="추가 펜 색상"><span>추가 색상</span><input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
+<span class="ink-history"><button id="inkUndo" title="실행 취소" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5"/></svg><span>실행 취소</span></button><button id="inkRedo" title="다시 실행" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10H10a6 6 0 0 0 0 12M15 5l5 5-5 5"/></svg><span>다시 실행</span></button></span>
 </div><span id="inkStatus" class="ink-status" role="status"></span>
 </div>
 <div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다">

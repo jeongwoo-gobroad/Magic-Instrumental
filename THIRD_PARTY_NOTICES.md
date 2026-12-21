@@ -2,6 +2,70 @@
 
 Original Magic-Instrumental code and documentation: **GNU GPL v3.0 only (SPDX: GPL-3.0-only)**. Copyright © 2026 Magic-Instrumental contributors. See [LICENSE](LICENSE). Third-party software and model weights are not relicensed by this project. No model weights, recordings, scores, or native third-party applications are included in the source release.
 
+## Score annotation input (4.1.0)
+
+### Chromium 130.0.6723.58 · BSD-3-Clause
+
+Copyright 2019 The Chromium Authors
+
+Magic-Instrumental ports the recent-pen cancellation rule from Chromium's
+[HeuristicStylusPalmDetectionFilter::Filter](https://github.com/chromium/chromium/blob/130.0.6723.58/ui/events/ozone/evdev/touch_filter/heuristic_stylus_palm_detection_filter.cc#L26-L48).
+The [upstream parameter](https://github.com/chromium/chromium/blob/130.0.6723.58/ui/events/ozone/features.cc#L69-L78)
+sets the cancellation interval to 0.4 seconds. Chromium [disables this filter by default](https://github.com/chromium/chromium/blob/130.0.6723.58/ui/events/ozone/features.cc#L17-L19).
+
+In the score editor, a pen event starts or renews a 400 ms interval. A touch that
+begins during that interval cannot start a stroke. The desktop implementation
+uses Qt events and a monotonic clock in `practice_player/desktop/ink_input.py`.
+The web implementation uses Pointer Events and `performance.now()` in
+`web_player/archive.js`, included in the generated player HTML. Both adapt the
+timing rule to individual strokes. Chromium's evdev slot handling, separate
+sample-holding logic and neural models are outside the port.
+
+Keep this notice and the following [upstream license](https://github.com/chromium/chromium/blob/130.0.6723.58/LICENSE)
+with the desktop and web distributions.
+
+```text
+// Copyright 2015 The Chromium Authors
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//    * Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//    * Redistributions in binary form must reproduce the above
+// copyright notice, this list of conditions and the following disclaimer
+// in the documentation and/or other materials provided with the
+// distribution.
+//    * Neither the name of Google LLC nor the names of its
+// contributors may be used to endorse or promote products derived from
+// this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### Android Open Source Project · design reference
+
+The score editor independently implements three behaviors described by Android's
+[PreferStylusOverTouchBlocker::processMotion](https://android.googlesource.com/platform/frameworks/native/+/android-15.0.0_r1/services/inputflinger/PreferStylusOverTouchBlocker.cpp#101)
+(android-15.0.0_r1, Copyright (C) 2022 The Android Open Source Project,
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
+A pen takes priority over an unfinished touch stroke. New touches cannot draw
+while the pen is drawing. Lifting the pen does not reactivate a rejected
+touch. These rules apply to score annotations within the app.
+Android tracks input devices at the system level. No Android source code was
+copied or translated.
+
 ## Model weights
 
 The app downloads pinned upstream weights/configuration on first use; the SW checkpoint uses a surviving fixed mirror. `practice_player/config.py` is the exact revision/checksum source of truth. Check the author's terms before use; a downloadable checkpoint is not automatically an open-source license or permission for every purpose.

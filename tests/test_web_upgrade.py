@@ -22,13 +22,13 @@ def test_ordinary_upgrade_replaces_nested_code_after_the_362_migration(tmp_path)
     archive, manifest = release(tmp_path, {
         "practice_player/desktop/__init__.py": b"",
         "practice_player/desktop/gui.py": b"# updated module\n",
-    }, version="4.0.0")
+    }, version=__version__)
     stage = tmp_path / "stage"
     names = update.stage_release(archive, manifest, stage)
     installed = []
     update.apply_release(root, stage, names, installed.append)
     assert installed == [root]
-    assert update.installed_version(root) == "4.0.0"
+    assert update.installed_version(root) == __version__
     assert (package / "desktop/gui.py").read_bytes() == b"# updated module\n"
     assert (package / "gui.py").read_bytes() == b"# preserved local edits\n"
     for name in before.keys() - set(names):

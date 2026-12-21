@@ -11,7 +11,7 @@ import zipfile
 import pytest
 
 from practice_player import __version__
-from tools.build_release import PACKAGES, ROOT, build, public_files
+from tools.build_release import PACKAGES, ROOT, WEB_FILES, build, public_files
 
 
 def test_committed_web_version_and_integrity_match_release():
@@ -34,6 +34,35 @@ def test_committed_web_version_and_integrity_match_release():
     digest = hashlib.sha256(html).digest()
     assert f"./index.html?rev={digest.hex()[:16]}" in worker
     assert f"integrity: 'sha256-{base64.b64encode(digest).decode()}'" in worker
+
+
+def test_standalone_web_build_includes_complete_chromium_notice(tmp_path):
+    outputs = {"web_player/index.html", "web_player/sw.js"}
+    inputs = {name for name in WEB_FILES if name.startswith("web_player/")} - outputs
+    for name in (*inputs, "tools/build_web.py", "THIRD_PARTY_NOTICES.md"):
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, target)
+
+    command = [sys.executable, "-I", "-X", "utf8", "tools/build_web.py"]
+    subprocess.run(command, cwd=tmp_path, check=True, capture_output=True)
+    for name in outputs:
+        assert (tmp_path / name).read_bytes() == (ROOT / name).read_bytes()
+
+    notices = tmp_path / "THIRD_PARTY_NOTICES.md"
+    source = notices.read_text(encoding="utf-8")
+    start = source.index("// Copyright 2015 The Chromium Authors")
+    license_text = source[start:source.index("```", start)].encode()
+    assert len(license_text) == 1536
+    html = (tmp_path / "web_player/index.html").read_bytes()
+    assert html.count(b"// Copyright 2019 The Chromium Authors\n" + license_text) == 1
+
+    # 길이가 그대로여도 고지가 훼손되면 새 HTML과 워커를 배포하지 않는다.
+    notices.write_text(source.replace("OF SUCH DAMAGE.", "OF SUCH DAMAGE?"), encoding="utf-8")
+    failed = subprocess.run(command, cwd=tmp_path, capture_output=True)
+    assert failed.returncode and b"Chromium license checksum mismatch" in failed.stderr
+    for name in outputs:
+        assert (tmp_path / name).read_bytes() == (ROOT / name).read_bytes()
 
 
 def test_landing_links_match_release_and_offer_the_standalone_migration():

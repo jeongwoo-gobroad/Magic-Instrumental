@@ -1,13 +1,13 @@
 # Landing page and GitHub Pages publication
 
-## 4.0.0 version and downloads
+## 4.1.0 version and downloads
 
 For 3.6.1 and earlier, place the standalone updater link before ordinary update
 instructions. The previous path policy rejects Python subpackages. Keep the app
 folder and external environment in place. For older straight-through archives,
 point to a fresh analysis of the original PDF/GP, then a new export.
 
-The landing version and immutable download URLs use 4.0.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action.
+The landing version and immutable download URLs use 4.1.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action.
 
 Lead with the redesigned PC app. Generate `docs/images/desktop-light.png` and `desktop-dark.png`
 with `tools/capture_v2_screenshots.py` using the project-authored Practice Study.
@@ -95,9 +95,9 @@ For v2.4.4, describe `마디 강조` as an optional display setting, on by defau
 
 ## Deployment verification
 
-After publishing, verify the GitHub Pages deployment with `sync.py --live` from the publisher checkout. Check that the old HTTP and HTTPS links still redirect to the new guide. Keep Session links, author/CV attribution, third-party notice and existing design intact.
+After publishing, verify the GitHub Pages deployment with `sync.py --live` from the publisher checkout. Use direct Pages links. Confirm the pen-only guidance, the switch to ChatGPT Sites and the adaptive 3–10 second reservation. Never test the retired host. Keep Session links, author/CV attribution, third-party notice and existing design intact.
 
-Keep the old LAN installer and static HTML for rollback only. Guide updates need no server login, relay restart or DNS/TLS change. Keep private addresses, operational backups and credentials outside both public repositories.
+Roll back the guide via the publisher repository. Guide updates need no server login, relay restart or DNS/TLS change. Keep private addresses, operational backups and credentials outside both public repositories.
 
 3.0.7: Introduce separate light/dark foreground and background selection, desktop preview/save and web immediate persistence, and current-mode reset. Keep score colors unchanged.
 

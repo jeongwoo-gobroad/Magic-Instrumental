@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="4.0.0"><meta name="magic-build" content="18ed35065ad2051827720f73c610b71b81b16d13a256a2c8ba3957ec1016cb1d">
+<meta name="magic-version" content="4.1.0"><meta name="magic-build" content="d42f8cdaa241d0460baa1acb7e3fbac6ca4a665ef069df2dcdee9bd3bc29d2fd">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f9">
 <meta name="color-scheme" content="light dark">
@@ -304,18 +304,26 @@ details.card { padding-block: 10px; }
 .ink-modes button { font-size: var(--small); padding-inline: 10px; }
 #inkSave { background: var(--accent); color: var(--card); }
 .ink-toolbar { border-block: 1px solid var(--line); font-size: .875rem; }
+.ink-history { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 #inkColors { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px; }
 #inkWidth { width: 4em; }
-#inkCustom { width: 44px; }
+.ink-custom input { width: 44px; }
 .text-colors input[type=color] { width: 9ch; font: 1rem ui-monospace, monospace; }
 .text-colors .theme-controls label span { display: none; }
 .ink-color { width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid var(--line); border-radius: 50%; }
 .ink-color[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .ink-status { display: block; padding: 6px 14px; font-size: var(--small); color: var(--muted); }
 .ink-status:empty { display: none; }
+@container (max-width: 62rem) {
+  .ink-toolbar { column-gap: 8px; padding: 8px 12px; }
+  #inkUndo, #inkRedo { width: var(--control); padding: 0; }
+  .ink-history span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container (min-width: 31rem) and (max-width: 62rem) {
+  .ink-custom span { display: none; }
+}
 @container (max-width: 53rem) {
-  #scoreExpand, #inkUndo, #inkRedo { width: var(--control); padding: 0; }
-  #inkUndo span, #inkRedo span,
+  #scoreExpand { width: var(--control); padding: 0; }
   #scoreExpand span, .zoom > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .score-heading, .score-tools { padding: 8px 12px; gap: 6px 10px; }
   .score-heading { justify-content: space-between; }
@@ -334,6 +342,10 @@ details.card { padding-block: 10px; }
   .score-heading .step { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   #measure { padding: 5px 6px; font-size: var(--small); }
   .ink-modes { gap: 4px; margin-left: auto; }
+  .ink-toolbar { justify-content: space-between; gap: 4px 8px; padding: 6px 8px; font-size: var(--small); }
+  #inkColors { flex: 1 0 100%; justify-content: space-between; }
+  .ink-toolbar label { gap: 6px; }
+  #inkWidth { width: 3.5em; padding-inline: 4px; }
   .ink-modes button { padding-inline: 8px; }
   .zoom { margin: 0; }
   .follow-tools { justify-content: space-between; flex: 1 0 100%; }
@@ -677,7 +689,8 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 <p id="ensembleStatus" class="ensemble-state" role="status">합주 모드 꺼짐 · 혼자 연습할 수 있습니다.</p>
 <label>내 이름 <input id="memberName" maxlength="40" placeholder="팀에서 부를 이름"></label>
 <label>초대 코드 <input id="inviteCode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="8자리 코드"></label>
-<details><summary>중계 서버 주소</summary><input id="relayURL" type="url" aria-label="중계 서버 주소"></details>
+<p class="small">ChatGPT Sites 중계 · 각 기기의 지연을 측정하고 전원이 확인하면 3~10초 예약에 맞춰 재생합니다. 이전 버전의 방은 새로 만들어 주세요.</p>
+<details><summary>중계 서버 주소</summary><input id="relayURL" type="url" aria-label="중계 서버 주소"><button id="resetRelay" type="button">기본 서버로 복원</button></details>
 </div><div id="invitation" hidden><strong id="roomCode"></strong><details><summary>QR 초대 보기</summary><img id="inviteQR" alt="멤버 초대 QR 코드"><a id="inviteLink" target="_blank" rel="noopener">초대 링크</a></details><p class="small">코드나 QR을 팀원에게 알려 주세요.</p></div>
 <button id="ensembleReady" class="primary" hidden>합주 준비</button>
 <ul id="members"></ul>
@@ -717,9 +730,10 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
   </div>
 <div id="inkToolbar" class="ink-toolbar" aria-label="악보 필기" hidden>
 <select id="inkTool" aria-label="필기 도구"><option value="move">이동</option><option value="pen">펜</option><option value="erase">픽셀 지우개</option><option value="object">획 단위 지우개</option></select>
+<label title="손가락 필기를 차단하고 펜과 마우스를 사용합니다. 이동 도구에서는 손가락으로 스크롤할 수 있습니다."><input id="inkPenOnly" type="checkbox"> 펜 전용</label>
 <label>굵기 <input id="inkWidth" type="number" min="1" max="30" value="3"></label>
-<span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
-<button id="inkUndo" title="실행 취소" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5"/></svg><span>실행 취소</span></button><button id="inkRedo" title="다시 실행" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10H10a6 6 0 0 0 0 12M15 5l5 5-5 5"/></svg><span>다시 실행</span></button>
+<span id="inkColors" role="group" aria-label="기본 7색"></span><label class="ink-custom" title="추가 펜 색상"><span>추가 색상</span><input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
+<span class="ink-history"><button id="inkUndo" title="실행 취소" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5"/></svg><span>실행 취소</span></button><button id="inkRedo" title="다시 실행" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10H10a6 6 0 0 0 0 12M15 5l5 5-5 5"/></svg><span>다시 실행</span></button></span>
 </div><span id="inkStatus" class="ink-status" role="status"></span>
 </div>
 <div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다">
@@ -741,7 +755,7 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
   <p>.magic 파일을 열면 반주에 맞춰<br>악보가 한 마디씩 움직입니다.</p>
 </div>
 <img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
-<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v4.0.0</b></span><button id="checkUpdate"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
+<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v4.1.0</b></span><button id="checkUpdate"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
 <footer class="support-footer"><button id="guideReplay" type="button"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:jeongwoo.gobroad@gmail.com">jeongwoo.gobroad@gmail.com</a></footer>
 <dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
 <div id="guideSpotlight" aria-hidden="true"></div>
@@ -1208,7 +1222,36 @@ if (typeof exports === 'object' && typeof module === 'object') {
 } else if (typeof define === 'function' && define['amd']) {
 	define([], () => SignalsmithStretch);
 }
-</script><script>/* SPDX-License-Identifier: GPL-3.0-only */
+</script><script>// Chromium 130.0.6723.58 HeuristicStylusPalmDetectionFilter (BSD-3-Clause)
+// Copyright 2019 The Chromium Authors
+// Copyright 2015 The Chromium Authors
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//    * Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//    * Redistributions in binary form must reproduce the above
+// copyright notice, this list of conditions and the following disclaimer
+// in the documentation and/or other materials provided with the
+// distribution.
+//    * Neither the name of Google LLC nor the names of its
+// contributors may be used to endorse or promote products derived from
+// this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+/* SPDX-License-Identifier: GPL-3.0-only */
 const INK_LIMIT = 8000000;
 const INK_COLORS = ['#202020', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
 const EMPTY_INK_STROKES = Object.freeze([]);
@@ -1301,7 +1344,14 @@ async function markedArchive(selected, ink) {
   const result = new Blob([...chunks, ...central, end], {type: 'application/octet-stream'});
   requireMagic(result.size <= MAGIC_LIMIT, '연습 파일은 최대 1 GB입니다.'); return result;
 }
+// Chromium HeuristicStylusPalmDetectionFilter (Copyright 2019 The Chromium Authors,
+// BSD-3-Clause), adapted for Pointer Events. See THIRD_PARTY_NOTICES.md.
+const PEN_GUARD_MS = 400;
+// 펜이 닿기 직전 끝난 짧은 터치도 되돌릴 수 있도록 화면 표시와 확정을 나눈다.
+const TOUCH_SETTLE_MS = 100;
+const wideTouch = event => Math.min(event.width, event.height) >= 64;
 const Ink = {
+  guardUntil: 0, lastContact: null,
   dirty: false, history: [], redo: [], drawing: null, color: INK_COLORS[0], saving: false, revision: 0, enabled: true, editing: false,
   reset() { this.cancel(); this.dirty = false; this.history = []; this.redo = []; this.controls(); },
   strokes(index) { return archive?.ink.pages.find(p => p.track === archive.activePart.track && p.page === index)?.strokes || EMPTY_INK_STROKES; },
@@ -1314,22 +1364,80 @@ const Ink = {
         if (this.enabled && this.editing && $('inkTool').value !== 'move') event.preventDefault();
       }, {passive: false});
     }
-    canvas.onpointerdown = event => {
-      if (!this.enabled || !this.editing || !archive || !ready || this.saving || this.drawing || $('inkTool').value === 'move' || event.button !== 0 || !event.isPrimary) return;
-      event.preventDefault(); window.getSelection()?.removeAllRanges(); $('follow').checked = false; resetFollow();
-      const tool = $('inkTool').value, size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
-      const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
-      this.drawing = {selected: archive, canvas, index, pointer: event.pointerId, tool, width, strokes: copyInk(this.strokes(index))};
-      if (tool !== 'object') this.drawing.strokes.push({tool, color: this.color, width, points: []});
-      canvas.setPointerCapture(event.pointerId); this.move(event);
-    };
+    canvas.onpointerdown = event => this.start(event, canvas, index);
     canvas.onpointermove = event => this.move(event);
-    canvas.onpointerup = event => { if (this.drawing?.pointer === event.pointerId) { this.move(event); this.finish(); } };
-    canvas.onpointercancel = event => { if (this.drawing?.pointer === event.pointerId) this.cancel(); };
-    canvas.onlostpointercapture = () => { if (this.drawing?.canvas === canvas) this.cancel(); };
+    canvas.onpointerup = event => {
+      if (!this.owns(event)) return;
+      this.move(event);
+      const d = this.drawing;
+      if (!d) return;
+      if (d.kind !== 'touch') return this.finish();
+      // 브라우저가 up 직후 보내는 lostpointercapture는 이미 끝난 획을 취소하지 않는다.
+      d.pending = setTimeout(() => { if (this.drawing === d) this.finish(); }, TOUCH_SETTLE_MS);
+    };
+    canvas.onpointercancel = canvas.onlostpointercapture = event => {
+      if (this.owns(event)) this.cancel();
+    };
+  },
+  owns(event) {
+    const d = this.drawing;
+    return !!d && !d.pending && d.canvas === event.currentTarget && d.pointer === event.pointerId &&
+      (!event.pointerType || event.pointerType === d.kind);
+  },
+  observeContact(event) {
+    if (!this.editing || !this.enabled || $('inkTool').value === 'move') return;
+    const now = performance.now(), kind = event.pointerType;
+    // AOSP UnwantedInteractionBlocker처럼 손이 먼저 닿아도 펜이 우선이다.
+    if (kind === 'pen') {
+      this.guardUntil = now + PEN_GUARD_MS;
+      if (this.drawing?.kind === 'touch') this.cancel();
+    }
+    if (kind === 'touch' && event.type === 'pointerdown' &&
+        this.drawing?.kind === 'touch' && !this.drawing.pending) {
+      // 두 번째 손이 페이지 사이의 여백에 닿아도 첫 번째 획을 취소한다.
+      this.cancel();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if ((kind === 'touch' || kind === 'pen') &&
+        ['pointerdown', 'pointerup', 'pointercancel'].includes(event.type)) {
+      this.lastContact = {x: event.clientX, y: event.clientY, time: now};
+    }
+  },
+  fromTouch(event) {
+    // 일부 기기는 터치 뒤 같은 좌표를 마우스로 한 번 더 알린다.
+    const previous = this.lastContact;
+    return event.sourceCapabilities?.firesTouchEvents ?? (previous &&
+      performance.now() - previous.time < PEN_GUARD_MS &&
+      Math.hypot(event.clientX - previous.x, event.clientY - previous.y) < 16);
+  },
+  start(event, canvas, index) {
+    if (!this.enabled || !this.editing || !archive || !ready || this.saving || $('inkTool').value === 'move') return;
+    event.preventDefault();
+    const kind = event.pointerType;
+    if (kind === 'mouse' && this.fromTouch(event)) return;
+    if (this.drawing?.pending) this.finish();
+    if (kind === 'touch') {
+      if ($('inkPenOnly').checked || !event.isPrimary || wideTouch(event) || performance.now() < this.guardUntil) return;
+    }
+    const eraser = kind === 'pen' && (event.button === 5 || (event.buttons & 32));
+    if (this.drawing || (event.button !== 0 && !eraser)) return;
+    try { canvas.setPointerCapture(event.pointerId); }
+    catch (_) { return; }
+    window.getSelection()?.removeAllRanges(); $('follow').checked = false; resetFollow();
+    const tool = eraser ? 'erase' : $('inkTool').value;
+    const size = Math.max(1, Math.min(30, Number($('inkWidth').value) || 3));
+    const width = Math.min(.1, size / 1000 * (tool === 'pen' ? 1 : 4));
+    this.drawing = {selected: archive, track: archive.activePart.track, canvas, index, pointer: event.pointerId,
+      kind, tool, width, strokes: copyInk(this.strokes(index))};
+    if (tool !== 'object') this.drawing.strokes.push({tool, color: this.color, width, points: []});
+    this.move(event);
   },
   move(event) {
-    const d = this.drawing; if (!d || d.pointer !== event.pointerId) return;
+    if (!this.owns(event)) return;
+    const d = this.drawing;
+    if (d.kind === 'touch' && wideTouch(event)) return this.cancel();
+    if (d.kind === 'pen' && event.type === 'pointermove' && !event.buttons) return this.cancel();
     event.preventDefault(); const rect = d.canvas.getBoundingClientRect();
     const samples = event.getCoalescedEvents?.();
     for (const e of samples?.length ? samples : [event]) {
@@ -1340,9 +1448,17 @@ const Ink = {
     }
     this.revision++; this.render(d.index);
   },
+  release() {
+    const d = this.drawing;
+    if (!d) return;
+    this.drawing = null;
+    if (d.pending) clearTimeout(d.pending);
+    else if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer);
+    return d;
+  },
   finish() {
-    const d = this.drawing; if (!d) return; this.drawing = null;
-    if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer);
+    const d = this.release();
+    if (!d || d.selected !== archive || d.track !== archive.activePart.track) return;
     let errorMessage = '';
     try {
       const data = copyInk(archive.ink);
@@ -1358,8 +1474,8 @@ const Ink = {
     if (errorMessage) $('inkStatus').textContent = errorMessage;
   },
   cancel() {
-    const d = this.drawing; this.drawing = null;
-    if (d) { if (d.canvas.hasPointerCapture(d.pointer)) d.canvas.releasePointerCapture(d.pointer); this.render(d.index); }
+    const d = this.release();
+    if (d) this.render(d.index);
   },
   travel(redo) {
     this.finish(); const from = redo ? this.redo : this.history, to = redo ? this.history : this.redo;
@@ -1383,7 +1499,9 @@ const Ink = {
   controls() {
     $('inkUndo').disabled = !this.history.length || this.saving; $('inkRedo').disabled = !this.redo.length || this.saving;
     $('inkSave').disabled = !archive || this.saving;
-    $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' : '펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
+    const input = $('inkPenOnly').checked ? '손가락 필기 꺼짐 · 펜과 마우스를 사용하세요.' : '펜을 쓰는 동안 손 터치를 무시합니다.';
+    $('inkStatus').textContent = this.dirty ? '저장하지 않은 필기 · .magic 저장으로 복사본을 받으세요.' :
+      input + ' 펜·지우개를 고르면 자동 따라가기가 꺼집니다.';
     document.body.classList.toggle('inking', this.enabled && this.editing && $('inkTool').value !== 'move');
     document.body.classList.toggle('markup-enabled', this.enabled);
     $('inkToolbar').hidden = !this.editing;
@@ -1407,6 +1525,21 @@ const Ink = {
     } catch (error) { this.saving = false; this.controls(); $('inkStatus').textContent = '저장 실패: ' + error.message; }
   },
   init() {
+    const penOnly = $('inkPenOnly');
+    try { penOnly.checked = localStorage.getItem('magic-ink-pen-only') === 'true'; } catch (_) {}
+    penOnly.onchange = () => {
+      if (penOnly.checked && this.drawing?.kind === 'touch') this.cancel();
+      this.controls();
+      try { localStorage.setItem('magic-ink-pen-only', String(penOnly.checked)); }
+      catch (_) { $('inkStatus').textContent += ' 현재 화면에만 적용됩니다.'; }
+    };
+    // 악보의 다른 페이지에서 펜을 감지해도 먼저 닿은 손의 미리보기를 거둔다.
+    for (const type of ['pointerover', 'pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+      $('viewport').addEventListener(type, event => this.observeContact(event), true);
+    }
+    const interrupt = () => this.drawing?.pending ? this.finish() : this.cancel();
+    window.addEventListener('blur', interrupt);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt(); });
     $('markupToggle').onclick = () => {
       this.finish(); this.enabled = !this.enabled;
       if (!this.enabled) { this.editing = false; $('inkTool').value = 'move'; }
@@ -1440,7 +1573,7 @@ const Ink = {
     };
     $('inkTool').onchange = () => { this.finish(); if ($('inkTool').value !== 'move') { $('follow').checked = false; resetFollow(); } this.controls(); };
     $('inkUndo').onclick = () => this.travel(false); $('inkRedo').onclick = () => this.travel(true); $('inkSave').onclick = () => this.save();
-    window.addEventListener('beforeunload', e => { if (this.dirty || this.saving) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', e => { if (this.dirty || this.saving || this.drawing?.pending) { e.preventDefault(); e.returnValue = ''; } });
     this.controls();
   },
   palette() { [...$('inkColors').children].forEach((b, i) => b.setAttribute('aria-pressed', INK_COLORS[i] === this.color)); },
@@ -1988,7 +2121,8 @@ function tick() {
       const [start] = loopBounds();
       upcoming = createSegment(start, Math.max(segment.until, now + latency + .03), $('loopCount').checked);
     }
-    if (!upcoming && now >= segment.until) { pause(); position = segment?.end ?? position; }
+    // 끝난 구간은 이미 정지 예약돼 있다. 지금 멈추면 직후 합주 이동의 소리까지 지워진다.
+    if (!upcoming && now >= segment.until && !ensemble?.pending?.next) pause();
   }
   ensemble?.arm();
   const from = Math.max(now, clickUntil), to = now + .18;
@@ -2624,7 +2758,9 @@ new ResizeObserver(() => {
 $('follow').onchange = () => { resetFollow(); if ($('follow').checked) showPosition(); };
 $('viewport').addEventListener('scroll', refreshVisiblePages, {passive: true});
 for (const [id, direction] of [['prevPage',-1],['nextPage',1]]) $(id).onclick = () => { $('follow').checked = false; showPage(shownPage + direction).catch(fail); };
-for (const event of ['wheel','touchstart','pointerdown']) $('viewport').addEventListener(event, () => { $('follow').checked = false; resetFollow(); }, {passive:true});
+for (const type of ['wheel','touchstart','pointerdown']) $('viewport').addEventListener(type, event => {
+  if (!event.defaultPrevented) { $('follow').checked = false; resetFollow(); }
+}, {passive:true});
 $('viewport').addEventListener('keydown', event => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End',' '].includes(event.key)) {
     $('follow').checked = false; resetFollow();
@@ -3082,6 +3218,186 @@ window.MagicPlayer = {openFile, selectAudioVariant, archive: () => archive, stat
 Ink.init();
 </script><script>/* SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
+const sitesOrigin = 'https://magic-instrumental-session.xoild.chatgpt.site';
+const retiredHost = 'music-helper.duckdns.org';
+function retiredRelay(value) {
+  try { return new URL(value).hostname.toLowerCase().replace(/\.+$/, '') === retiredHost; }
+  catch (_) { return false; }
+}
+
+async function sessionRequest(message, part, keepalive = false) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), part || message.type === 'read' ? 90000 : 12000);
+  const data = JSON.stringify(message);
+  try {
+    const response = await fetch(sitesOrigin + '/api/session', {
+      method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
+      referrerPolicy: 'no-referrer', signal: controller.signal, keepalive,
+      headers: part ? {'Content-Type':'application/octet-stream', 'X-Magic-Session':data}
+        : {'Content-Type':'text/plain;charset=UTF-8'},
+      body: part || data
+    });
+    if (!response.ok) {
+      const problem = await response.json().catch(() => ({}));
+      throw new Error(problem.error || '합주 서버에 연결하지 못했습니다. 다시 시도하세요.');
+    }
+    return message.type === 'read' ? await response.blob() : await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+// 방을 여는 첫 요청은 측정에서 뺀다. 서버의 저장소 대기 시간은 시계 오차가 아니다.
+function linkQuality(samples) {
+  const rtts = samples.map(s => s.rtt).sort((a,b) => a-b);
+  const rtt = rtts[Math.ceil(rtts.length * .90) - 1];
+  return {rtt, jitter: rtt - rtts[Math.floor((rtts.length-1)/2)]};
+}
+
+class SitesSession {
+  constructor(owner) {
+    this.owner = owner;
+    this.identity = {code:owner.code, token:owner.auth};
+    this.queue = [];
+    this.closed = this.running = false;
+    this.reported = 0;
+    this.last = performance.now();
+    this.sending = false;
+    this.proposal = null;
+    this.file = null;
+  }
+  close() {
+    this.closed = true;
+    clearTimeout(this.timer);
+    clearInterval(this.watch);
+    sessionRequest({...this.identity, type:'leave'}, null, true).catch(() => {});
+  }
+  start() {
+    this.watch = setInterval(() => {
+      if (performance.now() - this.last > 7000) this.fail('중계 응답이 늦어 합주를 중단했습니다. 다시 참가하세요.');
+    }, 500);
+    this.poll();
+  }
+  fail(reason) {
+    if (this.closed) return;
+    this.owner.leave(); this.owner.status(reason);
+  }
+  send(data) {
+    if (this.closed) return;
+    if (data.type === 'command') {
+      if (this.sending || this.proposal) return;
+      this.sending = true;
+      this.owner.status('전원에게 재생 예약을 요청하고 있습니다.');
+    }
+    if (data.type === 'ready' && !data.ready) {
+      this.queue = this.queue.filter(m => !['ready','ack','command'].includes(m.type));
+      this.proposal = null; this.sending = false; this.reported = 0;
+    }
+    this.queue.push(data);
+    this.poll();
+  }
+  confirmReadiness() {
+    const e = this.owner;
+    if (!e.wantsReady || loading || !ready) return;
+    const recent = e.recentSamples();
+    if (recent.length < 4) return;
+    const quality = linkQuality(recent);
+    if (quality.rtt > 1300 || quality.rtt + 2*quality.jitter > 2000) {
+      e.clearReady();
+      e.status('연결 지연이 커서 시간을 다시 맞추고 있습니다.');
+      return;
+    }
+    if (performance.now()-this.reported < 4000 && (e.prepared || this.queue.some(m => m.type === 'ready'))) return;
+    this.reported = performance.now();
+    this.send({type:'ready', ready:true, media:e.media(), ...quality});
+  }
+  handle(data) {
+    const e = this.owner, state = data.state;
+    e.prepared = state.ready && e.wantsReady;
+    this.file = state.shared || null;
+    e.receive({type:'presence', peers:state.peers, shared:!!this.file});
+    const event = state.command;
+    if (!event && state.seq > e.seq) {
+      this.proposal = null;
+      e.receive({type:'halt', seq:state.seq, reason:state.reason});
+    }
+    if (event && event.seq > e.seq) {
+      if (!e.prepared || !ready || ctx?.state !== 'running' || document.hidden) {
+        e.unready(); return;
+      }
+      if (event.committed) {
+        this.proposal = null;
+        e.accept(event);
+      } else if (this.proposal !== event.seq) {
+        // 승인하기 전에 음정과 예약 여유까지 검사한다. 확정 전에는 소리를 예약하지 않는다.
+        e.validateCommand(event);
+        this.proposal = event.seq;
+        e.status('참가자 전원의 예약 확인을 기다리고 있습니다.');
+        this.send({type:'ack', seq:event.seq});
+      }
+    }
+    e.update();
+  }
+  async poll() {
+    if (this.closed || this.running) return;
+    this.running = true;
+    clearTimeout(this.timer);
+    const e = this.owner, msg = this.queue.shift() || {type:'sync'};
+    const samples = e.samples;
+    const start = performance.now();
+    try {
+      const result = await sessionRequest({...this.identity, ...msg});
+      if (this.closed) return;
+      const end = performance.now(), rtt = end - start;
+      this.last = end;
+      const net = Math.max(0, rtt - (result.time-result.received));
+      const sample = {sent:start, rtt, net, offset:((result.received-start)+(result.time-end))/2};
+      // 화면 복귀 전에 보낸 요청은 새 시계에 섞지 않는다.
+      if (samples === e.samples) {
+        samples.push(sample);
+        if (!this.anchor || start - this.anchor.sent > 60000 || net < this.anchor.net) this.anchor = sample;
+        if (samples.length > 12) samples.shift();
+      }
+      this.handle(result);
+      this.confirmReadiness();
+    } catch (err) {
+      if (this.closed) return;
+      if (msg.type === 'command') { e.status(err.message); }
+      else { this.fail('합주 연결을 종료했습니다. ' + err.message); return; }
+    } finally {
+      if (msg.type === 'command') this.sending = false;
+      this.running = false;
+      if (!this.closed) {
+        const wait = this.queue.length ? 0 : e.recentSamples().length < 4 ? 90 :
+          this.proposal ? 110 : e.allReady() ? 320 : 850;
+        this.timer = setTimeout(() => this.poll(), wait);
+        e.update();
+      }
+    }
+  }
+  async upload(file) {
+    const {transfer, chunk} = await sessionRequest({...this.identity,type:'begin',bytes:file.size});
+    try {
+      for (let offset=0; offset<file.size; offset+=chunk) {
+        if (this.closed) throw new Error('공유를 중단했습니다.');
+        await sessionRequest({...this.identity,type:'part',transfer,index:offset/chunk},file.slice(offset,offset+chunk));
+      }
+    } catch (err) {
+      await sessionRequest({...this.identity,type:'abort',transfer}).catch(()=>{});
+      throw err;
+    }
+  }
+  async download() {
+    const file = this.file;
+    requireMagic(file && file.bytes>=22 && file.bytes<=MAGIC_LIMIT, '공유 파일 크기를 확인하세요.');
+    const parts = [];
+    for (let n=0; n<file.bytes; n+=4194304) {
+      requireMagic(!this.closed && file.id===this.file?.id,'공유 파일이 변경되었거나 방이 닫혔습니다.');
+      const part = await sessionRequest({...this.identity,type:'read',transfer:file.id,index:parts.length});
+      requireMagic(part.size===Math.min(4194304,file.bytes-n), '파일 전송이 끝나지 않았습니다.');
+      parts.push(part);
+    }
+    return new Blob(parts);
+  }
+}
 const ensembleTransport = ['play', 'home', 'seek', 'back', 'forward'];
 const ensembleSettings = ['speed', 'speedReset', 'key', 'bpm', 'beats', 'unit', 'origin', 'firstBeat', 'count', 'countBars', 'loop', 'loopStart', 'loopEnd', 'loopCount'];
 class Ensemble {
@@ -3091,11 +3407,20 @@ class Ensemble {
     this.peers = []; this.busy = false; this.probes = new Map(); this.generation = 0;
     this.shared = false; this.qrURL = null;
     this.uploading = false; this.downloadTask = null; this.preparing = false; this.wantsReady = false;
-    this.base = 'https://music-helper.duckdns.org:13579';
-    try { this.base = localStorage.getItem('magic-relay') || this.base; } catch (_) {}
+    this.base = sitesOrigin; this.site = null;
+    try {
+      const saved = localStorage.getItem('magic-relay');
+      if (retiredRelay(saved)) localStorage.removeItem('magic-relay');
+      else if (saved) this.base = saved;
+    } catch (_) {}
     const query = new URLSearchParams(location.hash.slice(1));
-    if (query.has('relay')) this.base = query.get('relay');
+    if (query.has('join')) this.base = sitesOrigin;
+    if (query.has('relay') && !retiredRelay(query.get('relay'))) this.base = query.get('relay');
     $('relayURL').value = this.base;
+    $('resetRelay').onclick = () => {
+      $('relayURL').value = sitesOrigin;
+      try { localStorage.removeItem('magic-relay'); } catch (_) {}
+    };
     if (location.hash === '#ensemble') $('ensemblePanel').open = true;
     if (query.has('join')) { $('inviteCode').value = query.get('join'); $('ensemblePanel').open = true; }
     $('leaderMode').onclick = () => this.role === 'leader' ? this.leave() : this.connect('leader').catch(e => this.error(e));
@@ -3111,6 +3436,12 @@ class Ensemble {
       this.update();
     }, 2000);
     $('exitSession').onclick = () => this.leave();
+    document.addEventListener('visibilitychange', () => {
+      if (this.site && !document.hidden) {
+        this.samples = [];
+        this.site.anchor = null;
+      }
+    });
     $('sessionPrepare').onclick = () => this.prepare().catch(e => this.error(e));
     $('sessionRoom').onclick = () => {
       const open = $('optionsSidebar').hidden || !document.body.classList.contains('room-open');
@@ -3128,7 +3459,7 @@ class Ensemble {
     return {source: archive.activeAudio.source_sha256 || archive.manifest.entries[archive.activeAudio.path].sha256, duration};
   }
   async api(path, options = {}) {
-    const response = await fetch(this.base + path, {...options, cache: 'no-store',
+    const response = await fetch(this.base + path, {...options, cache: 'no-store', redirect:'error',
       headers: {...(this.auth ? {Authorization: `Bearer ${this.auth}`} : {}), ...options.headers}});
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
@@ -3137,6 +3468,7 @@ class Ensemble {
     return response;
   }
   send(data) {
+    if (this.site) { this.site.send(data); return; }
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(data));
   }
   async connect(role) {
@@ -3146,6 +3478,7 @@ class Ensemble {
     const generation = ++this.generation;
     try {
       const url = new URL($('relayURL').value.trim());
+      requireMagic(!retiredRelay(url), '이전 중계 주소는 지원하지 않습니다. 기본 주소로 다시 시도하세요.');
       requireMagic(url.protocol === 'https:' || (['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol === 'http:'), '중계 주소는 https://로 시작해야 합니다.');
       requireMagic(!url.username && !url.password && url.pathname === '/' && !url.search && !url.hash, '중계 서버의 기본 주소만 입력하세요.');
       this.base = url.origin;
@@ -3154,13 +3487,24 @@ class Ensemble {
       const body = {name: $('memberName').value.trim() || (role === 'leader' ? '리더' : '멤버')};
       if (role === 'leader') body.media = this.media();
       else body.code = $('inviteCode').value.trim().toUpperCase();
-      const response = await this.api(role === 'leader' ? '/api/rooms' : '/api/join', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-      const data = await response.json();
+      const sites = this.base === sitesOrigin;
+      this.status(sites ? '합주 서버에 연결하고 있습니다…' : '연결 중입니다…');
+      const data = sites ? await sessionRequest({...body, type:role === 'leader' ? 'create' : 'join'}) :
+        await this.api(role === 'leader' ? '/api/rooms' : '/api/join', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r=>r.json());
       if (generation !== this.generation) return;
       document.body.classList.add('room-open');
       this.role = role; this.code = data.code; this.auth = data.token; this.expectedMedia = data.media;
       this.status('');
       this.samples = []; this.probes.clear(); this.seq = 0; this.remoteState = null;
+      if (sites) {
+        if (role === 'leader') {
+          $('inviteLink').href = data.invite; $('inviteLink').textContent = '초대 링크 열기';
+          $('inviteQR').src = data.qr;
+        }
+        this.site = new SitesSession(this);
+        this.site.start();
+        return;
+      }
       const ws = this.ws = new WebSocket(this.base.replace(/^http/, 'ws') + '/api/ws');
       ws.onopen = () => { if (this.ws === ws) this.send({code: this.code, token: this.auth}); };
       ws.onmessage = event => { if (this.ws === ws) { try { this.receive(JSON.parse(event.data)); } catch (e) { this.unready(); this.error(e); } } };
@@ -3176,6 +3520,7 @@ class Ensemble {
   }
   leave() {
     ++this.generation;
+    this.site?.close(); this.site = null;
     const ws = this.ws; this.ws = null; if (ws) ws.close();
     this.role = ''; this.auth = ''; this.code = ''; this.prepared = false;
     this.pending = null; this.remoteState = null; this.peers = []; this.shared = false;
@@ -3190,12 +3535,14 @@ class Ensemble {
     setAvailable(ready); this.update();
   }
   unready() {
+    const wasRequested = this.wantsReady;
     this.wantsReady = false;
-    this.clearReady();
+    this.clearReady(wasRequested);
     this.update();
   }
-  clearReady() {
-    if (!this.prepared) return;
+  clearReady(wasRequested = false) {
+    // 응답을 기다리는 중에도 먼저 보낸 준비 요청을 취소한다.
+    if (!this.prepared && !(this.site && (wasRequested || this.site.reported))) return;
     this.prepared = false; this.pending = null;
     this.send({type: 'ready', ready: false});
     pause();
@@ -3208,13 +3555,15 @@ class Ensemble {
   serverNow() {
     const recent = this.recentSamples();
     requireMagic(recent.length >= 3, '합주 시간을 다시 맞추고 있습니다.');
-    const best = recent.reduce((a, b) => a.rtt < b.rtt ? a : b);
-    return performance.now() + best.offset;
+    const best = recent.reduce((a, b) => (a.net ?? a.rtt) < (b.net ?? b.rtt) ? a : b);
+    const anchor = this.site?.anchor;
+    const clock = anchor && performance.now()-anchor.sent <= 60000 && anchor.net <= best.net ? anchor : best;
+    return performance.now() + clock.offset;
   }
   recentSamples() {
     const cutoff = performance.now() - 10000;
     return this.samples.filter(sample => sample.sent >= cutoff)
-      .sort((a, b) => b.sent - a.sent).slice(0, 3);
+      .sort((a, b) => b.sent - a.sent).slice(0, this.site ? 12 : 3);
   }
   async prepare() {
     if (this.wantsReady) { this.unready(); return; }
@@ -3233,12 +3582,13 @@ class Ensemble {
       this.wantsReady = true;
       setStatus(archive.timing.reviewed ? '반주 준비 완료 · 합주를 기다립니다.' : '반주 준비 완료 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
       document.body.classList.remove('room-open'); window.scrollTo(0,0); $('linked').checked = true;
-      this.status(''); this.syncReady();
+      this.status(this.site ? '기기 간 시간을 맞추고 있습니다.' : ''); this.syncReady();
     } finally {
       if (generation === this.generation) { this.preparing = false; this.update(); }
     }
   }
   syncReady() {
+    if (this.site) { this.site.confirmReadiness(); return; }
     if (!this.wantsReady || !ready || loading || this.ws?.readyState !== WebSocket.OPEN) return;
     // A single slow pong during an upload should not cancel someone's Ready request.
     const recent = this.recentSamples();
@@ -3287,17 +3637,30 @@ class Ensemble {
     state.position = clamp(target, bounds[0], Math.max(bounds[0], bounds[1] - .001));
     this.send({type:'command', action, state, resume});
   }
-  accept(data) {
-    if (data.seq <= this.seq) return;
+  validateCommand(data) {
     requireMagic(this.prepared && ready && ctx?.state === 'running' && !document.hidden, '합주 준비를 다시 눌러 주세요.');
     const wait = (data.at - this.serverNow()) / 1000;
-    requireMagic(wait >= latency + .2 && wait <= 6, '예약이 늦게 도착했습니다. 네트워크를 확인한 뒤 다시 시작하세요.');
+    requireMagic(wait >= latency + .2 && wait <= (this.site ? 11 : 6), '예약이 늦게 도착했습니다. 네트워크를 확인한 뒤 다시 시작하세요.');
     const extra = data.state.key - archive.activeAudio.pitch_semitones;
     requireMagic(extra >= -12 && extra <= 12, '반주에 저장된 키 차이가 너무 큽니다. 리더가 공유한 파일을 열어 주세요.');
+    return wait;
+  }
+  accept(data) {
+    if (data.seq <= this.seq) return;
+    const wait = this.validateCommand(data);
     this.seq = data.seq;
     this.pending = {data, at: ctx.currentTime + wait, armed:false, next:null};
-    this.send({type:'ack', seq:data.seq});
-    this.status(`${data.delay}초 뒤 ${data.action === 'pause' ? '일시정지' : data.action === 'seek' ? '위치 이동' : '합주 시작'} · 리더 예약`);
+    if (!this.site) this.send({type:'ack', seq:data.seq});
+    this.showCountdown();
+  }
+  showCountdown() {
+    const p = this.pending;
+    if (!p || !ctx) return;
+    const seconds = Math.ceil(p.at - ctx.currentTime);
+    if (seconds === p.seconds || seconds <= 0) return;
+    p.seconds = seconds;
+    const label = p.data.action === 'pause' ? '일시정지' : p.data.action === 'seek' ? '위치 이동' : '합주 시작';
+    this.status(`${seconds}초 뒤 ${label} · ${this.site ? '전원 확인 완료' : '리더 예약'}`);
   }
   applyState(state) {
     this.remoteState = state;
@@ -3310,6 +3673,7 @@ class Ensemble {
   }
   arm() {
     const p = this.pending;
+    if (this.site && p) this.showCountdown();
     if (!p || p.armed || p.at - ctx.currentTime > .55) return;
     requireMagic(p.at - ctx.currentTime > latency + .03, '기기 처리가 늦어 예약을 취소했습니다. 다시 준비해 주세요.');
     this.applyState(p.data.state);
@@ -3341,7 +3705,8 @@ class Ensemble {
     const generation = this.generation;
     this.uploading = true; this.update(); this.status('멤버에게 공유할 파일을 서버로 보내고 있습니다…');
     try {
-      await this.api(`/api/rooms/${this.code}/file`, {method:'POST', body:archive.file, headers:{'Content-Type':'application/octet-stream'}});
+      if (this.site) await this.site.upload(archive.file);
+      else await this.api(`/api/rooms/${this.code}/file`, {method:'POST', body:archive.file, headers:{'Content-Type':'application/octet-stream'}});
       if (generation === this.generation) this.status('공유 완료 · 멤버가 ‘리더 파일 받기’를 누르면 됩니다. 방이 끝나면 서버 사본은 삭제됩니다.');
     } catch (error) {
       if (generation === this.generation) throw error;
@@ -3364,11 +3729,15 @@ class Ensemble {
   async openShared(generation) {
     this.status('리더의 연습 파일을 받고 있습니다…');
     if (generation !== this.generation) return;
-    const response = await this.api(`/api/rooms/${this.code}/file`);
-    const length = Number(response.headers.get('Content-Length'));
-    requireMagic(length >= 22 && length <= MAGIC_LIMIT, '공유 파일 크기를 확인할 수 없습니다.');
-    const blob = await response.blob();
-    requireMagic(blob.size === length, '파일 전송이 끝나지 않았습니다.');
+    let blob;
+    if (this.site) blob = await this.site.download();
+    else {
+      const response = await this.api(`/api/rooms/${this.code}/file`);
+      const length = Number(response.headers.get('Content-Length'));
+      requireMagic(length >= 22 && length <= MAGIC_LIMIT, '공유 파일 크기를 확인할 수 없습니다.');
+      blob = await response.blob();
+      requireMagic(blob.size === length, '파일 전송이 끝나지 않았습니다.');
+    }
     if (generation !== this.generation) return;
     await openFile(new File([blob], 'shared-practice.magic'));
     if (generation !== this.generation) return;
@@ -3414,7 +3783,7 @@ class Ensemble {
     setText($('memberMode'), member ? '멤버 켜짐 · 끄기' : '멤버 모드 켜기');
     $('leaderMode').setAttribute('aria-pressed',String(leader)); $('memberMode').setAttribute('aria-pressed',String(member));
     $('leaderMode').disabled = this.busy || member; $('memberMode').disabled = this.busy || leader;
-    $('relayURL').disabled = active || this.busy; $('memberName').disabled = active || this.busy; $('inviteCode').disabled = active || this.busy;
+    $('resetRelay').disabled = $('relayURL').disabled = active || this.busy; $('memberName').disabled = active || this.busy; $('inviteCode').disabled = active || this.busy;
     $('invitation').hidden = !leader; $('roomCode').textContent = this.code;
     const canReceive = member && this.shared;
     $('ensembleReady').hidden = !active;
@@ -3435,8 +3804,9 @@ class Ensemble {
     $('file').disabled = loading || this.busy || !!this.downloadTask || this.preparing || leader;
     updateAudioChoiceState();
     $('linked').disabled = active;
-    for (const id of ensembleTransport) $(id).disabled = !ready || loading || member || (leader && (!this.prepared || !this.allReady() || !!this.pending));
-    for (const id of ensembleSettings) $(id).disabled = loading || member || (leader && (playing || !!this.pending)) || (['loop','loopStart','loopEnd'].includes(id) && !ready);
+    const reserved = !!this.pending || !!this.site?.sending || !!this.site?.proposal;
+    for (const id of ensembleTransport) $(id).disabled = !ready || loading || member || (leader && (!this.prepared || !this.allReady() || reserved));
+    for (const id of ensembleSettings) $(id).disabled = loading || member || (leader && (playing || reserved)) || (['loop','loopStart','loopEnd'].includes(id) && !ready);
     $('ensembleRules').hidden = !active;
   }
   bindTransport() {
