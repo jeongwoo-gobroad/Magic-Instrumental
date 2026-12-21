@@ -10,6 +10,26 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web_player"
+CHROMIUM_LICENSE_SHA256 = "368cca1106be99d39ecd32a38d8305585d802a475effb66380b91ffc9bcf709b"
+
+
+def chromium_notice() -> str:
+    # HTML만 저장해도 펜 입력 규칙의 원저작권과 라이선스 전문이 남아야 한다.
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    credit = "Copyright 2019 The Chromium Authors"
+    licenses = re.findall(
+        r"^```text\n(// Copyright 2015 The Chromium Authors\n.*?)^```$",
+        notices, re.MULTILINE | re.DOTALL,
+    )
+    if credit not in notices.splitlines() or len(licenses) != 1:
+        raise ValueError("Expected Chromium attribution and one license in THIRD_PARTY_NOTICES.md")
+    license_text = licenses[0]
+    if hashlib.sha256(license_text.encode()).hexdigest() != CHROMIUM_LICENSE_SHA256:
+        raise ValueError("Chromium license checksum mismatch in THIRD_PARTY_NOTICES.md")
+    return (
+        "// Chromium 130.0.6723.58 HeuristicStylusPalmDetectionFilter (BSD-3-Clause)\n"
+        f"// {credit}\n{license_text}"
+    )
 
 
 def player_icon(*, tab: bool) -> bytes:
@@ -92,7 +112,7 @@ def build():
         "FAVICON": base64.b64encode(player_icon(tab=True)).decode("ascii"),
         "STYLE": (WEB / "style.css").read_text(encoding='utf-8'),
         "VENDOR": vendor,
-        "ARCHIVE": (WEB / "archive.js").read_text(encoding='utf-8'),
+        "ARCHIVE": chromium_notice() + (WEB / "archive.js").read_text(encoding='utf-8'),
         "APP": (WEB / "app.js").read_text(encoding='utf-8'),
         "ENSEMBLE": (WEB / "ensemble.js").read_text(encoding='utf-8'),
     }.items():

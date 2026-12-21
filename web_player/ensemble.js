@@ -1,5 +1,185 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
+const sitesOrigin = 'https://magic-instrumental-session.xoild.chatgpt.site';
+const retiredHost = 'music-helper.duckdns.org';
+function retiredRelay(value) {
+  try { return new URL(value).hostname.toLowerCase().replace(/\.+$/, '') === retiredHost; }
+  catch (_) { return false; }
+}
+
+async function sessionRequest(message, part, keepalive = false) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), part || message.type === 'read' ? 90000 : 12000);
+  const data = JSON.stringify(message);
+  try {
+    const response = await fetch(sitesOrigin + '/api/session', {
+      method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
+      referrerPolicy: 'no-referrer', signal: controller.signal, keepalive,
+      headers: part ? {'Content-Type':'application/octet-stream', 'X-Magic-Session':data}
+        : {'Content-Type':'text/plain;charset=UTF-8'},
+      body: part || data
+    });
+    if (!response.ok) {
+      const problem = await response.json().catch(() => ({}));
+      throw new Error(problem.error || '합주 서버에 연결하지 못했습니다. 다시 시도하세요.');
+    }
+    return message.type === 'read' ? await response.blob() : await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+// 방을 여는 첫 요청은 측정에서 뺀다. 서버의 저장소 대기 시간은 시계 오차가 아니다.
+function linkQuality(samples) {
+  const rtts = samples.map(s => s.rtt).sort((a,b) => a-b);
+  const rtt = rtts[Math.ceil(rtts.length * .90) - 1];
+  return {rtt, jitter: rtt - rtts[Math.floor((rtts.length-1)/2)]};
+}
+
+class SitesSession {
+  constructor(owner) {
+    this.owner = owner;
+    this.identity = {code:owner.code, token:owner.auth};
+    this.queue = [];
+    this.closed = this.running = false;
+    this.reported = 0;
+    this.last = performance.now();
+    this.sending = false;
+    this.proposal = null;
+    this.file = null;
+  }
+  close() {
+    this.closed = true;
+    clearTimeout(this.timer);
+    clearInterval(this.watch);
+    sessionRequest({...this.identity, type:'leave'}, null, true).catch(() => {});
+  }
+  start() {
+    this.watch = setInterval(() => {
+      if (performance.now() - this.last > 7000) this.fail('중계 응답이 늦어 합주를 중단했습니다. 다시 참가하세요.');
+    }, 500);
+    this.poll();
+  }
+  fail(reason) {
+    if (this.closed) return;
+    this.owner.leave(); this.owner.status(reason);
+  }
+  send(data) {
+    if (this.closed) return;
+    if (data.type === 'command') {
+      if (this.sending || this.proposal) return;
+      this.sending = true;
+      this.owner.status('전원에게 재생 예약을 요청하고 있습니다.');
+    }
+    if (data.type === 'ready' && !data.ready) {
+      this.queue = this.queue.filter(m => !['ready','ack','command'].includes(m.type));
+      this.proposal = null; this.sending = false; this.reported = 0;
+    }
+    this.queue.push(data);
+    this.poll();
+  }
+  confirmReadiness() {
+    const e = this.owner;
+    if (!e.wantsReady || loading || !ready) return;
+    const recent = e.recentSamples();
+    if (recent.length < 4) return;
+    const quality = linkQuality(recent);
+    if (quality.rtt > 1300 || quality.rtt + 2*quality.jitter > 2000) {
+      e.clearReady();
+      e.status('연결 지연이 커서 시간을 다시 맞추고 있습니다.');
+      return;
+    }
+    if (performance.now()-this.reported < 4000 && (e.prepared || this.queue.some(m => m.type === 'ready'))) return;
+    this.reported = performance.now();
+    this.send({type:'ready', ready:true, media:e.media(), ...quality});
+  }
+  handle(data) {
+    const e = this.owner, state = data.state;
+    e.prepared = state.ready && e.wantsReady;
+    this.file = state.shared || null;
+    e.receive({type:'presence', peers:state.peers, shared:!!this.file});
+    const event = state.command;
+    if (!event && state.seq > e.seq) {
+      this.proposal = null;
+      e.receive({type:'halt', seq:state.seq, reason:state.reason});
+    }
+    if (event && event.seq > e.seq) {
+      if (!e.prepared || !ready || ctx?.state !== 'running' || document.hidden) {
+        e.unready(); return;
+      }
+      if (event.committed) {
+        this.proposal = null;
+        e.accept(event);
+      } else if (this.proposal !== event.seq) {
+        // 승인하기 전에 음정과 예약 여유까지 검사한다. 확정 전에는 소리를 예약하지 않는다.
+        e.validateCommand(event);
+        this.proposal = event.seq;
+        e.status('참가자 전원의 예약 확인을 기다리고 있습니다.');
+        this.send({type:'ack', seq:event.seq});
+      }
+    }
+    e.update();
+  }
+  async poll() {
+    if (this.closed || this.running) return;
+    this.running = true;
+    clearTimeout(this.timer);
+    const e = this.owner, msg = this.queue.shift() || {type:'sync'};
+    const samples = e.samples;
+    const start = performance.now();
+    try {
+      const result = await sessionRequest({...this.identity, ...msg});
+      if (this.closed) return;
+      const end = performance.now(), rtt = end - start;
+      this.last = end;
+      const net = Math.max(0, rtt - (result.time-result.received));
+      const sample = {sent:start, rtt, net, offset:((result.received-start)+(result.time-end))/2};
+      // 화면 복귀 전에 보낸 요청은 새 시계에 섞지 않는다.
+      if (samples === e.samples) {
+        samples.push(sample);
+        if (!this.anchor || start - this.anchor.sent > 60000 || net < this.anchor.net) this.anchor = sample;
+        if (samples.length > 12) samples.shift();
+      }
+      this.handle(result);
+      this.confirmReadiness();
+    } catch (err) {
+      if (this.closed) return;
+      if (msg.type === 'command') { e.status(err.message); }
+      else { this.fail('합주 연결을 종료했습니다. ' + err.message); return; }
+    } finally {
+      if (msg.type === 'command') this.sending = false;
+      this.running = false;
+      if (!this.closed) {
+        const wait = this.queue.length ? 0 : e.recentSamples().length < 4 ? 90 :
+          this.proposal ? 110 : e.allReady() ? 320 : 850;
+        this.timer = setTimeout(() => this.poll(), wait);
+        e.update();
+      }
+    }
+  }
+  async upload(file) {
+    const {transfer, chunk} = await sessionRequest({...this.identity,type:'begin',bytes:file.size});
+    try {
+      for (let offset=0; offset<file.size; offset+=chunk) {
+        if (this.closed) throw new Error('공유를 중단했습니다.');
+        await sessionRequest({...this.identity,type:'part',transfer,index:offset/chunk},file.slice(offset,offset+chunk));
+      }
+    } catch (err) {
+      await sessionRequest({...this.identity,type:'abort',transfer}).catch(()=>{});
+      throw err;
+    }
+  }
+  async download() {
+    const file = this.file;
+    requireMagic(file && file.bytes>=22 && file.bytes<=MAGIC_LIMIT, '공유 파일 크기를 확인하세요.');
+    const parts = [];
+    for (let n=0; n<file.bytes; n+=4194304) {
+      requireMagic(!this.closed && file.id===this.file?.id,'공유 파일이 변경되었거나 방이 닫혔습니다.');
+      const part = await sessionRequest({...this.identity,type:'read',transfer:file.id,index:parts.length});
+      requireMagic(part.size===Math.min(4194304,file.bytes-n), '파일 전송이 끝나지 않았습니다.');
+      parts.push(part);
+    }
+    return new Blob(parts);
+  }
+}
 const ensembleTransport = ['play', 'home', 'seek', 'back', 'forward'];
 const ensembleSettings = ['speed', 'speedReset', 'key', 'bpm', 'beats', 'unit', 'origin', 'firstBeat', 'count', 'countBars', 'loop', 'loopStart', 'loopEnd', 'loopCount'];
 class Ensemble {
@@ -9,11 +189,20 @@ class Ensemble {
     this.peers = []; this.busy = false; this.probes = new Map(); this.generation = 0;
     this.shared = false; this.qrURL = null;
     this.uploading = false; this.downloadTask = null; this.preparing = false; this.wantsReady = false;
-    this.base = 'https://music-helper.duckdns.org:13579';
-    try { this.base = localStorage.getItem('magic-relay') || this.base; } catch (_) {}
+    this.base = sitesOrigin; this.site = null;
+    try {
+      const saved = localStorage.getItem('magic-relay');
+      if (retiredRelay(saved)) localStorage.removeItem('magic-relay');
+      else if (saved) this.base = saved;
+    } catch (_) {}
     const query = new URLSearchParams(location.hash.slice(1));
-    if (query.has('relay')) this.base = query.get('relay');
+    if (query.has('join')) this.base = sitesOrigin;
+    if (query.has('relay') && !retiredRelay(query.get('relay'))) this.base = query.get('relay');
     $('relayURL').value = this.base;
+    $('resetRelay').onclick = () => {
+      $('relayURL').value = sitesOrigin;
+      try { localStorage.removeItem('magic-relay'); } catch (_) {}
+    };
     if (location.hash === '#ensemble') $('ensemblePanel').open = true;
     if (query.has('join')) { $('inviteCode').value = query.get('join'); $('ensemblePanel').open = true; }
     $('leaderMode').onclick = () => this.role === 'leader' ? this.leave() : this.connect('leader').catch(e => this.error(e));
@@ -29,6 +218,12 @@ class Ensemble {
       this.update();
     }, 2000);
     $('exitSession').onclick = () => this.leave();
+    document.addEventListener('visibilitychange', () => {
+      if (this.site && !document.hidden) {
+        this.samples = [];
+        this.site.anchor = null;
+      }
+    });
     $('sessionPrepare').onclick = () => this.prepare().catch(e => this.error(e));
     $('sessionRoom').onclick = () => {
       const open = $('optionsSidebar').hidden || !document.body.classList.contains('room-open');
@@ -46,7 +241,7 @@ class Ensemble {
     return {source: archive.activeAudio.source_sha256 || archive.manifest.entries[archive.activeAudio.path].sha256, duration};
   }
   async api(path, options = {}) {
-    const response = await fetch(this.base + path, {...options, cache: 'no-store',
+    const response = await fetch(this.base + path, {...options, cache: 'no-store', redirect:'error',
       headers: {...(this.auth ? {Authorization: `Bearer ${this.auth}`} : {}), ...options.headers}});
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
@@ -55,6 +250,7 @@ class Ensemble {
     return response;
   }
   send(data) {
+    if (this.site) { this.site.send(data); return; }
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(data));
   }
   async connect(role) {
@@ -64,6 +260,7 @@ class Ensemble {
     const generation = ++this.generation;
     try {
       const url = new URL($('relayURL').value.trim());
+      requireMagic(!retiredRelay(url), '이전 중계 주소는 지원하지 않습니다. 기본 주소로 다시 시도하세요.');
       requireMagic(url.protocol === 'https:' || (['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol === 'http:'), '중계 주소는 https://로 시작해야 합니다.');
       requireMagic(!url.username && !url.password && url.pathname === '/' && !url.search && !url.hash, '중계 서버의 기본 주소만 입력하세요.');
       this.base = url.origin;
@@ -72,13 +269,24 @@ class Ensemble {
       const body = {name: $('memberName').value.trim() || (role === 'leader' ? '리더' : '멤버')};
       if (role === 'leader') body.media = this.media();
       else body.code = $('inviteCode').value.trim().toUpperCase();
-      const response = await this.api(role === 'leader' ? '/api/rooms' : '/api/join', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-      const data = await response.json();
+      const sites = this.base === sitesOrigin;
+      this.status(sites ? '합주 서버에 연결하고 있습니다…' : '연결 중입니다…');
+      const data = sites ? await sessionRequest({...body, type:role === 'leader' ? 'create' : 'join'}) :
+        await this.api(role === 'leader' ? '/api/rooms' : '/api/join', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r=>r.json());
       if (generation !== this.generation) return;
       document.body.classList.add('room-open');
       this.role = role; this.code = data.code; this.auth = data.token; this.expectedMedia = data.media;
       this.status('');
       this.samples = []; this.probes.clear(); this.seq = 0; this.remoteState = null;
+      if (sites) {
+        if (role === 'leader') {
+          $('inviteLink').href = data.invite; $('inviteLink').textContent = '초대 링크 열기';
+          $('inviteQR').src = data.qr;
+        }
+        this.site = new SitesSession(this);
+        this.site.start();
+        return;
+      }
       const ws = this.ws = new WebSocket(this.base.replace(/^http/, 'ws') + '/api/ws');
       ws.onopen = () => { if (this.ws === ws) this.send({code: this.code, token: this.auth}); };
       ws.onmessage = event => { if (this.ws === ws) { try { this.receive(JSON.parse(event.data)); } catch (e) { this.unready(); this.error(e); } } };
@@ -94,6 +302,7 @@ class Ensemble {
   }
   leave() {
     ++this.generation;
+    this.site?.close(); this.site = null;
     const ws = this.ws; this.ws = null; if (ws) ws.close();
     this.role = ''; this.auth = ''; this.code = ''; this.prepared = false;
     this.pending = null; this.remoteState = null; this.peers = []; this.shared = false;
@@ -108,12 +317,14 @@ class Ensemble {
     setAvailable(ready); this.update();
   }
   unready() {
+    const wasRequested = this.wantsReady;
     this.wantsReady = false;
-    this.clearReady();
+    this.clearReady(wasRequested);
     this.update();
   }
-  clearReady() {
-    if (!this.prepared) return;
+  clearReady(wasRequested = false) {
+    // 응답을 기다리는 중에도 먼저 보낸 준비 요청을 취소한다.
+    if (!this.prepared && !(this.site && (wasRequested || this.site.reported))) return;
     this.prepared = false; this.pending = null;
     this.send({type: 'ready', ready: false});
     pause();
@@ -126,13 +337,15 @@ class Ensemble {
   serverNow() {
     const recent = this.recentSamples();
     requireMagic(recent.length >= 3, '합주 시간을 다시 맞추고 있습니다.');
-    const best = recent.reduce((a, b) => a.rtt < b.rtt ? a : b);
-    return performance.now() + best.offset;
+    const best = recent.reduce((a, b) => (a.net ?? a.rtt) < (b.net ?? b.rtt) ? a : b);
+    const anchor = this.site?.anchor;
+    const clock = anchor && performance.now()-anchor.sent <= 60000 && anchor.net <= best.net ? anchor : best;
+    return performance.now() + clock.offset;
   }
   recentSamples() {
     const cutoff = performance.now() - 10000;
     return this.samples.filter(sample => sample.sent >= cutoff)
-      .sort((a, b) => b.sent - a.sent).slice(0, 3);
+      .sort((a, b) => b.sent - a.sent).slice(0, this.site ? 12 : 3);
   }
   async prepare() {
     if (this.wantsReady) { this.unready(); return; }
@@ -151,12 +364,13 @@ class Ensemble {
       this.wantsReady = true;
       setStatus(archive.timing.reviewed ? '반주 준비 완료 · 합주를 기다립니다.' : '반주 준비 완료 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
       document.body.classList.remove('room-open'); window.scrollTo(0,0); $('linked').checked = true;
-      this.status(''); this.syncReady();
+      this.status(this.site ? '기기 간 시간을 맞추고 있습니다.' : ''); this.syncReady();
     } finally {
       if (generation === this.generation) { this.preparing = false; this.update(); }
     }
   }
   syncReady() {
+    if (this.site) { this.site.confirmReadiness(); return; }
     if (!this.wantsReady || !ready || loading || this.ws?.readyState !== WebSocket.OPEN) return;
     // A single slow pong during an upload should not cancel someone's Ready request.
     const recent = this.recentSamples();
@@ -205,17 +419,30 @@ class Ensemble {
     state.position = clamp(target, bounds[0], Math.max(bounds[0], bounds[1] - .001));
     this.send({type:'command', action, state, resume});
   }
-  accept(data) {
-    if (data.seq <= this.seq) return;
+  validateCommand(data) {
     requireMagic(this.prepared && ready && ctx?.state === 'running' && !document.hidden, '합주 준비를 다시 눌러 주세요.');
     const wait = (data.at - this.serverNow()) / 1000;
-    requireMagic(wait >= latency + .2 && wait <= 6, '예약이 늦게 도착했습니다. 네트워크를 확인한 뒤 다시 시작하세요.');
+    requireMagic(wait >= latency + .2 && wait <= (this.site ? 11 : 6), '예약이 늦게 도착했습니다. 네트워크를 확인한 뒤 다시 시작하세요.');
     const extra = data.state.key - archive.activeAudio.pitch_semitones;
     requireMagic(extra >= -12 && extra <= 12, '반주에 저장된 키 차이가 너무 큽니다. 리더가 공유한 파일을 열어 주세요.');
+    return wait;
+  }
+  accept(data) {
+    if (data.seq <= this.seq) return;
+    const wait = this.validateCommand(data);
     this.seq = data.seq;
     this.pending = {data, at: ctx.currentTime + wait, armed:false, next:null};
-    this.send({type:'ack', seq:data.seq});
-    this.status(`${data.delay}초 뒤 ${data.action === 'pause' ? '일시정지' : data.action === 'seek' ? '위치 이동' : '합주 시작'} · 리더 예약`);
+    if (!this.site) this.send({type:'ack', seq:data.seq});
+    this.showCountdown();
+  }
+  showCountdown() {
+    const p = this.pending;
+    if (!p || !ctx) return;
+    const seconds = Math.ceil(p.at - ctx.currentTime);
+    if (seconds === p.seconds || seconds <= 0) return;
+    p.seconds = seconds;
+    const label = p.data.action === 'pause' ? '일시정지' : p.data.action === 'seek' ? '위치 이동' : '합주 시작';
+    this.status(`${seconds}초 뒤 ${label} · ${this.site ? '전원 확인 완료' : '리더 예약'}`);
   }
   applyState(state) {
     this.remoteState = state;
@@ -228,6 +455,7 @@ class Ensemble {
   }
   arm() {
     const p = this.pending;
+    if (this.site && p) this.showCountdown();
     if (!p || p.armed || p.at - ctx.currentTime > .55) return;
     requireMagic(p.at - ctx.currentTime > latency + .03, '기기 처리가 늦어 예약을 취소했습니다. 다시 준비해 주세요.');
     this.applyState(p.data.state);
@@ -259,7 +487,8 @@ class Ensemble {
     const generation = this.generation;
     this.uploading = true; this.update(); this.status('멤버에게 공유할 파일을 서버로 보내고 있습니다…');
     try {
-      await this.api(`/api/rooms/${this.code}/file`, {method:'POST', body:archive.file, headers:{'Content-Type':'application/octet-stream'}});
+      if (this.site) await this.site.upload(archive.file);
+      else await this.api(`/api/rooms/${this.code}/file`, {method:'POST', body:archive.file, headers:{'Content-Type':'application/octet-stream'}});
       if (generation === this.generation) this.status('공유 완료 · 멤버가 ‘리더 파일 받기’를 누르면 됩니다. 방이 끝나면 서버 사본은 삭제됩니다.');
     } catch (error) {
       if (generation === this.generation) throw error;
@@ -282,11 +511,15 @@ class Ensemble {
   async openShared(generation) {
     this.status('리더의 연습 파일을 받고 있습니다…');
     if (generation !== this.generation) return;
-    const response = await this.api(`/api/rooms/${this.code}/file`);
-    const length = Number(response.headers.get('Content-Length'));
-    requireMagic(length >= 22 && length <= MAGIC_LIMIT, '공유 파일 크기를 확인할 수 없습니다.');
-    const blob = await response.blob();
-    requireMagic(blob.size === length, '파일 전송이 끝나지 않았습니다.');
+    let blob;
+    if (this.site) blob = await this.site.download();
+    else {
+      const response = await this.api(`/api/rooms/${this.code}/file`);
+      const length = Number(response.headers.get('Content-Length'));
+      requireMagic(length >= 22 && length <= MAGIC_LIMIT, '공유 파일 크기를 확인할 수 없습니다.');
+      blob = await response.blob();
+      requireMagic(blob.size === length, '파일 전송이 끝나지 않았습니다.');
+    }
     if (generation !== this.generation) return;
     await openFile(new File([blob], 'shared-practice.magic'));
     if (generation !== this.generation) return;
@@ -332,7 +565,7 @@ class Ensemble {
     setText($('memberMode'), member ? '멤버 켜짐 · 끄기' : '멤버 모드 켜기');
     $('leaderMode').setAttribute('aria-pressed',String(leader)); $('memberMode').setAttribute('aria-pressed',String(member));
     $('leaderMode').disabled = this.busy || member; $('memberMode').disabled = this.busy || leader;
-    $('relayURL').disabled = active || this.busy; $('memberName').disabled = active || this.busy; $('inviteCode').disabled = active || this.busy;
+    $('resetRelay').disabled = $('relayURL').disabled = active || this.busy; $('memberName').disabled = active || this.busy; $('inviteCode').disabled = active || this.busy;
     $('invitation').hidden = !leader; $('roomCode').textContent = this.code;
     const canReceive = member && this.shared;
     $('ensembleReady').hidden = !active;
@@ -353,8 +586,9 @@ class Ensemble {
     $('file').disabled = loading || this.busy || !!this.downloadTask || this.preparing || leader;
     updateAudioChoiceState();
     $('linked').disabled = active;
-    for (const id of ensembleTransport) $(id).disabled = !ready || loading || member || (leader && (!this.prepared || !this.allReady() || !!this.pending));
-    for (const id of ensembleSettings) $(id).disabled = loading || member || (leader && (playing || !!this.pending)) || (['loop','loopStart','loopEnd'].includes(id) && !ready);
+    const reserved = !!this.pending || !!this.site?.sending || !!this.site?.proposal;
+    for (const id of ensembleTransport) $(id).disabled = !ready || loading || member || (leader && (!this.prepared || !this.allReady() || reserved));
+    for (const id of ensembleSettings) $(id).disabled = loading || member || (leader && (playing || reserved)) || (['loop','loopStart','loopEnd'].includes(id) && !ready);
     $('ensembleRules').hidden = !active;
   }
   bindTransport() {

@@ -278,18 +278,26 @@ details.card { padding-block: 10px; }
 .ink-modes button { font-size: var(--small); padding-inline: 10px; }
 #inkSave { background: var(--accent); color: var(--card); }
 .ink-toolbar { border-block: 1px solid var(--line); font-size: .875rem; }
+.ink-history { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 #inkColors { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px; }
 #inkWidth { width: 4em; }
-#inkCustom { width: 44px; }
+.ink-custom input { width: 44px; }
 .text-colors input[type=color] { width: 9ch; font: 1rem ui-monospace, monospace; }
 .text-colors .theme-controls label span { display: none; }
 .ink-color { width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid var(--line); border-radius: 50%; }
 .ink-color[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .ink-status { display: block; padding: 6px 14px; font-size: var(--small); color: var(--muted); }
 .ink-status:empty { display: none; }
+@container (max-width: 62rem) {
+  .ink-toolbar { column-gap: 8px; padding: 8px 12px; }
+  #inkUndo, #inkRedo { width: var(--control); padding: 0; }
+  .ink-history span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container (min-width: 31rem) and (max-width: 62rem) {
+  .ink-custom span { display: none; }
+}
 @container (max-width: 53rem) {
-  #scoreExpand, #inkUndo, #inkRedo { width: var(--control); padding: 0; }
-  #inkUndo span, #inkRedo span,
+  #scoreExpand { width: var(--control); padding: 0; }
   #scoreExpand span, .zoom > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .score-heading, .score-tools { padding: 8px 12px; gap: 6px 10px; }
   .score-heading { justify-content: space-between; }
@@ -308,6 +316,10 @@ details.card { padding-block: 10px; }
   .score-heading .step { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   #measure { padding: 5px 6px; font-size: var(--small); }
   .ink-modes { gap: 4px; margin-left: auto; }
+  .ink-toolbar { justify-content: space-between; gap: 4px 8px; padding: 6px 8px; font-size: var(--small); }
+  #inkColors { flex: 1 0 100%; justify-content: space-between; }
+  .ink-toolbar label { gap: 6px; }
+  #inkWidth { width: 3.5em; padding-inline: 4px; }
   .ink-modes button { padding-inline: 8px; }
   .zoom { margin: 0; }
   .follow-tools { justify-content: space-between; flex: 1 0 100%; }

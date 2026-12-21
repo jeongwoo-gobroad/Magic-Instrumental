@@ -4,7 +4,7 @@ The optional `relay/duckdns_update.py` utility keeps a DuckDNS IPv4 record align
 
 ## After the GitHub Pages migration
 
-Keep the relay hostname pointed at this server. Its HTTP and HTTPS root URLs now redirect to the [guide](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/). The same hostname serves the Session API and WebSocket on port 13579. Pointing it at Pages would also reroute that traffic. The timer, Caddy certificate management and port forwarding stay in place. See [routing](DEPLOYMENT_BRANCHES.md).
+These steps apply only to an independently owned protocol 1 installation. The public Session relay runs on ChatGPT Sites. Use direct GitHub Pages links and leave the retired host out of deployment and verification. See [routing](DEPLOYMENT_BRANCHES.md).
 
 ## Behavior
 

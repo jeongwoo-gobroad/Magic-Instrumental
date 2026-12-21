@@ -265,7 +265,8 @@ function tick() {
       const [start] = loopBounds();
       upcoming = createSegment(start, Math.max(segment.until, now + latency + .03), $('loopCount').checked);
     }
-    if (!upcoming && now >= segment.until) { pause(); position = segment?.end ?? position; }
+    // 끝난 구간은 이미 정지 예약돼 있다. 지금 멈추면 직후 합주 이동의 소리까지 지워진다.
+    if (!upcoming && now >= segment.until && !ensemble?.pending?.next) pause();
   }
   ensemble?.arm();
   const from = Math.max(now, clickUntil), to = now + .18;
@@ -901,7 +902,9 @@ new ResizeObserver(() => {
 $('follow').onchange = () => { resetFollow(); if ($('follow').checked) showPosition(); };
 $('viewport').addEventListener('scroll', refreshVisiblePages, {passive: true});
 for (const [id, direction] of [['prevPage',-1],['nextPage',1]]) $(id).onclick = () => { $('follow').checked = false; showPage(shownPage + direction).catch(fail); };
-for (const event of ['wheel','touchstart','pointerdown']) $('viewport').addEventListener(event, () => { $('follow').checked = false; resetFollow(); }, {passive:true});
+for (const type of ['wheel','touchstart','pointerdown']) $('viewport').addEventListener(type, event => {
+  if (!event.defaultPrevented) { $('follow').checked = false; resetFollow(); }
+}, {passive:true});
 $('viewport').addEventListener('keydown', event => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End',' '].includes(event.key)) {
     $('follow').checked = false; resetFollow();
