@@ -4,7 +4,7 @@ Source version: **4.1.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` 
 
 ## v4.1.0 Pen input and Session
 
-Keep desktop/ink_input.py and web_player/archive.js consistent. Pen proximity/contact suppresses touch, including a 400 ms trailing window. A rejected contact stays rejected through lift. Keep the 100 ms touch settlement window, real mouse input, pen-only preference and eraser/undo handling independent of stored annotations. Preserve attribution in THIRD_PARTY_NOTICES.md and rebuild the standalone player with tools/build_web.py.
+Keep desktop/ink_input.py and web_player/archive.js consistent. A single pointerType=pen activates pen priority. In pen-only mode ignore touch and unidentified browser inputs while allowing a physical mouse. Check the separate mobile-player pen-check.html page on pen devices. Pen proximity/contact suppresses touch, including a 400 ms trailing window. A rejected contact stays rejected through lift. Keep the 100 ms touch settlement window, real mouse input, pen-only preference and eraser/undo handling independent of stored annotations. Preserve attribution in THIRD_PARTY_NOTICES.md and rebuild the standalone player with tools/build_web.py.
 
 Only the independent ChatGPT Sites relay is the public default. Block the retired hostname on saved settings, invitations and manual entry. Never probe or fall back to the former server. See docs/SESSION_SERVER.md for protocol 2 clock calibration, reservation, expiration and storage. Keep the protocol 1 server for explicitly selected independent installations and local tests. Run tests/test_annotations_input.py, tests/test_web_annotations_palm.py, tests/test_web_sites.py and tests/test_session_player.py alongside the existing suite.
 

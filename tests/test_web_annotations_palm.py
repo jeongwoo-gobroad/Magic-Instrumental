@@ -210,6 +210,19 @@ def test_browser_capture_hands_stroke_from_touch_to_pen(editor):
     assert stroke['points'][-1][0] == pytest.approx(.2 + 180 / box['width'], abs=.003)
 
 
+def test_pen_only_uses_tool_type_for_identical_single_contacts(pointers):
+    page = pointers
+    page.locator('#inkPenOnly').check()
+    for kind, expected in [("touch", 0), ("", 0), ("unknown", 0), ("pen", 1)]:
+        page.evaluate("""kind => {
+          const size = {width:2, height:2, pressure:.5};
+          point('pointerdown', kind, 7, .4, size);
+          point('pointerup', kind, 7, .4, size);
+        }""", kind)
+        page.wait_for_timeout(130)
+        assert page.evaluate("Ink.strokes(0).length") == expected, kind
+
+
 def test_stationary_pen_blocks_late_hand_until_a_new_touch(pointers):
     page = pointers
     page.evaluate("point('pointerdown', 'pen', 20, .2)")
