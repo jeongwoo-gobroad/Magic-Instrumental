@@ -191,7 +191,7 @@ function nowPosition(time = ctx?.currentTime) {
 }
 function setPlayLabel(preparing = false) {
   const name = preparing ? '소리 준비 중…' : playing ? '일시정지' : '재생';
-  setText($('playLabel'), preparing ? name : (playing ? 'Ⅱ ' : '▶ ') + name);
+  setText($('playLabel'), name);
   $('play').classList.toggle('playing', playing);
   $('play').setAttribute('aria-label', name);
   $('play').title = name;
@@ -504,7 +504,7 @@ function showPosition() {
     const adjacent = playing && index === followCue + 1 && previous && cue.source_index === previous.source_index + 1 &&
       cue.page >= previous.page && cue.page <= previous.page + 1 && time >= followTime && time - followTime < 1 &&
       Math.abs(desiredY - view.scrollTop) <= view.clientHeight;
-    followMotion = adjacent && !matchMedia('(prefers-reduced-motion: reduce)').matches ?
+    followMotion = adjacent && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?
       {fromX: view.scrollLeft, fromY: view.scrollTop, start: now} : null;
     if (!followMotion) { view.scrollLeft = desiredX; view.scrollTop = desiredY; }
     followCue = index; selectScorePage(cue.page);
@@ -624,9 +624,7 @@ function showAudioVariantHint() {
   let detail = selected?.targets ? `함께 제거한 파트: ${selected.targets.map(target => AUDIO_TARGET_LABELS[target]).join(' · ')}. ` : '';
   if (targets.includes('keys')) detail += '키보드는 피아노·오르간 등 건반 계열입니다. ';
   if (targets.includes('synth')) detail += '실험적 분리: 신스 베이스·패드·전자 타악기 등이 함께 포함될 수 있습니다. ';
-  const guidance = archive.audioVariants.length === 1 ? '' :
-    '음원을 바꾸면 현재 위치에서 일시정지합니다. 재생 또는 합주 준비를 다시 누르세요. ';
-  $('audioVariantHint').textContent = detail + guidance + '악보 파트는 악보 화면에서 따로 고릅니다.';
+  $('audioVariantHint').textContent = detail.trim();
 }
 async function selectAudioVariant(identifier) {
   if (!archive || !ready || loading || archive.activeAudioVariant.id === identifier) return;
@@ -791,7 +789,7 @@ function fitScoreViewport() {
   const view = $('viewport'), expanded = document.body.classList.contains('score-expanded');
   // 접힌 화면은 악보 한 화면 높이를 확보해야 위쪽 옵션을 끝까지 밀어 올릴 수 있다.
   const sidebarOpen = !document.body.classList.contains('options-hidden');
-  if (expanded || (sidebarOpen && matchMedia('(min-width: 701px)').matches)) {
+  if (expanded || (sidebarOpen && window.innerWidth >= 701)) {
     const height = window.visualViewport?.height || window.innerHeight;
     const top = expanded ? view.getBoundingClientRect().top :
       document.querySelector('main').getBoundingClientRect().top + window.scrollY +
@@ -869,7 +867,7 @@ function expandScore(expanded) {
   if (expanded === scoreExpanded) return;
   scoreExpanded = expanded;
   document.body.classList.toggle('score-expanded', expanded);
-  $('scoreExpand').textContent = expanded ? '악보 화면 복원' : '악보 화면 채우기';
+  $('scoreExpand').querySelector('span').textContent = $('scoreExpand').title = expanded ? '악보 화면 복원' : '악보 화면 채우기';
   $('scoreExpand').setAttribute('aria-pressed', String(expanded));
   if (expanded) {
     // Move the same header, so its metronome keeps its position, state and clock.
@@ -1026,10 +1024,11 @@ try { optionsVisible = localStorage.getItem('magic-options-visible') !== 'false'
 if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) optionsVisible = true;
 setOptionsVisible(optionsVisible, {persist: false});
 const themeDefaults = {
-  light: {foreground:'#1b302d',background:'#f0f2ef'},
-  dark: {foreground:'#e6f0e9',background:'#101d1b'}
+  light: {foreground:'#192438',background:'#f3f5f9'},
+  dark: {foreground:'#eff4fa',background:'#12161e'}
 };
 const themeColors = {light:{},dark:{}};
+document.documentElement.classList.toggle('text-colors', $('themeForeground').type === 'text');
 try {
   const saved = JSON.parse(localStorage.getItem('magic-theme-colors'));
   for (const mode of ['light','dark']) for (const role of ['foreground','background']) {
@@ -1046,27 +1045,42 @@ function applyThemeColors() {
   const colors = {...themeDefaults[mode],...themeColors[mode]};
   const bg = colors.background, fg = colors.foreground;
   const tokens = {bg,ink:fg,card:themeBlend(bg,fg,.04),muted:themeBlend(bg,fg,.75),
-    line:themeBlend(bg,fg,.3),button:themeBlend(bg,fg,.08),soft:themeBlend(bg,fg,.12),accent:fg};
+    line:themeBlend(bg,fg,.2),button:themeBlend(bg,fg,.08),soft:themeBlend(bg,fg,.12),accent:fg};
+  const custom = Object.keys(themeColors[mode]).length > 0;
   for (const [key,value] of Object.entries(tokens)) {
-    if (Object.keys(themeColors[mode]).length) root.style.setProperty('--'+key,value);
+    if (custom) root.style.setProperty('--'+key,value);
     else root.style.removeProperty('--'+key);
   }
-  $('themeMode').value = mode;
+  root.toggleAttribute('data-custom', custom);
+  $('themeMode').value = themePreference;
+  setText($('themeMode').options[0], systemTheme?.matches ? '시스템 설정 · 다크' : '시스템 설정 · 라이트');
   $('themeForeground').value = fg;
   $('themeBackground').value = bg;
   $('themeForegroundValue').textContent = fg.toUpperCase();
   $('themeBackgroundValue').textContent = bg.toUpperCase();
   $('themePreview').style.cssText = `background:${bg};color:${fg}`;
-  $('theme').textContent = mode === 'dark' ? '라이트 모드로' : '다크 모드로';
+  document.querySelector('meta[name="theme-color"]').content = bg;
+  const next = mode === 'dark' ? '라이트 모드로' : '다크 모드로';
+  setText($('theme').querySelector('span'), next);
+  $('theme').title = next;
+  $('theme').setAttribute('aria-label', next);
 }
-function theme(mode) {
-  document.documentElement.dataset.theme = mode === 'dark' ? 'dark' : 'light';
+function refreshTheme() {
+  resolveTheme();
   applyThemeColors();
-  try { localStorage.setItem('magic-theme',document.documentElement.dataset.theme); } catch (_) {}
 }
-try { theme(localStorage.getItem('magic-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); } catch (_) { theme('light'); }
-$('theme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-$('themeMode').onchange = event => theme(event.target.value);
+function chooseTheme(preference) {
+  themePreference = preference;
+  refreshTheme();
+  $('themeColorStatus').textContent = '';
+  try { localStorage.setItem('magic-theme', preference); }
+  catch (_) { $('themeColorStatus').textContent = '모드를 저장할 수 없어 현재 화면에만 적용했습니다.'; }
+}
+refreshTheme();
+if (systemTheme?.addEventListener) systemTheme.addEventListener('change', refreshTheme);
+else systemTheme?.addListener?.(refreshTheme);
+$('theme').onclick = () => chooseTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('themeMode').onchange = event => chooseTheme(event.target.value);
 function saveThemeColors() {
   applyThemeColors();
   try {

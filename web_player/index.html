@@ -1,8 +1,23 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="3.6.2"><meta name="magic-build" content="0995faba4bf61ea5e4a61fae4650a9084526bea8adb7db8fb50d042625915e27">
+<meta name="magic-version" content="4.0.0"><meta name="magic-build" content="18ed35065ad2051827720f73c610b71b81b16d13a256a2c8ba3957ec1016cb1d">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#132c29">
+<meta name="theme-color" content="#f3f5f9">
+<meta name="color-scheme" content="light dark">
+<script>
+  // 처음 그리기 전에 기기 설정과 사용자가 고른 모드를 구분해 둔다.
+  const systemTheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  let themePreference = 'system';
+  try {
+    const saved = localStorage.getItem('magic-theme');
+    if (saved === 'dark' || saved === 'light') themePreference = saved;
+  } catch (_) {}
+  function resolveTheme() {
+    const system = systemTheme?.matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = themePreference === 'system' ? system : themePreference;
+  }
+  resolveTheme();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magic Player">
 <link rel="manifest" href="manifest.webmanifest">
@@ -10,168 +25,462 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgyPSIuNzUiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzE1OGI3OCIvPjxzdG9wIG9mZnNldD0iLjU4IiBzdG9wLWNvbG9yPSIjMDc1NzRlIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAyMmIzMiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGVhcmwiIHgyPSIuMTUiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2ZmZmRmMiIvPjxzdG9wIG9mZnNldD0iLjQ4IiBzdG9wLWNvbG9yPSIjZDRmZmViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzg1ZmFjYyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ29sZCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2ZmZTY5YiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmYjU1MiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIHJ4PSIyMyIgZmlsbD0idXJsKCNiZykiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MCA1MCkgc2NhbGUoMS4xOCkgdHJhbnNsYXRlKC01MCAtNTApIj4KICAgIDxwYXRoIGQ9Ik0zNCA2OFYzM0w1MyA1MUw3NCAyOFY2MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3BlYXJsKSIKICAgICAgICAgIHN0cm9rZS13aWR0aD0iMTAuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgICA8cGF0aCBmaWxsPSJ1cmwoI3BlYXJsKSIgZD0iTTM5LjI1IDY4QzM5LjI1IDc0IDMyIDgwIDI1IDgwQzE5IDgwIDE2IDc2IDE2IDcyCiAgICAgICAgICBDMTYgNjMgMjggNTcgMzkuMjUgNjBaIE03OS4yNSA2M0M3OS4yNSA2OSA3MiA3NSA2NSA3NUM1OSA3NSA1NiA3MSA1NiA2NwogICAgICAgICAgQzU2IDU4IDY4IDUyIDc5LjI1IDU1WiIvPgogICAgPHBhdGggZmlsbD0idXJsKCNnb2xkKSIgZD0iTTUyIDE0UTUzLjUgMjQgNjMgMjVRNTMuNSAyNiA1MiAzNlE1MC41IDI2IDQxIDI1UTUwLjUgMjQgNTIgMTRaIi8+CiAgPC9nPgo8L3N2Zz4=">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <title>Magic Player · 연습 재생기</title><style>/* SPDX-License-Identifier: GPL-3.0-only */
-/* 버튼을 연달아 눌러도 두 번 다 입력하고, 두 손가락 확대는 유지한다. */
-button, summary, .file-button, input[type=file], .practice-links a, #floatingTransport {
-  touch-action: manipulation;
+:root {
+  color-scheme: light;
+  --bg: #f3f5f9;
+  --card: #fff;
+  --ink: #192438;
+  --muted: #57667c;
+  --line: #dfe5ee;
+  --accent: #0969da;
+  --soft: #e9f2ff;
+  --button: #f3f6fb;
+  --shadow: 0 2px 4px #19243805, 0 6px 16px #19243804;
+  --side: 360px;
+  --edge: 20px;
+  --gap: 16px;
+  --control: clamp(44px, 2.75rem, 56px);
+  --small: .8125rem;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #12161e;
+  --card: #1c222d;
+  --ink: #eff4fa;
+  --muted: #afbdcf;
+  --line: #353f50;
+  --accent: #72b4ff;
+  --soft: #203957;
+  --button: #272f3d;
+  --shadow: 0 2px 6px #0001;
 }
 
-/* Header settings stay out of the document flow, leaving room for the score. */
-#headerGuide { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
-#headerGuide::backdrop { background: #101d32b8; }
-body:has(#headerGuide[open]) { overflow: hidden; }
-#guideSpotlight { position: fixed; display: grid; place-items: center; border: 3px solid white; border-radius: 15px; background: var(--soft); color: var(--ink); box-shadow: 0 0 0 6px #ffffff30; }
-#guideSpotlight svg { width: 22px; height: 22px; }
-.guide-card { position: fixed; width: min(350px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 20px 60px #0004; }
-.guide-card h2 { font-size: 21px; margin: 10px 0 12px; }
-.guide-card p { line-height: 1.7; }
-.guide-card button { width: 100%; }
-#guideReplay { font-size: 13px; margin-bottom: 8px; background: transparent; }
-/* The score keeps its aspect ratio while the viewing area uses the available screen. */
-body #scoreArea #viewport { min-height: 160px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font: .9375rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  letter-spacing: -.015em; font-variant-numeric: tabular-nums;
+  background: var(--bg); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere;
+}
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.375rem; line-height: 1.2; letter-spacing: -.045em; }
+h2 { font-size: 1.25rem; line-height: 1.4; letter-spacing: -.03em; }
+p { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: 3px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.small, #status, .metro-help, .metro-state, #themeColorStatus { font-size: var(--small); }
+.glyph { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+svg { pointer-events: none; }
+button, summary, .file-button, input[type=file], .practice-links a, #floatingTransport { touch-action: manipulation; }
+button, input, select { font: inherit; color: inherit; min-width: 0; max-width: 100%; margin: 0; letter-spacing: inherit; }
+button, select, input:is([type=number], [type=color], [type=url], :not([type])), .file-button, .icon-button {
+  background: var(--button); padding: 7px 12px; min-height: var(--control);
+  border: 1px solid var(--line); border-radius: 10px; line-height: 1.35;
+}
+button, .file-button, .icon-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-weight: 600; text-align: center; font-size: .875rem; cursor: pointer;
+}
+button.primary, .file-button, #ensembleReady[aria-pressed=true], #sessionPrepare[aria-pressed=true] {
+  background: var(--accent); color: var(--card); border-color: transparent;
+}
+select {
+  cursor: pointer; text-overflow: ellipsis; appearance: none; padding-inline: 10px 2em;
+  background-image: linear-gradient(45deg, transparent 43%, currentColor 43% 64%, transparent 64%),
+                    linear-gradient(-45deg, transparent 43%, currentColor 43% 64%, transparent 64%);
+  background-position: right 1.08em center, right .75em center;
+  background-size: .38em .38em; background-repeat: no-repeat;
+}
+input:is([type=number], [type=url], :not([type])) { background: var(--card); font-size: 1rem; padding-inline: 8px; }
+input[type=number] { width: 5em; }
+input[type=color] { padding: 3px; width: 3.5em; cursor: pointer; }
+input[type=range] { display: block; width: 100%; height: 36px; accent-color: var(--accent); cursor: pointer; }
+input[type=checkbox] {
+  appearance: none; flex: none; width: 1.3rem; height: 1.3rem; border-radius: .4rem;
+  border: 1.5px solid var(--muted); display: grid; place-items: center; cursor: pointer;
+  background: var(--card); color: var(--card); accent-color: var(--accent);
+}
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::after {
+  content: ""; width: .34rem; height: .64rem; margin-top: -.12rem; transform: rotate(45deg);
+  border: solid currentColor; border-width: 0 .14rem .14rem 0;
+}
+@media (forced-colors: active) {
+  input[type=checkbox], select { appearance: auto; }
+  input[type=checkbox]::after { display: none; }
+}
+label { display: inline-flex; align-items: center; gap: 9px; min-height: var(--control); font-weight: 500; min-width: 0; }
+label:has(input[type=checkbox]) { cursor: pointer; }
+.range-label, #sessionVolumeLabel { display: flex; align-items: center; white-space: nowrap; }
+.range-label input, #sessionVolume { flex: 1; }
+summary { cursor: pointer; list-style: none; min-height: var(--control); align-content: center; }
+summary::-webkit-details-marker { display: none; }
+:is(.help, .audio-choice, .ensemble) summary { display: flex; gap: 8px; color: var(--accent); align-items: center; font-weight: 600; }
+:is(.help, .audio-choice, .ensemble) summary::after {
+  content: ""; width: .46rem; height: .46rem; flex: none; margin: 0 5px 4px auto;
+  border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: rotate(45deg);
+}
+:is(.help, .audio-choice, .ensemble) details[open] > summary::after,
+details:is(.help, .ensemble)[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+:is(button,input,select):disabled, .file-button:has(:disabled) { opacity: .52; cursor: default; }
+:is(button,summary,select,input,a):focus-visible, .file-button:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  :is(button, select):enabled:hover, .file-button:not(:has(:disabled)):hover, .icon-button:hover { border-color: var(--accent); }
+  button.primary:enabled:hover, .file-button:not(:has(:disabled)):hover { filter: brightness(.93); }
+}
+button:enabled:active, .icon-button:active { filter: brightness(.9); }
+
+/* 헤더와 악보가 같은 열을 써야 옵션을 접어도 메트로놈이 움직이지 않는다. */
+main, .app-header { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: var(--gap); padding-inline: var(--edge); }
+main { align-items: start; padding-bottom: 24px; }
+aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+aside, .card, .score-area, .header-controls, .header-start, .app-brand { min-width: 0; }
+.app-header { --control: 44px; align-items: center; padding-block: 14px; }
+.header-start, .header-controls, .header-end, .metronome { display: flex; align-items: center; gap: 10px; }
+.header-controls { justify-content: space-between; }
+.header-end { gap: 6px; }
+.brand-caption { font-size: var(--small); color: var(--muted); }
+.app-header details { position: relative; }
+.app-header .icon-button, #theme { background: var(--card); }
+.icon-button, .page-controls button { padding: 0; width: var(--control); flex: none; }
+.icon-button svg, #guideSpotlight svg { width: min(1.35rem, 26px); height: min(1.35rem, 26px); flex: none; }
+#theme { font-size: min(var(--small), 17px); }
+:root[data-theme=dark] #theme svg:first-child, :root:not([data-theme=dark]) #theme svg:nth-child(2) { display: none; }
+.app-header details[open] > summary, #metro[aria-pressed=true], #optionsToggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); }
+#metro[aria-pressed=true] { color: var(--accent); }
+.metronome { gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.metronome #metro { border-color: transparent; }
+#metroSettings > summary {
+  display: grid; align-content: center; gap: 3px; min-width: 102px; min-height: var(--control);
+  padding: 3px 22px 3px 5px; border: 1px solid transparent; border-radius: 10px;
+}
+#effective { font-size: min(var(--small), 17px); font-weight: 700; white-space: nowrap; line-height: 1.15; }
+#dots { display: grid; grid-template-columns: repeat(8, 6px); gap: 3px; }
+.dot { width: 6px; height: 6px; background: var(--muted); opacity: .4; border-radius: 50%; }
+.dot.on { opacity: 1; background: var(--accent); transform: scale(1.15); }
+.metro-chevron { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; color: var(--muted); }
+#metroSettings[open] .metro-chevron { transform: translateY(-50%) rotate(180deg); }
+.header-popover {
+  --control: clamp(44px, 2.75rem, 56px);
+  position: absolute; z-index: 30; right: 0; top: calc(100% + 10px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px;
+  width: 350px; max-height: min(650px, calc(100dvh - 104px)); overflow: auto; overscroll-behavior: contain;
+  padding: 18px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card); color: var(--ink); box-shadow: 0 16px 42px #0e1e3b27;
+}
+.metro-settings { left: -47px; right: auto; }
+.header-popover > strong { font-size: 1.0625rem; margin-bottom: 4px; }
+.header-popover label { display: flex; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
+.header-popover .linked-choice { justify-content: flex-start; }
+.header-popover :is(.metro-state, output) { color: var(--accent); font-weight: 700; }
+.panel-close { justify-self: end; min-width: 5em; }
+#themePreview { padding: 14px; border-radius: 10px; border: 1px solid var(--line); }
+#themeColorStatus:empty { display: none; }
+.theme-controls label span { font: var(--small) ui-monospace, monospace; }
+.meter-pair { display: flex; gap: 8px; max-width: 100%; align-items: center; }
+#beats { width: 4em; }
+#origin { width: 8em; }
+#bpm { width: 6em; }
+#firstBeat { color: var(--accent); }
+.header-side { display: contents; }
+.workspace-toolbar { display: none; }
+
+/* 파일, 음원, 연습, 반복 */
+.card, .score-area, .guide-card, .app-update, #sessionBanner {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 18px; box-shadow: var(--shadow);
+}
+.section-title, .card > summary.section-title {
+  display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 700; color: var(--ink);
+  line-height: 1.35; letter-spacing: -.02em;
+}
+.section-title > .glyph {
+  background: var(--accent); color: var(--card); padding: .35rem; border-radius: .56rem;
+  width: 1.875rem; height: 1.875rem;
+}
+#soloFile .section-title, #sessionSong .section-title, #playerControls .section-title, #loopControls .section-title { margin-bottom: 10px; }
+:root:not([data-custom]) .audio-choice .section-title > .glyph { background: #117d72; color: white; }
+:root:not([data-custom]) #loopControls .section-title > .glyph { background: #7353cd; color: white; }
+:root:not([data-custom]) .ensemble .section-title > .glyph { background: #a25411; color: white; }
+.help .section-title > .glyph { background: var(--muted); }
+#part { font-size: .875rem; margin: 4px 0 12px; }
+aside { container-type: inline-size; }
+@container (min-width: 20rem) {
+  :where(#optionsSidebar:has(#audioChoice:not([hidden]))) #soloFile {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
+  }
+  :where(#optionsSidebar:has(#audioChoice:not([hidden]))) #soloFile :is(.section-title, #part, #status) { margin: 0; }
+  #soloFile :is(#title, #part, #status) { grid-column: 1 / -1; }
+  #soloFile .file-button { grid-area: 1 / 2; }
+}
+.file-button { display: flex; position: relative; overflow: hidden; }
+.file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#status { margin-top: 10px; }
+.file-error { border-inline-start: 3px solid currentColor; padding-inline-start: 10px; font-weight: 650; }
+.audio-choice-heading, .audio-choice-row, .row, .transport, .session-actions, .mode-tabs {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.audio-choice-heading, .row { justify-content: space-between; }
+.audio-choice label { min-height: 0; }
+.audio-choice p { margin-top: 8px; }
+#audioBundleSummary { margin: 8px 0; }
+#audioVariantHint:empty { display: none; }
+#audioVariantCount { color: var(--accent); background: var(--soft); border-radius: 7px; padding: 3px 8px; font-weight: 600; }
+#audioVariantScope { color: var(--accent); font-weight: 600; }
+.audio-choice select { flex: 1 1 10rem; }
+.audio-choice select:disabled { opacity: 1; color: var(--ink); -webkit-text-fill-color: var(--ink); }
+.audio-choice details { font-size: var(--small); margin-top: 10px; border-top: 1px solid var(--line); }
+.audio-choice details p { margin-bottom: 8px; }
+.audio-choice details summary { padding-top: 4px; }
+#audioOriginal { margin-left: auto; }
+#playerControls, #loopControls { container-type: inline-size; }
+.transport { gap: 6px; }
+.transport button, .jump button { padding-inline: 10px; }
+#play { flex: 1; min-width: 6.4rem; }
+:is(#play, #back, #forward) svg { flex: none; width: 1.15rem; height: 1.15rem; fill: currentColor; }
+#play svg, #back svg { order: -1; }
+#play.playing .play-mark, #play:not(.playing) .pause-mark { display: none; }
+#clock { color: var(--muted); font-size: var(--small); margin-left: auto; white-space: nowrap; }
+.jump { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-top: 4px; }
+.jump label { font-size: .875rem; gap: 6px; white-space: nowrap; }
+#step { width: 5.5em; text-align: center; }
+#speedText { color: var(--accent); font-size: 1.3rem; font-weight: 650; }
+#speedReset { color: var(--accent); }
+#keyText { font-size: var(--small); color: var(--muted); }
+.key-row { margin-top: 5px; }
+#playerControls p { margin: 8px 0; }
+.count-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; }
+#countBars { margin-inline-start: auto; min-width: 6em; }
+#loopControls > label { display: flex; }
+#loopControls > p { margin-top: 6px; }
+.range-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0; }
+.range-pair label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: var(--small); }
+.range-pair select { width: 100%; }
+@container (max-width: 18.9rem) {
+  #home { width: var(--control); }
+  #home span, .jump svg { display: none; }
+  .jump button { padding-inline: 6px; }
+  #speedReset { padding-inline: 8px; }
+  .range-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 15.5rem) {
+  .count-in { grid-template-columns: 1fr; }
+  .count-in select { width: 100%; }
+  #clock { flex-basis: 100%; text-align: right; }
+  .jump button { width: var(--control); }
+  .jump span { display: none; }
+  .jump svg { display: block; }
+  .jump { grid-template-columns: auto 1fr auto; gap: 4px; }
+  .jump label { justify-content: center; }
+  .jump label span { display: none; }
+  .row { display: grid; grid-template-columns: 1fr auto; }
+  #speedReset, #keyText { grid-column: 1 / -1; }
+}
+details.card { padding-block: 10px; }
+.help, .ensemble { font-size: .875rem; }
+:is(.help, .ensemble) p { margin-block: 10px; }
+#offline, #offline + p { margin-inline: 10px; }
+
+/* 악보 도구는 브라우저 너비 대신 실제 악보 칸에 맞춘다. */
+.score-area { position: sticky; top: 12px; padding: 0; overflow: hidden; }
+.score-toolbar { container-type: inline-size; font-size: .875rem; border-bottom: 1px solid var(--line); }
+.score-heading, .score-tools, .follow-tools, .ink-modes, .ink-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+}
+.score-heading, .score-tools, .ink-toolbar { padding: 10px 16px; }
+.score-tools { border-top: 1px solid var(--line); gap: 6px 20px; padding-block: 7px; }
+.score-heading .section-title { margin-right: auto; }
+#measure { font-size: .875rem; color: var(--accent); background: var(--soft); border-radius: 8px; padding: 6px 9px; }
+#partChoice { max-width: 100%; flex: 0 1 19rem; flex-wrap: wrap; }
+#partSelect { min-width: 0; flex: 1 1 9rem; max-width: 100%; }
+.page-controls { display: flex; align-items: center; gap: 6px; font-size: var(--small); }
+#pageText { min-width: 3em; text-align: center; white-space: nowrap; }
+#scoreExpand, #markupEdit[aria-pressed=true] { color: var(--accent); background: var(--soft); border-color: transparent; }
+#scoreExpand[aria-pressed=true] svg:first-child, #scoreExpand[aria-pressed=false] svg:nth-child(2) { display: none; }
+.follow-tools { gap: 4px 18px; }
+.zoom { gap: 6px; }
+.ink-modes { margin-left: auto; gap: 6px; }
+.ink-modes button { font-size: var(--small); padding-inline: 10px; }
+#inkSave { background: var(--accent); color: var(--card); }
+.ink-toolbar { border-block: 1px solid var(--line); font-size: .875rem; }
+#inkColors { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px; }
+#inkWidth { width: 4em; }
+#inkCustom { width: 44px; }
+.text-colors input[type=color] { width: 9ch; font: 1rem ui-monospace, monospace; }
+.text-colors .theme-controls label span { display: none; }
+.ink-color { width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid var(--line); border-radius: 50%; }
+.ink-color[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ink-status { display: block; padding: 6px 14px; font-size: var(--small); color: var(--muted); }
+.ink-status:empty { display: none; }
+@container (max-width: 53rem) {
+  #scoreExpand, #inkUndo, #inkRedo { width: var(--control); padding: 0; }
+  #inkUndo span, #inkRedo span,
+  #scoreExpand span, .zoom > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .score-heading, .score-tools { padding: 8px 12px; gap: 6px 10px; }
+  .score-heading { justify-content: space-between; }
+  .follow-tools { gap: 4px 12px; }
+  .zoom { margin-left: auto; }
+}
+@container (max-width: 45rem) {
+  #partChoice { flex: 1 0 100%; order: 1; }
+  .ink-modes { margin: 0; }
+  .score-tools { justify-content: space-between; }
+}
+@container (max-width: 31rem) {
+  .score-heading, .score-tools { gap: 4px; padding: 6px 10px; }
+  .score-toolbar, .score-tools button { font-size: var(--small); }
+  .score-heading .section-title { gap: 6px; }
+  .score-heading .step { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #measure { padding: 5px 6px; font-size: var(--small); }
+  .ink-modes { gap: 4px; margin-left: auto; }
+  .ink-modes button { padding-inline: 8px; }
+  .zoom { margin: 0; }
+  .follow-tools { justify-content: space-between; flex: 1 0 100%; }
+  .page-controls { gap: 2px; }
+  .zoom svg { display: none; }
+  .zoom select { padding-inline-start: 6px; }
+  .ink-modes :is(#markupToggle, #markupEdit) .glyph { display: none; }
+}
+@container (max-width: 21rem) {
+  .score-heading .section-title .glyph { display: none; }
+  .zoom, .zoom select { width: 100%; }
+  .ink-modes { flex: 1 0 100%; }
+  .ink-modes button { flex: 1 0 auto; }
+}
+@container (max-width: 18rem) {
+  .score-heading .section-title { flex-basis: 100%; }
+  #partChoice { gap: 4px; }
+  .page-controls { --control: 44px; }
+  #pageText { min-width: 2.5em; white-space: normal; }
+}
+
+/* 악보만 스크롤할 때 페이지 좌표와 잉크 좌표가 일치해야 한다. */
+#viewport {
+  position: relative; overflow-anchor: none; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y;
+  height: calc(100dvh - 240px); min-height: 160px; background: var(--bg); scrollbar-gutter: stable;
+}
+#paper { position: relative; margin: 0 auto; min-height: 100%; background: var(--card); }
+#paper.continuous { background: transparent; }
+.score-page { position: relative; width: 100%; margin-bottom: 16px; background: white; box-shadow: 0 3px 12px #0002; overflow: hidden; }
+.score-page:last-child { margin-bottom: 0; }
+.score-image, #scoreImage { width: 100%; height: 100%; display: block; }
+#empty { text-align: center; padding: clamp(20px, 14vh, 190px) 16px 20px; }
+#empty svg { width: min(10.5rem, 65%); }
+#empty h2 { margin: 10px 0; font-size: 1.125rem; text-wrap: balance; }
+#highlight { position: absolute; border: 2px solid #169873; border-radius: 4px; background: #50daa91c; pointer-events: none; }
+.ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.inking .ink-canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
+body:not(.markup-enabled) .ink-canvas { visibility: hidden; }
+#paper, .score-page, .score-image, #scoreImage, .ink-canvas {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none;
+}
+.inking #viewport, .inking #paper, .inking .score-page { touch-action: none; }
+.inking #paper ::selection { background: transparent; }
+
+body.options-hidden main { grid-template-columns: minmax(0, 1fr); }
+body.options-hidden:not(.score-expanded) #scoreArea { position: relative; top: 0; }
+body.options-hidden:not(.score-expanded) #viewport { height: 100dvh; }
+.focus-controls {
+  display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 8px 24px;
+  padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: start;
+}
+.focus-controls .audio-choice { grid-row: span 2; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.focus-controls #home { display: none; }
+.focus-controls #status { grid-column: 2; margin: 0; }
+.focus-controls #clock { margin-left: 0; }
+.focus-controls.float-space::before { content: ""; grid-column: 1 / -1; height: 72px; }
 body.score-expanded { overflow: hidden; }
 body.score-expanded #scoreArea {
   position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   z-index: 20; width: auto; border: 0; border-radius: 0; display: flex; flex-direction: column;
 }
-body.score-expanded #scoreArea #viewport { flex: 1; min-height: 0; }
-body.score-expanded .score-toolbar { flex-shrink: 0; max-height: min(45dvh, max(54px, calc(100dvh - 220px))); overflow: auto; }
+body.score-expanded #viewport { flex: 1; min-height: 0; }
+body.score-expanded .app-header { flex-shrink: 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+/* 세로 공간이 작을 때 필기 도구까지 한 번에 넘겨서 악보와 재생 버튼이 겹치지 않게 한다. */
+body.score-expanded .score-toolbar { flex-shrink: 0; max-height: min(54dvh, max(64px, calc(100dvh - 208px))); overflow: auto; }
 body.score-expanded #focusControls { display: none; }
-body.score-expanded .ink-toolbar { max-height: 22dvh; overflow: auto; }
-body.score-expanded #inkStatus { flex: 0 0 auto; max-height: 10dvh; overflow: auto; }
-body.score-expanded #inkStatus:empty { display: none; }
-#scoreExpand[aria-pressed=true] { background: var(--accent); color: var(--card); }
-.theme-settings{margin:12px 24px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.theme-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0}
-.theme-controls label{flex-wrap:wrap;gap:8px}.theme-controls input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
-#themePreview{flex-basis:100%;padding:16px;border:1px solid var(--line);border-radius:8px;margin:0}
-#themeColorStatus{font-size:13px}.theme-controls .small{flex-basis:100%;margin:0}
-@media(max-width:700px){.theme-settings{margin:10px 16px}.theme-controls label{width:100%}}
-:root{color-scheme:light;--bg:#f0f2ef;--card:#fff;--ink:#1b302d;--muted:#667872;--line:#d7dfd9;--accent:#206c56;--soft:#e4f1e9;--button:#edf2ef;--shadow:0 10px 30px #173e2910}
-:root[data-theme=dark]{color-scheme:dark;--bg:#101d1b;--card:#172824;--ink:#e6f0e9;--muted:#a1b4ac;--line:#344d44;--accent:#9cddbc;--soft:#2a4b3c;--button:#263b33;--shadow:0 10px 30px #0002}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}button,input,select{font:inherit}button,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--button);color:var(--ink);padding:8px 13px;cursor:pointer}button:hover{filter:brightness(.96)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button.primary,.file-button{background:var(--accent);color:var(--card);font-weight:700}.primary{min-width:110px}input[type=checkbox]{width:23px;height:23px;margin:0 8px 0 0;accent-color:var(--accent);vertical-align:middle}input[type=number]{width:74px;min-height:44px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}input[type=range]{width:100%;height:35px;accent-color:var(--accent);cursor:pointer}label{display:inline-flex;align-items:center;gap:4px;min-height:44px}header{padding:24px 30px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px}.eyebrow,.step{font-size:11px;letter-spacing:.12em;font-weight:750;color:var(--muted)}h1{font-size:28px;letter-spacing:-.05em;margin:2px 0 0}h2{font-size:21px;margin:10px 0 4px;line-height:1.4}p{margin:7px 0 15px;color:var(--muted)}.small{font-size:12px}a{color:var(--accent)}.metronome{margin:0 24px 18px;padding:9px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);display:flex;align-items:center;flex-wrap:wrap;gap:12px}.metronome details{position:relative;margin-left:auto}.metro-settings{position:absolute;right:0;top:40px;z-index:5;width:310px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}.metro-settings label{display:flex;justify-content:space-between;gap:10px}#dots{display:flex;flex-wrap:wrap;gap:6px;max-width:230px}.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--muted)}.dot.on{background:var(--accent);border-color:var(--accent);transform:scale(1.18)}#effective{font-size:12px;font-variant-numeric:tabular-nums}main{display:grid;grid-template-columns:minmax(325px,360px) minmax(0,1fr);gap:20px;padding:0 24px 24px;align-items:start}aside{display:grid;gap:14px}.card{padding:19px;background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.file-button{display:flex;position:relative;justify-content:center;padding:13px;border-radius:10px;cursor:pointer;margin-top:18px;overflow:hidden}.file-button input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}#status{font-size:12px;min-height:20px;margin:12px 0 0;overflow-wrap:anywhere}#title,#part{overflow-wrap:anywhere}.transport,.row{display:flex;align-items:center;gap:10px;justify-content:space-between}.transport{margin-top:13px;flex-wrap:wrap}#clock{font:12px ui-monospace,monospace;color:var(--muted)}#speedText{font-size:27px;color:var(--accent)}.range-label{display:flex;gap:14px;white-space:nowrap}.range-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}.range-pair label{display:grid;min-width:0;font-size:12px}.range-pair select{width:100%}hr{border:0;border-top:1px solid var(--line);margin:18px 0}.help{padding:6px 12px;font-size:13px}.help p{margin-top:10px}summary{cursor:pointer;min-height:36px;display:list-item;align-content:center}.score-area{position:sticky;top:12px;border:1px solid var(--line);border-radius:17px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}.score-toolbar{padding:13px 18px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line)}.score-toolbar>div:first-child{display:grid;margin-right:auto;min-width:90px}.score-toolbar label{font-size:12px}.score-toolbar select{font-size:12px}.page-controls{display:flex;align-items:center;gap:8px;font-size:12px}#viewport{position:relative;overflow-anchor:none;height:calc(100dvh - 265px);min-height:380px;overflow:auto;overscroll-behavior:contain;background:#aebbb04a;touch-action:pan-x pan-y;scrollbar-gutter:stable}#paper{position:relative;margin:0 auto;min-height:100%;background:#fff}#paper.continuous{background:transparent}.score-page{position:relative;width:100%;margin-bottom:16px;background:#fff;box-shadow:0 3px 12px #0002;overflow:hidden}.score-page:last-child{margin-bottom:0}.score-image,#scoreImage{width:100%;height:100%;display:block}.score-image[hidden],#scoreImage[hidden]{display:none}#empty{text-align:center;padding:80px 25px;color:#305746}#empty span{font-size:64px;font-family:serif}#empty p{color:#6b8277}#highlight{position:absolute;border:2px solid #169873;border-radius:4px;background:#50daa91c;pointer-events:none}#measure{font-size:15px}#offline{margin:0 12px}.inline{display:inline-flex}#key{max-width:100px}
-@media(max-width:900px){header{padding:20px}.metronome{margin:0 16px 16px}main{padding:0 16px 20px;grid-template-columns:300px minmax(0,1fr);gap:14px}.card{padding:15px}.score-toolbar{padding:10px}h1{font-size:24px}.row{gap:5px}.row button{padding:8px}#viewport{height:calc(100dvh - 300px)}}
-@media(max-width:700px){main{display:flex;flex-direction:column}.score-area{position:relative;top:0;width:100%;order:-1}aside{width:100%}#viewport{height:55dvh;min-height:280px}.metronome{gap:8px}header{padding:16px}h1{font-size:22px}.score-toolbar{gap:8px}.score-toolbar>div:first-child{min-width:65px}.metronome details{margin-left:0}.metro-settings{position:fixed;top:150px;right:12px;left:12px;width:auto}#empty{padding:40px 15px}.transport{flex-wrap:nowrap}.card{padding:18px}}
 
-.metro-help{flex-basis:100%;font-size:12px;margin:0;color:var(--muted)}.metro-state{font-size:12px;color:var(--accent);font-weight:700}
 
-.ensemble summary {font-weight:700;cursor:pointer}.ensemble label{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.7rem 0}.ensemble input{min-width:0;max-width:100%}.ensemble input[type=url]{width:100%}.mode-tabs{display:flex;gap:.5rem;flex-wrap:wrap}.mode-tabs button[aria-pressed=true],#ensembleReady[aria-pressed=true]{background:#135f52;color:#fff;border:3px solid #8ce4b9}.mode-tabs button[aria-pressed=false]{border:2px solid #75867e}.ensemble-state{font-weight:700;padding:.65rem;border-left:4px solid #358b75}#invitation{text-align:center}#roomCode{display:block;letter-spacing:.15em;font-size:1.8rem}#inviteQR{display:block;width:190px;max-width:100%;margin:.6rem auto;background:white}#members{padding-left:1.2rem;font-size:.9rem}#partChoice{display:flex;gap:.6rem;align-items:center}#partChoice[hidden],[hidden]{display:none!important}
-
-#sessionBanner{margin:0 24px 18px;padding:16px 20px;background:#164f42;color:white;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:16px}#sessionBanner strong{display:block;font-size:20px}#sessionLive{display:block;font-size:13px;color:#d8f2e8}#sessionBanner button{background:white;color:#164f42}body[data-session=leader] #ensemblePanel,body[data-session=member] #ensemblePanel{order:-3;border:2px solid #38836b}body[data-session] #sessionSong{order:-2}body[data-session] #soloFile,body[data-session] .session-setup,body[data-session] .metro-help,body[data-session=member] #playerControls,body[data-session=member] #loopControls{display:none}body[data-session=member] main{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}body[data-session=member] .metro-settings label:not(:last-child),body[data-session=member] #firstBeat{display:none}body[data-session] #ensemblePanel>summary{pointer-events:none;list-style:none;font-size:18px}body[data-session] #ensemblePanel{box-shadow:none}#sessionSong h2{overflow-wrap:anywhere}#sessionClock{font-variant-numeric:tabular-nums}#sessionVolumeLabel{display:flex;gap:10px}body[data-session] #viewport{height:calc(100dvh - 330px)}@media(max-width:700px){#sessionBanner{margin:0 16px 14px;padding:12px;flex-wrap:wrap}body[data-session] main{display:flex}body[data-session] #viewport{height:60dvh}body[data-session] .score-area{order:0}body[data-session] aside{order:-1}body[data-session=member] #ensemblePanel{padding:12px}body[data-session=member] #members{margin:6px 0}}
-
-.session-actions{display:flex;flex-wrap:wrap;gap:8px}body[data-session]:not(.room-open) #ensemblePanel{display:none}#sessionPrepare[aria-pressed=true]{background:#d9f9dd;color:#153f29;border:3px solid #86cf99}
-
-body[data-session] .linked-choice{display:none}
+/* Session */
+.ensemble label { display: flex; flex-wrap: wrap; margin: .7rem 0; }
+.ensemble label input { flex: 1 1 9rem; }
+.ensemble input[type=url] { width: 100%; }
+.mode-tabs button { flex: 1 1 8rem; }
+.mode-tabs [aria-pressed=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.ensemble-state { font-weight: 600; padding: 12px; background: var(--soft); border-radius: 10px; }
+#invitation { text-align: center; }
+#roomCode { display: block; letter-spacing: .12em; font-size: 1.6rem; font-weight: 700; }
+#inviteQR { display: block; width: 190px; max-width: 100%; margin: .6rem auto; background: white; }
+#members { padding-left: 1.2rem; }
+#sessionBanner, .app-update {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+  margin: 0 var(--edge) var(--gap); border-color: var(--accent);
+}
+#sessionBanner > div:first-child, .app-update > div { flex: 1 1 16rem; min-width: 0; }
+#sessionBanner strong { display: block; font-size: 1.125rem; color: var(--accent); }
+#sessionLive { display: block; color: var(--muted); font-size: var(--small); }
+#sessionSong :is(p, .session-actions) { margin-top: 10px; }
+#sessionSong .session-actions > * { flex: 1 0 100%; }
+body[data-session] #ensemblePanel { order: -3; border-color: var(--accent); }
+body[data-session] #sessionSong { order: -2; }
+body[data-session] #audioChoice { order: -1; }
+body[data-session] #ensemblePanel > summary { pointer-events: none; }
+body[data-session] :is(#soloFile, .session-setup, .metro-help, .linked-choice),
+body[data-session] #ensemblePanel > summary::after,
+body[data-session]:not(.room-open) #ensemblePanel,
+body[data-session=member] :is(#playerControls, #loopControls, #firstBeat, .focus-controls #transportControls),
+body[data-session=member] .metro-settings label:not(:has(#metroVolume)) { display: none; }
+body[data-session=member] .focus-controls #status { align-self: center; }
 body[data-session=member] #sessionSong { order: -4; }
 
-.support-footer{text-align:center;padding:16px 20px 24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;overflow-wrap:anywhere}.support-footer a{display:inline-block;padding:8px 0}
-
-/* Keep Korean labels together while still wrapping long song and instrument names. */
-body { word-break: keep-all; overflow-wrap: anywhere; }
-aside, .card, .score-area, select { min-width: 0; }
-.audio-choice label { display: block; font-weight: 700; min-height: 0; margin-bottom: 8px; }
-.audio-choice select { width: 100%; max-width: 100%; }
-.audio-choice-row { display: flex; align-items: center; gap: 8px; }
-.audio-choice-row select { flex: 1; }
-.audio-choice-row button { flex: 0 0 auto; padding: 8px 10px; white-space: nowrap; }
-.audio-choice select:disabled { opacity: 1; color: var(--ink); -webkit-text-fill-color: var(--ink); cursor: default; }
-.audio-choice p { margin: 10px 0 0; }
-.audio-choice #audioBundleSummary { margin: 0 0 10px; }
-body[data-session] #audioChoice { order: -1; }
-.small, #status, .metro-help, .score-toolbar label, .score-toolbar select,
-.range-pair label, #clock, #effective { font-size: 13px; }
-#loopControls > .step { display: block; margin-bottom: 6px; }
-#loopControls > label { display: flex; gap: 10px; }
-#loopControls > label > input { flex: 0 0 23px; margin: 0; }
-#loopControls > .small { margin: 8px 0 0; }
-:root:not([data-theme=dark]) { --muted: #53665e; }
-.score-toolbar > div:has(#measure) { display: grid; margin-right: auto; }
-#partChoice { max-width: 100%; flex-wrap: wrap; }
-#partSelect { max-width: 100%; }
-.file-button:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
-.file-error { border-inline-start: 3px solid currentColor; padding-inline-start: 10px; font-weight: 650; }
-.practice-links { display: none; }
-@media (max-width: 700px) {
-  main:has(#empty:not([hidden])) .score-area { order: 1; }
-  body:not([data-session]):has(#empty[hidden]) .practice-links {
-    display: flex; gap: 12px; margin: 0 16px 12px;
-  }
-  .practice-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
-  .transport, .row { flex-wrap: wrap; }
-  .metronome details[open] { flex-basis: 100%; }
-  .metro-settings { position: static; width: 100%; padding: 12px; box-shadow: none; }
-  #partChoice { flex: 1 0 100%; }
-  #partSelect { flex: 1; }
-  #sessionBanner .session-actions { flex: 1 0 100%; }
-  .score-toolbar .page-controls { margin-left: auto; }
-  #viewport { min-height: min(280px, 55dvh); }
-}
-
-.file-button:has(input:disabled) { opacity: .45; cursor: default; }
-.file-button input:disabled { cursor: default; }
-.session-actions .file-button { margin-top: 0; }
-
-.app-update { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 24px 18px; padding: 16px 20px; border: 1px solid var(--accent); border-radius: 14px; background: var(--soft); }
-.app-update > div { min-width: 0; }
-.app-update p { margin: 5px 0 0; font-size: 13px; }
-.app-update button { flex-shrink: 0; }
+/* 업데이트와 처음 사용 안내 */
+.app-update { background: var(--soft); }
+.app-update p { margin-top: 5px; font-size: var(--small); }
 #updateActionStatus:empty { display: none; }
-.app-version { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 0 24px 18px; font-size: 13px; color: var(--muted); }
+.app-version {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px;
+  padding: 0 var(--edge) 16px; font-size: var(--small); color: var(--muted);
+}
 #updateStatus { flex-basis: 100%; text-align: center; }
-@media (max-width: 700px) {
-  .app-update { margin: 0 16px 14px; padding: 14px; flex-wrap: wrap; }
-  .app-version { margin: 0 16px 14px; }
+.support-footer { text-align: center; padding: 16px var(--edge) 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--small); }
+.support-footer a { display: inline-block; max-width: 100%; padding: 8px 0; }
+#headerGuide {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden;
 }
+#headerGuide::backdrop { background: #0b142582; }
+body:has(#headerGuide[open]) { overflow: hidden; }
+#guideSpotlight {
+  position: fixed; display: grid; place-items: center; border: 3px solid white; border-radius: 15px;
+  background: var(--soft); color: var(--ink); box-shadow: 0 0 0 6px #ffffff30;
+}
+.guide-card {
+  position: fixed; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  padding: 22px; box-shadow: 0 20px 60px #0003;
+}
+.guide-card .step { font-size: var(--small); font-weight: 650; color: var(--accent); }
+.guide-card h2 { margin: 6px 0 12px; }
+.guide-card p { line-height: 1.65; margin-bottom: 16px; }
+.guide-card button { width: 100%; }
+#guideReplay { font-size: var(--small); margin-bottom: 8px; background: var(--card); }
 
-.workspace-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 0 24px 12px; }
-.workspace-toolbar .practice-links { margin: 0 !important; }
-.audio-choice-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
-.audio-choice-heading label { margin: 0; }
-#audioVariantCount { color: var(--accent); background: var(--soft); border-radius: 7px; padding: 3px 8px; font-weight: 650; }
-.audio-choice #audioVariantScope { color: var(--accent); font-weight: 650; }
-.audio-choice details { margin-top: 10px; font-size: 13px; }
-.audio-choice details summary { min-height: 36px; color: var(--accent); }
-.audio-choice details p { margin: 4px 0 0; }
-.audio-choice #audioOriginalNotice { margin-top: 10px; }
-body.options-hidden main { grid-template-columns: minmax(0, 1fr); }
-body.options-hidden:not(.score-expanded) #scoreArea { position: relative; top: 0; }
-body.options-hidden:not(.score-expanded) #viewport { height: 100dvh; }
-.focus-controls { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 8px 24px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
-.focus-controls .audio-choice { grid-row: span 2; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
-.focus-controls .transport { margin: 0; }
-.focus-controls #status { grid-column: 2; margin: 0; }
-body[data-session=member] .focus-controls #transportControls { display: none; }
-body[data-session=member] .focus-controls #status { align-self: center; }
-@media (min-width: 701px) {
-  #viewport { height: calc(100dvh - 321px); }
-  body[data-session] #viewport { height: calc(100dvh - 386px); }
+/* 악보 영역 바깥에서 클릭과 스크롤을 받도록 버튼만 띄운다. */
+#floatingTransport {
+  position: absolute; z-index: 8; display: flex; align-items: center; gap: 4px;
+  padding: 5px; border-radius: 40px; background: #14233b;
+  border: 1px solid #ffffff5c; box-shadow: 0 3px 14px #081e2940;
 }
-@media (max-width: 900px) {
-  .workspace-toolbar { margin: 0 16px 12px; }
-  .focus-controls { gap: 8px 16px; }
+#floatingTransport button span, body[data-session=member] #floatingTransport { display: none; }
+#floatingTransport button {
+  display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: white;
 }
-@media (max-width: 700px) {
-  .workspace-toolbar .practice-links { gap: 4px; }
-  .workspace-toolbar .practice-links a { padding: 0 6px; }
-  .focus-controls { grid-template-columns: minmax(0, 1fr); padding: 14px; }
-  .focus-controls .audio-choice { grid-row: auto; }
-  .focus-controls #status { grid-column: 1; }
-}
-
-.ink-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border-bottom:1px solid #999}
-.ink-toolbar label,#inkColors{display:inline-flex;align-items:center;gap:4px}
-.ink-toolbar input[type=number]{width:58px}.ink-toolbar input[type=color]{width:40px;padding:2px}
-.ink-color{width:30px;height:30px;min-height:30px;padding:0;border:2px solid #999;border-radius:50%}
-.ink-color[aria-pressed=true]{outline:3px solid var(--fg,currentColor);outline-offset:2px}
-#inkStatus{flex-basis:100%;font-size:12px}.score-page{position:relative}
-.ink-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-.inking .ink-canvas{pointer-events:auto;touch-action:none;cursor:crosshair}
-.ink-toolbar[hidden]{display:none}body:not(.markup-enabled) .ink-canvas{visibility:hidden}
-.ink-modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 8px}
-.ink-modes button{min-height:36px;padding:4px 10px;font-size:12px}
-.ink-status{display:block;padding:2px 8px;font-size:12px;color:var(--muted)}
-#paper,.score-page,.score-image,#scoreImage,.ink-canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
-.inking #viewport,.inking #paper,.inking .score-page{touch-action:none}
-.inking #paper ::selection{background:transparent}
+#floatingTransport #play { background: #d5e8ff; color: #102443; }
+#floatingTransport button svg { display: block; width: 24px; height: 24px; }
+#floatingTransport button:enabled:hover { box-shadow: inset 0 0 0 2px #ffffffaa; }
+#floatingTransport button:enabled:active { transform: scale(.94); }
+#floatingTransport button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 
 /* Reserve space so the page and score sliders never cover practice controls. */
 .scroll-controls { display: none; }
@@ -191,122 +500,115 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 #scoreScroll { accent-color: var(--accent); }
 .scroll-controls input:disabled { opacity: .35; cursor: default; }
 
-.app-header { position: relative; display: grid; grid-template-columns: minmax(325px,360px) minmax(0,1fr); gap: 20px; padding: 14px 24px; min-height: 76px; }
-.header-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
-.app-header .header-start { min-width: 0; }
-.header-start, .header-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.app-brand { flex: 1; min-width: 0; }
-.app-header h1 { font-size: 22px; letter-spacing: -.04em; white-space: nowrap; margin: 0; }
-.brand-caption { color: var(--muted); font-size: 12px; }
-.app-header .icon-button { display: inline-flex; justify-content: center; align-items: center; width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--button); color: var(--ink); cursor: pointer; }
-.app-header svg { width: 22px; height: 22px; flex-shrink: 0; }
-.app-header summary { list-style: none; }
-.app-header summary::-webkit-details-marker { display: none; }
-.app-header summary:hover { filter: brightness(.96); }
-.app-header details[open] > summary, #metro[aria-pressed=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
-#optionsToggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); }
-.app-header .metronome { display: flex; flex-wrap: nowrap; gap: 5px; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
-.app-header .metronome details { margin: 0; flex-basis: auto; }
-.app-header #metroSettings > summary { position: relative; display: grid; align-content: center; gap: 2px; width: 100px; height: 44px; min-height: 44px; padding: 2px 18px 2px 6px; border: 1px solid transparent; border-radius: 9px; }
-.app-header #effective { font-size: 12px; white-space: nowrap; }
-.app-header #dots { display: grid; grid-template-columns: repeat(8, 6px); gap: 3px; max-width: 69px; }
-.app-header .dot { width: 6px; height: 6px; border-width: 1px; }
-.metro-chevron { position: absolute; right: 5px; top: 8px; color: var(--muted); }
-.app-header .theme-settings { position: relative; margin: 0; padding: 0; border: 0; background: transparent; }
-.app-header .header-popover { position: absolute; z-index: 30; top: calc(100% + 10px); width: 340px; max-height: min(620px, calc(100dvh - 110px)); overflow: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 16px 48px #102c2928; }
-.app-header .metro-settings { left: -49px; right: auto; }
-.app-header .theme-controls { right: 0; display: flex; gap: 12px; }
-.app-header .header-popover > strong { display: block; width: 100%; font-size: 16px; margin-bottom: 8px; }
-.app-header .header-popover label { width: 100%; display: flex; justify-content: space-between; gap: 10px; }
-.app-header .header-popover .linked-choice { justify-content: flex-start; }
-.app-header .metro-state { display: block; margin: 8px 0; }
-.app-header .metro-help { line-height: 1.65; margin: 8px 0 14px; }
-.app-header .panel-close { margin-left: auto; display: block; }
 
-@media (min-width: 701px) { .workspace-toolbar { display: none; } }
-body.score-expanded .app-header { flex-shrink: 0; border-bottom: 1px solid var(--line); }
-body[data-session=member] .app-header .metro-settings label:has(#metroVolume) { display: flex; }
-body[data-session] .app-header .linked-choice { display: none; }
-@media (max-width: 900px) {
-  .app-header { padding: 12px 16px; grid-template-columns: 300px minmax(0,1fr); gap: 14px; }
-  .app-header h1 { font-size: 20px; }
-  .header-start, .header-end { gap: 6px; }
-}
-@media (max-width: 700px) {
-  .app-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px; }
-  .app-header h1 { font-size: clamp(13px, 3.8vw, 18px); white-space: normal; }
-  .header-controls { display: contents; }
-  .app-header .metronome { grid-column: 2; grid-row: 1; }
-  .brand-caption { display: none; }
-  .header-start { gap: 4px; }
-  .header-end { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; gap: 4px; }
-  .header-end .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
-  .app-header #metroSettings > summary { width: 82px; padding-left: 2px; }
-  body.options-hidden .app-header .icon-button { width: 36px; height: 36px; min-height: 36px; padding: 7px; }
-  body.options-hidden .app-header #metroSettings > summary { width: 60px; height: 36px; min-height: 36px; padding-right: 0; }
-  body.options-hidden .app-header #effective { font-size: 10px; }
-  body.options-hidden .app-header #dots { grid-template-columns: repeat(8, 4px); gap: 2px; }
-  body.options-hidden .app-header .dot { width: 4px; height: 4px; }
-  body.options-hidden .app-header .metro-chevron { display: none; }
-  .app-header .header-popover { position: fixed; top: 112px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 128px); padding: 18px; }
-  .workspace-toolbar { margin-bottom: 0; }
-  .workspace-toolbar:has(.practice-links a) { margin-bottom: 8px; }
-}
-
-/* 악보 영역 바깥에서 클릭과 스크롤을 받도록 버튼만 띄운다. */
-#play svg, #back svg, #forward svg, .focus-controls #home,
-#floatingTransport button span, #play.playing .play-mark, #play:not(.playing) .pause-mark { display: none; }
-#floatingTransport {
-  position: absolute; z-index: 8; display: flex; align-items: center; gap: 4px;
-  padding: 5px; border-radius: 40px; background: #102c2b;
-  border: 1px solid #ffffff5c; box-shadow: 0 3px 14px #081e2940;
-}
-#floatingTransport[hidden], body[data-session=member] #floatingTransport { display: none; }
-#floatingTransport button {
-  display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px;
-  padding: 0; border: 0; border-radius: 50%; background: transparent; color: white;
-}
-#floatingTransport #play { background: #99eed2; color: #102c2b; }
-#floatingTransport button svg { display: block; width: 24px; height: 24px; fill: currentColor; }
-#floatingTransport button:enabled:hover { box-shadow: inset 0 0 0 2px #ffffffaa; }
-#floatingTransport button:enabled:active { transform: scale(.94); }
-#floatingTransport button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
-.app-header .float-settings { right: 0; }
-.float-settings p { margin: 0 0 12px; }
-.float-settings label { align-items: center; margin-top: 10px; }
-.float-settings output { font-weight: 700; font-variant-numeric: tabular-nums; }
-#floatTransparency { margin: 0 0 10px; width: 100%; }
-@media (max-width: 850px) {
-  .app-header #theme { width: 36px; min-height: 36px; padding: 5px; font-size: 0; }
-  .app-header #theme::before { content: '◐'; font-size: 20px; }
+@media (max-width: 960px) {
+  :root { --edge: 12px; --side: 300px; --gap: 12px; }
+  .card { padding-inline: 14px; }
+  .app-header { padding-block: 12px; }
+  #effective { font-size: min(var(--small), 14px); }
+  .header-start, .header-end, .header-controls { gap: 6px; }
+  h1 { font-size: 1.25rem; }
+  #theme { width: var(--control); padding: 0; }
+  #theme .glyph { width: min(1.35rem, 26px); height: min(1.35rem, 26px); }
+  #theme span { display: none; }
+  .metro-settings { width: min(350px, calc(100vw - 340px)); }
+  .focus-controls { gap: 8px 16px; }
 }
 @media (min-width: 701px) and (max-width: 780px) {
-  body.options-hidden .header-controls { gap: 4px; }
-  body.options-hidden .header-end { gap: 3px; }
-  body.options-hidden .header-end .icon-button { width: 36px; padding: 6px; }
+  body.options-hidden .header-controls, body.options-hidden .header-end { gap: 3px; }
+  body.options-hidden .header-end { --control: 38px; }
+  body.options-hidden #effective { font-size: 12px; }
 }
 @media (max-width: 700px) {
-  .app-header .float-settings { right: 12px; }
-  body.options-hidden .focus-controls { padding: 8px 12px; gap: 4px; }
-  .focus-controls .audio-choice p { margin: 4px 0 0; }
-  .focus-controls .audio-choice details { margin-top: 2px; }
-  .focus-controls .audio-choice details summary { min-height: 28px; }
-  .focus-controls .audio-choice-heading { margin: 0; }
-  .focus-controls #audioBundleSummary { margin: 0 0 4px; }
-  body.options-hidden .score-toolbar { gap: 4px 8px; }
+  :root { --gap: 10px; }
+  main { display: flex; flex-direction: column; }
+  aside, .score-area { width: 100%; }
+  .score-area { position: relative; top: 0; order: -1; }
+  main:has(#empty:not([hidden])) .score-area, body[data-session] .score-area { order: 1; }
+  #viewport { height: 55dvh; min-height: min(280px, 55dvh); }
+  body[data-session] #viewport { height: 60dvh; }
+  .app-header { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; gap: 6px; }
+  .header-controls { display: contents; }
+  .header-start { gap: 6px; }
+  .brand-caption { display: none; }
+  h1 { font-size: clamp(14px, 4.1vw, 18px); }
+  .metronome { grid-column: 2; grid-row: 1; }
+  #metroSettings > summary { min-width: 0; padding: 3px 19px 3px 2px; }
+  #effective { font-size: 12px; }
+  .header-side { display: flex; grid-column: 1 / -1; grid-row: 2; align-items: center; gap: 4px; container-type: inline-size; }
+  .header-end { margin-left: auto; }
+  .header-popover {
+    position: fixed; top: calc(116px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+    right: calc(12px + env(safe-area-inset-right)); width: auto;
+    max-height: calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 14px;
+  }
+  body:not([data-session], .score-expanded):has(#empty[hidden]) .workspace-toolbar { display: flex; }
+  .practice-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .practice-links a {
+    display: inline-flex; align-items: center; min-height: var(--control); gap: 6px; padding: 0 9px;
+    font-weight: 600; font-size: min(.875rem, 16px); border-radius: 10px; background: var(--soft); text-decoration: none;
+  }
+  @container (max-width: 23rem) {
+    .practice-links a .glyph { display: none; }
+  }
+  @container (max-width: 19rem) {
+    .practice-links a { width: var(--control); justify-content: center; padding: 0; }
+    .practice-links a .glyph { display: block; width: 20px; height: 20px; }
+    .practice-links a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  .focus-controls { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 4px; }
+  .focus-controls .audio-choice { grid-row: auto; }
+  .focus-controls .audio-choice p { margin: 4px 0; }
+  .focus-controls #status { grid-column: 1; }
+  .focus-controls.float-space::before { height: 76px; }
 }
-.focus-controls.float-space::before { content: ""; grid-column: 1 / -1; height: 72px; }
-@media (max-width: 700px) { .focus-controls.float-space::before { height: 76px; } }
+@media (max-width: 420px) {
+  body.options-hidden:not(.score-expanded) .app-header { --control: 36px; }
+  body.options-hidden:not(.score-expanded) .metro-chevron { display: none; }
+  body.options-hidden:not(.score-expanded) #metroSettings > summary { padding-inline: 2px 4px; }
+  body.options-hidden:not(.score-expanded) #effective { font-size: 11px; }
+  body.options-hidden:not(.score-expanded) #dots { grid-template-columns: repeat(8, 5px); gap: 2px; }
+  body.options-hidden:not(.score-expanded) .dot { width: 5px; height: 5px; }
+}
+@media (max-width: 360px) {
+  :root { --edge: 8px; }
+  .app-header { gap: 3px; }
+  .header-start { gap: 4px; }
+  h1 { font-size: 13px; }
+  .header-popover { padding: 12px; }
+}
+@media (max-height: 460px) {
+  body.score-expanded .app-header { padding-block: 4px; }
+  body.score-expanded .brand-caption { display: none; }
+}
 </style></head>
 <body>
 
-<header class="app-header"><div class="header-start"><button id="optionsToggle" class="icon-button" aria-controls="optionsSidebar" aria-expanded="true" aria-label="옵션 숨기기" title="옵션 숨기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><div class="app-brand"><h1 id="appHeading">Magic Instrumental</h1><span class="brand-caption">나의 속도로, 한 마디씩.</span></div></div><div class="header-controls"><section class="metronome" aria-label="메트로놈"><button id="metro" class="icon-button" aria-label="메트로놈 켜기" title="메트로놈 켜기" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 18H4zM12 16l5-10M8 17h8"/></svg></button><details id="metroSettings"><summary aria-label="메트로놈 설정" title="메트로놈 설정"><span id="effective">120 BPM</span><span id="dots" aria-label="박자 표시"></span><span class="metro-chevron" aria-hidden="true">⌄</span></summary><div class="metro-settings header-popover"><strong>메트로놈 설정</strong><label>원곡 BPM <input id="bpm" type="number" step="0.1" min="20" max="400" value="120"></label><label>박자 <input id="beats" type="number" min="1" max="16" value="4"> / <select id="unit"><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label><label>첫 박 (초) <input id="origin" type="number" min="-30" max="1800" value="0" step=".001"></label><button id="firstBeat">지금을 첫 박으로</button><label>메트로놈 음량 <input id="metroVolume" type="range" min="0" max="100" value="55"></label><label class="linked-choice"><input id="linked" type="checkbox" checked> 반주와 함께</label><span id="metroState" class="metro-state" role="status">꺼짐</span><p class="metro-help">메트로놈만 쓰려면 <b>‘반주와 함께’를 해제</b>하세요. 체크하면 반주가 재생되는 동안에만 소리가 납니다.</p><button type="button" class="panel-close">닫기</button></div></details></section><div class="header-end"><button id="theme" aria-label="밝은 화면과 어두운 화면 전환">다크 모드로</button><details class="theme-settings" id="themeSettings"><summary class="icon-button" aria-label="화면 색상 설정" title="화면 색상 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.7 1.7 0 0 1 1-3.1h2a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><path d="M7 10h.01M10 6.5h.01M15 7h.01M17.5 10.5h.01"/></svg></summary><div class="theme-controls header-popover"><strong>화면 색상 설정</strong>
-<label>모드 <select id="themeMode"><option value="light">라이트 모드</option><option value="dark">다크 모드</option></select></label>
-<label for="themeForeground">전경색 (글자) <input id="themeForeground" type="color" value="#1b302d"><span id="themeForegroundValue"></span></label>
-<label for="themeBackground">배경색 <input id="themeBackground" type="color" value="#f0f2ef"><span id="themeBackgroundValue"></span></label>
+<header class="app-header">
+<div class="header-start"><button id="optionsToggle" class="icon-button" aria-controls="optionsSidebar" aria-expanded="true" aria-label="옵션 숨기기" title="옵션 숨기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><div class="app-brand"><h1 id="appHeading">Magic Instrumental</h1><span class="brand-caption">나의 속도로, 한 마디씩.</span></div></div>
+<div class="header-controls"><section class="metronome" aria-label="메트로놈"><button id="metro" class="icon-button" aria-label="메트로놈 켜기" title="메트로놈 켜기" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 18H4zM12 16l5-10M8 17h8"/></svg></button>
+<details id="metroSettings"><summary aria-label="메트로놈 설정" title="메트로놈 설정"><span id="effective">120 BPM</span><span id="dots" aria-label="박자 표시"></span><span class="metro-chevron" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="metro-settings header-popover"><strong>메트로놈 설정</strong>
+<label>원곡 BPM <input id="bpm" type="number" step="0.1" min="20" max="400" value="120"></label>
+<label>박자 <span class="meter-pair"><input id="beats" type="number" min="1" max="16" value="4" aria-label="박자 분자"> / <select id="unit" aria-label="박자 분모"><option>2</option><option selected>4</option><option>8</option><option>16</option></select></span></label>
+<label>첫 박 (초) <input id="origin" type="number" min="-30" max="1800" value="0" step=".001"></label>
+<button id="firstBeat">지금을 첫 박으로</button><label class="range-label">메트로놈 음량 <input id="metroVolume" type="range" min="0" max="100" value="55"></label>
+<label class="linked-choice"><input id="linked" type="checkbox" checked> 반주와 함께</label>
+<span id="metroState" class="metro-state" role="status">꺼짐</span>
+<p class="metro-help">메트로놈만 쓰려면 <b>‘반주와 함께’를 해제</b>하세요. 체크하면 반주가 재생되는 동안에만 소리가 납니다.</p>
+<button type="button" class="panel-close">닫기</button></div></details></section>
+<div class="header-side">
+<div class="workspace-toolbar"><nav class="practice-links" aria-label="연습 화면 바로가기"><a href="#playerControls" title="재생 조절로"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg><span>재생 조절로</span></a><a href="#scoreArea" title="악보로"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5c-3-1-7-1-10 1v14M5 9h4M5 13h4m6-4h4m-4 4h4"/></svg><span>악보로</span></a></nav></div>
+<div class="header-end"><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg><span>다크 모드로</span></button>
+<details class="theme-settings" id="themeSettings"><summary class="icon-button" aria-label="화면 색상 설정" title="화면 색상 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.7 1.7 0 0 1 1-3.1h2a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><path d="M7 10h.01M10 6.5h.01M15 7h.01M17.5 10.5h.01"/></svg></summary><div class="theme-controls header-popover"><strong>화면 색상 설정</strong>
+<label>화면 모드 <select id="themeMode"><option value="system">시스템 설정</option><option value="light">라이트 모드</option><option value="dark">다크 모드</option></select></label>
+<label for="themeForeground">전경색 (글자) <input id="themeForeground" type="color" value="#192438"><span id="themeForegroundValue"></span></label>
+<label for="themeBackground">배경색 <input id="themeBackground" type="color" value="#f3f5f9"><span id="themeBackgroundValue"></span></label>
 <p id="themePreview">미리 보기 · 나의 속도로, 한 마디씩</p>
-<p class="small">모드별로 바로 적용하고 저장합니다. 글자가 잘 보이는 조합인지 확인하세요. 악보 원본 색상은 유지됩니다.</p>
+<p class="small">시스템 설정을 고르면 기기 테마를 따라갑니다. 전경색과 배경색은 라이트·다크 모드에 각각 저장되며 악보 색상은 유지됩니다.</p>
 <button id="themeReset">이 모드 기본 색상으로</button><span id="themeColorStatus" role="status" aria-live="polite"></span>
+
 <button type="button" class="panel-close">닫기</button></div></details>
 <details class="theme-settings" id="floatSettings">
 <summary class="icon-button" aria-label="플로팅 버튼 설정" title="플로팅 버튼 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 1h4l.5 2.3 2.1.9 2-1.2 2.8 2.8-1.2 2 .8 2.1 2 .4v3.5l-2 .4-.8 2.1 1.2 2-2.8 2.8-2-1.2-2.1.8-.5 2.3h-4l-.5-2.3-2.1-.8-2 1.2-2.8-2.8 1.2-2L3 14.2l-2-.4v-3.5l2-.4.8-2.1-1.2-2L5.4 3l2 1.2 2.1-.9z"/><circle cx="12" cy="12" r="3.7"/></svg></summary>
@@ -315,25 +617,61 @@ body[data-session] .app-header .linked-choice { display: none; }
 <label>버튼 위치 <select id="floatCorner"><option value="top-left">왼쪽 위</option><option value="top-right">오른쪽 위</option><option value="bottom-left">왼쪽 아래</option><option value="bottom-right" selected>오른쪽 아래</option></select></label>
 <label for="floatTransparency">투명도 <output id="floatValue" for="floatTransparency">25%</output></label>
 <input id="floatTransparency" type="range" min="0" max="80" step="5" value="25">
+
 <button type="button" class="panel-close">닫기</button></div>
-</details></div></div></header>
+</details></div></div></div></header>
 <section id="appUpdate" class="app-update" aria-label="웹앱 업데이트" hidden><div><strong id="updateTitle" role="status" aria-live="polite"></strong><p id="updateNotice">적용하면 화면이 다시 열립니다. 현재 .magic 파일은 다시 선택해 주세요. 연습을 마친 뒤 적용하세요.</p><p id="updateActionStatus" role="status" aria-live="polite"></p></div><button id="applyUpdate" class="primary" aria-describedby="updateNotice">업데이트 적용 · 다시 열기</button></section>
-<div id="sessionBanner" hidden><div><strong id="sessionRole"></strong><span id="sessionReadiness" role="status"></span><span id="sessionLive" role="status"></span></div><div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
-<div class="workspace-toolbar"><nav class="practice-links" aria-label="연습 화면 바로가기"><a href="#playerControls">재생 조절로</a><a href="#scoreArea">악보로</a></nav></div>
-<main><aside id="optionsSidebar" aria-label="연습 옵션"><section id="sessionSong" class="card" hidden><span class="step">SESSION · 지금 함께 연습하는 곡</span><h2 id="sessionTitle"></h2><p id="sessionClock"></p><p id="sessionFileStatus" class="small" role="status"></p><div class="session-actions"><button id="shareFile" hidden>내 GP 전체 파트 파일 공유</button><button id="getShared" class="primary" hidden>리더 파일 받기</button><label id="sessionOpenFile" class="file-button">내 .magic 파일 선택<input id="sessionFile" type="file"></label></div><label id="sessionVolumeLabel">내 반주 음량<input id="sessionVolume" type="range" min="0" max="100" value="75"></label></section>
+<div id="sessionBanner" hidden><div><strong id="sessionRole"></strong><span id="sessionReadiness" role="status"></span><span id="sessionLive" role="status"></span></div>
+<div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
+<main>
+<aside id="optionsSidebar" aria-label="연습 옵션">
+<section id="sessionSong" class="card" hidden>
+  <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg><span class="step">지금 함께 연습하는 곡</span></div>
+  <h2 id="sessionTitle"></h2><p id="sessionClock"></p><p id="sessionFileStatus" class="small" role="status"></p>
+<div class="session-actions"><button id="shareFile" hidden>내 GP 전체 파트 파일 공유</button><button id="getShared" class="primary" hidden>리더 파일 받기</button><label id="sessionOpenFile" class="file-button"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M4 20l-2-9h20l-2 9z"/></svg>내 .magic 파일 선택<input id="sessionFile" type="file"></label></div><label id="sessionVolumeLabel">내 반주 음량<input id="sessionVolume" type="range" min="0" max="100" value="75"></label></section>
 <!-- iPad can filter out .magic files. Validate archive contents after selection. -->
-<section class="card" id="soloFile"><span class="step">01 · 연습 파일</span><h2 id="title">준비한 곡을 열어 주세요</h2><p id="part">파일 목록에서 컴퓨터로 만든 .magic 파일을 선택하세요.</p><label class="file-button">.magic 파일 열기<input id="file" type="file"></label><p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
+
+<section class="card" id="soloFile">
+  <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10l6 6v12H4zM14 3v6h6m-7 1v5a2 1.6 0 1 1-2-1.6h2m0-3.4 2 .7"/></svg><span class="step">연습 파일</span></div>
+
+<h2 id="title">준비한 곡을 열어 주세요</h2><p id="part">컴퓨터에서 만든 .magic 파일을 선택하세요.</p>
+<label class="file-button"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M4 20l-2-9h20l-2 9z"/></svg>.magic 파일 열기<input id="file" type="file"></label>
+<p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
 <section class="card audio-choice" id="audioChoice" aria-busy="false" hidden>
-<div class="audio-choice-heading"><label for="audioVariant">재생 음원</label><span id="audioVariantCount" class="small"></span></div>
+<div class="audio-choice-heading"><label for="audioVariant" class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>재생 음원</label><span id="audioVariantCount" class="small"></span></div>
 <p id="audioBundleSummary" class="small"></p>
 <div class="audio-choice-row"><select id="audioVariant" aria-label="저장된 재생 음원 선택" aria-describedby="audioVariantCount audioBundleSummary audioVariantScope audioVariantHint audioCombinationNotice" disabled></select><button id="audioOriginal" aria-label="이 파일의 원곡 선택" hidden disabled>원곡 선택</button></div>
-<p id="audioVariantScope" class="small" role="status" aria-live="polite"></p><p id="audioVariantHint" class="small">음원을 바꾸면 현재 위치에서 일시정지합니다. 재생 또는 합주 준비를 다시 누르세요. 악보 파트는 아래 악보에서 따로 고릅니다.</p>
+<p id="audioVariantScope" class="small" role="status" aria-live="polite"></p><p id="audioVariantHint" class="small"></p>
 <p id="audioCombinationNotice" class="small" hidden>현재 파일에는 악기별 반주가 따로 저장되어 있습니다. 여러 악기를 함께 빼려면 PC에서 해당 항목을 함께 체크해 준비한 뒤 .magic을 다시 저장하세요.</p>
-<details id="audioChoiceHelp"><summary>다른 음원을 추가하려면</summary><p>PC에서 같은 원본 곡을 열고, 원하는 항목을 체크해 <b>체크한 음원 준비</b>를 누르세요. <b>.magic 저장</b>에서 함께 담을 분리 음원을 고르면 원곡도 자동으로 포함됩니다. 이전에 준비한 음원과 새 음원을 파일 하나로 저장한 뒤 여기서 여세요.</p><div id="audioOriginalNotice" class="small" hidden>이 파일에는 원곡이 없습니다. PC 3.0.5 이상에서 원본 곡을 열고 다시 저장하면 원곡도 함께 담깁니다. 현재 파일은 그대로 재생할 수 있습니다.</div></details>
+<details id="audioChoiceHelp"><summary>다른 음원을 추가하려면</summary>
+<div>음원을 바꾸면 현재 위치에서 일시정지합니다. 재생 또는 합주 준비를 다시 누르세요. 연주할 파트는 악보에서 따로 고릅니다.</div>
+<p>PC에서 같은 원본 곡을 열고, 원하는 항목을 체크해 <b>체크한 음원 준비</b>를 누르세요. <b>.magic 저장</b>에서 함께 담을 분리 음원을 고르면 원곡도 자동으로 포함됩니다. 이전에 준비한 음원과 새 음원을 파일 하나로 저장한 뒤 여기서 여세요.</p><div id="audioOriginalNotice" class="small" hidden>이 파일에는 원곡이 없습니다. PC 3.0.5 이상에서 원본 곡을 열고 다시 저장하면 원곡도 함께 담깁니다. 현재 파일은 그대로 재생할 수 있습니다.</div></details>
 </section>
-<section class="card" id="playerControls"><span class="step">02 · 듣고 연습하기</span><div id="transportControls"><div class="transport"><button id="play" class="primary" disabled><span id="playLabel">▶ 재생</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-mark" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/><path class="pause-mark" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button id="home" disabled>처음으로</button><span id="clock">00:00 / 00:00</span></div><input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="재생 위치" disabled></div><div class="row"><button id="back" disabled><span>← 이전</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zM20 5v14L8 12z"/></svg></button><label><input id="step" type="number" min="1" max="10000" value="1"> 마디</label><button id="forward" disabled><span>다음 →</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM4 5v14l12-7z"/></svg></button></div><hr><div class="row"><label for="speed">재생 속도</label><strong id="speedText">1.00×</strong><button id="speedReset">원래 속도</button></div><input id="speed" type="range" min="25" max="200" value="100" aria-label="재생 속도"><div class="row"><label for="key">반주 키</label><select id="key"></select><span id="keyText">원곡</span></div><p class="small">속도를 바꿔도 음정은 유지됩니다. 키 변경은 반주에 적용됩니다.</p><label class="range-label">반주 음량<input id="volume" type="range" min="0" max="100" value="75"></label><hr><label><input id="count" type="checkbox"> 시작 전 드럼 카운트</label><label class="inline"> <select id="countBars"><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option></select></label></section>
-<section class="card" id="loopControls"><span class="step">03 · 어려운 구간 반복</span><label><input id="loop" type="checkbox" disabled> 마디 구간 반복</label><div class="range-pair"><label>시작 마디<select id="loopStart" disabled></select></label><label>끝 마디<select id="loopEnd" disabled></select></label></div><label><input id="loopCount" type="checkbox"> 반복할 때마다 드럼 카운트</label><p class="small">끝 마디까지 포함합니다. 도돌이표의 각 회차를 따로 고를 수 있습니다.</p></section>
-<details id="ensemblePanel" class="card ensemble"><summary>Session 모드 · 함께 연습하기</summary>
+
+<section class="card" id="playerControls">
+  <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg><span class="step">듣고 연습하기</span></div>
+  <div id="transportControls">
+<div class="transport"><button id="play" class="primary" disabled><span id="playLabel">재생</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-mark" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/><path class="pause-mark" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button id="home" aria-label="처음으로" title="처음으로" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 5 8 12l11 7z"/></svg><span>처음으로</span></button><span id="clock">00:00 / 00:00</span></div>
+<input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="재생 위치" disabled></div>
+  <div class="jump"><button id="back" disabled><span>이전</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zM20 5v14L8 12z"/></svg></button><label><input id="step" aria-label="건너뛸 마디 수" type="number" min="1" max="10000" value="1"><span>마디</span></label><button id="forward" disabled><span>다음</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM4 5v14l12-7z"/></svg></button></div>
+  <hr>
+  <div class="row"><label for="speed">재생 속도</label><strong id="speedText">1.00×</strong><button id="speedReset"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>원래 속도</button></div>
+<input id="speed" type="range" min="25" max="200" value="100" aria-label="재생 속도">
+  <div class="row key-row"><label for="key">반주 키</label><select id="key"></select><span id="keyText">원곡</span></div><p class="small">속도를 바꿔도 음정은 유지됩니다. 반주 음정은 키로 조절하세요.</p>
+  <label class="range-label"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>반주 음량<input id="volume" type="range" min="0" max="100" value="75"></label>
+  <hr>
+  <div class="count-in">
+    <label><input id="count" type="checkbox"> 시작 전 드럼 카운트</label>
+    <select id="countBars" aria-label="시작 전 드럼 카운트 마디 수"><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option></select>
+  </div>
+</section>
+
+<section class="card" id="loopControls">
+  <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 2 4 4-4 4M18 6H8a5 5 0 0 0-5 5v2m7 9-4-4 4-4m-4 4h10a5 5 0 0 0 5-5v-2"/></svg><span class="step">어려운 구간 반복</span></div>
+  <label><input id="loop" type="checkbox" disabled> 마디 구간 반복</label>
+<div class="range-pair"><label>시작 마디<select id="loopStart" disabled></select></label><label>끝 마디<select id="loopEnd" disabled></select></label></div>
+<label><input id="loopCount" type="checkbox"> 반복할 때마다 드럼 카운트</label><p class="small">끝 마디까지 포함합니다. 도돌이표의 각 회차를 따로 고를 수 있습니다.</p></section>
+<details id="ensemblePanel" class="card ensemble"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>Session 모드 · 함께 연습하기</summary>
 <div class="session-setup"><p>같은 원곡의 반주를 함께 재생하고, 악보는 각자 고릅니다.</p>
 <div class="mode-tabs" role="group" aria-label="합주 모드"><button id="leaderMode" aria-pressed="false">리더 모드 켜기</button><button id="memberMode" aria-pressed="false">멤버 모드 켜기</button></div>
 <p id="ensembleStatus" class="ensemble-state" role="status">합주 모드 꺼짐 · 혼자 연습할 수 있습니다.</p>
@@ -345,16 +683,66 @@ body[data-session] .app-header .linked-choice { display: none; }
 <ul id="members"></ul>
 <p id="ensembleRules" class="small" hidden>재생·일시정지·마디 이동은 리더만 조작합니다. 속도·키·반복 설정은 리더가 일시정지한 뒤 바꿉니다. 각자 파트·화면·음량·메트로놈 켜기는 자유롭게 고릅니다.</p>
 <p class="small">공유 버튼을 누른 파일만 중계 서버로 전송합니다. 방 종료 시 삭제됩니다. 각자 파일을 열면 전송하지 않습니다. 합주 중에는 화면을 켜 두세요.</p></details>
-<details class="help"><summary>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p><p><b>.magic의 마디 진행을 고정 BPM으로 바꾸려면?</b><br>PC 앱 3.6.1 이상에서 .magic을 열고 ‘시간표 · 보정’ 옆 <b>고정 BPM</b>을 누르세요. 새 복사본을 저장해 여기서 열면 변경된 시간표로 재생됩니다.</p><p><b>PDF나 GP의 마디 진행을 바꾸려면?</b><br>PC 앱 3.6.2 이상에서 원본 PDF나 GP를 여세요. <b>악보 사전 분석 → 마디 진행</b>에서 고정 BPM이나 전체 길이 맞춤을 고를 수 있습니다. 기존 파일에서 반복이나 코다 이동이 빠졌다면 원본을 다시 분석하세요. <b>시간표 · 보정</b>에서 연주 순서와 시작 싱크를 확인한 뒤 새 .magic 파일을 저장해 여기서 여세요. 이전 GP 악보의 쪽번호 옆 글자가 깨질 때도 원본에서 다시 저장하세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p><p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
+<details class="help card"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p>
+<p><b>.magic의 마디 진행을 고정 BPM으로 바꾸려면?</b><br>PC 앱 3.6.1 이상에서 .magic을 열고 ‘시간표 · 보정’ 옆 <b>고정 BPM</b>을 누르세요. 새 복사본을 저장해 여기서 열면 변경된 시간표로 재생됩니다.</p>
+<p><b>PDF나 GP의 마디 진행을 바꾸려면?</b><br>PC 앱 3.6.2 이상에서 원본 PDF나 GP를 여세요. <b>악보 사전 분석 → 마디 진행</b>에서 고정 BPM이나 전체 길이 맞춤을 고를 수 있습니다. 기존 파일에서 반복이나 코다 이동이 빠졌다면 원본을 다시 분석하세요. <b>시간표 · 보정</b>에서 연주 순서와 시작 싱크를 확인한 뒤 새 .magic 파일을 저장해 여기서 여세요. 이전 GP 악보의 쪽번호 옆 글자가 깨질 때도 원본에서 다시 저장하세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p>
+<p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
 <p id="offline" class="small">오프라인 준비 상태 확인 중…</p><p class="small"><a href="LICENSE">GPL-3.0</a> · <a href="THIRD_PARTY_NOTICES.md">오픈소스 안내</a></p>
-</aside><section class="score-area" id="scoreArea"><div id="floatingTransport" role="group" aria-label="악보 재생 조절" hidden></div><div id="focusControls" class="focus-controls" aria-label="빠른 재생" hidden></div><div class="score-toolbar"><label id="partChoice" hidden>연주할 파트 <select id="partSelect"></select></label><div><span class="step">나의 악보</span><strong id="measure">—</strong></div><label><input id="follow" type="checkbox" checked> 자동 따라가기</label><label><input id="highlightEnabled" type="checkbox" checked> 마디 강조</label><label>확대 <select id="zoom"><option value="1" selected>100% (너비 맞춤)</option><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option></select></label><button id="scoreExpand" aria-pressed="false" aria-controls="scoreArea">악보 화면 채우기</button><div class="page-controls"><button id="prevPage" aria-label="이전 악보 페이지">‹</button><span id="pageText">0 / 0</span><button id="nextPage" aria-label="다음 악보 페이지">›</button></div></div><div class="ink-modes"><button id="markupToggle" aria-pressed="true">필기 숨기기</button><button id="markupEdit" aria-pressed="false" aria-controls="inkToolbar">필기 수정</button><button id="inkSave" disabled>필기 포함 .magic 저장</button></div><div id="inkToolbar" class="ink-toolbar" aria-label="악보 필기" hidden>
+</aside>
+<section class="score-area" id="scoreArea">
+<div id="floatingTransport" role="group" aria-label="악보 재생 조절" hidden></div>
+<div id="focusControls" class="focus-controls" aria-label="빠른 재생" hidden></div>
+<div class="score-toolbar">
+  <div class="score-heading">
+    <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5c-3-1-7-1-10 1v14M5 9h4M5 13h4m6-4h4m-4 4h4"/></svg><span class="step">나의 악보</span><strong id="measure">—</strong></div>
+    <label id="partChoice" hidden>연주할 파트 <select id="partSelect"></select></label>
+    <div class="page-controls">
+      <button id="prevPage" aria-label="이전 악보 페이지"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <span id="pageText">0 / 0</span>
+      <button id="nextPage" aria-label="다음 악보 페이지"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <button id="scoreExpand" aria-pressed="false" aria-controls="scoreArea" title="악보 화면 채우기"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v5H3m18 0h-5V4m0 16v-5h5M3 15h5v5"/></svg><span>악보 화면 채우기</span></button>
+  </div>
+  <div class="score-tools">
+    <div class="follow-tools">
+      <label><input id="follow" type="checkbox" checked> 자동 따라가기</label>
+      <label><input id="highlightEnabled" type="checkbox" checked> 마디 강조</label>
+    </div>
+    <label class="zoom"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5M7.5 10.5h6m-3-3v6"/></svg><span>확대</span><select id="zoom" aria-label="확대"><option value="1" selected>100% (너비 맞춤)</option><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option></select></label>
+    <div class="ink-modes">
+      <button id="markupToggle" aria-pressed="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-15 20 0Q12 27 2 12zM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0"/></svg><span>필기 숨기기</span></button>
+      <button id="markupEdit" aria-pressed="false" aria-controls="inkToolbar"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15 16 3l5 5L9 20l-6 1zm9-9 5 5"/></svg><span>필기 수정</span></button>
+      <button id="inkSave" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>필기 포함 .magic 저장</button>
+    </div>
+  </div>
+<div id="inkToolbar" class="ink-toolbar" aria-label="악보 필기" hidden>
 <select id="inkTool" aria-label="필기 도구"><option value="move">이동</option><option value="pen">펜</option><option value="erase">픽셀 지우개</option><option value="object">획 단위 지우개</option></select>
 <label>굵기 <input id="inkWidth" type="number" min="1" max="30" value="3"></label>
 <span id="inkColors" role="group" aria-label="기본 7색"></span><label>추가 색상 <input id="inkCustom" type="color" value="#d81b60" aria-label="추가 펜 색상"></label>
-<button id="inkUndo" disabled>실행 취소</button><button id="inkRedo" disabled>다시 실행</button>
-</div><span id="inkStatus" class="ink-status" role="status"></span><div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다"><div id="paper"><div id="empty"><span>♪</span><h2>연주할 파트가 여기 펼쳐집니다</h2><p>PDF 악보도, GP에서 고른 파트도<br>같은 .magic 파일로 가져오세요.</p></div><img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
-<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v3.6.2</b></span><button id="checkUpdate">업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
-<footer class="support-footer"><button id="guideReplay" type="button">버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:jeongwoo.gobroad@gmail.com">jeongwoo.gobroad@gmail.com</a></footer>
+<button id="inkUndo" title="실행 취소" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5"/></svg><span>실행 취소</span></button><button id="inkRedo" title="다시 실행" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10H10a6 6 0 0 0 0 12M15 5l5 5-5 5"/></svg><span>다시 실행</span></button>
+</div><span id="inkStatus" class="ink-status" role="status"></span>
+</div>
+<div id="viewport" tabindex="0" aria-label="악보 · 직접 스크롤하면 자동 따라가기가 해제됩니다">
+<div id="paper"><div id="empty">
+  <svg viewBox="0 0 168 120" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="32" y="15" width="82" height="96" rx="9" transform="rotate(-10 73 63)" fill="var(--soft)" stroke="var(--line)" stroke-width="2"/>
+    <rect x="48" y="8" width="82" height="96" rx="9" transform="rotate(6 89 56)" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+    <g transform="rotate(6 89 56)">
+      <path d="M61 26h26M61 44h56M61 51h56M61 58h56M61 65h56M61 72h56" stroke="var(--line)" stroke-width="2.5"/>
+      <path d="M78 66V44l24-6v22" stroke="var(--accent)" stroke-width="3.5" fill="none"/>
+      <path d="M78 44v5l24-6v-5Z" fill="var(--accent)"/>
+      <ellipse cx="73" cy="67" rx="6.5" ry="5" fill="var(--accent)"/>
+      <ellipse cx="97" cy="61" rx="6.5" ry="5" fill="var(--accent)"/>
+    </g>
+    <circle cx="126" cy="89" r="21" fill="var(--accent)" stroke="var(--card)" stroke-width="4"/>
+    <path d="M122 82v14l11-7Z" fill="var(--card)" stroke="var(--card)" stroke-width="2"/>
+  </svg>
+  <h2>연주할 파트가 여기 펼쳐집니다</h2>
+  <p>.magic 파일을 열면 반주에 맞춰<br>악보가 한 마디씩 움직입니다.</p>
+</div>
+<img id="scoreImage" alt="선택한 악보 페이지" hidden><div id="highlight" hidden></div></div></div></section></main>
+<section class="app-version" aria-label="현재 버전과 업데이트"><span>현재 버전 <b id="appVersion">v4.0.0</b></span><button id="checkUpdate"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>업데이트 확인</button><span id="updateStatus" role="status" aria-live="polite">업데이트 확인 중…</span></section>
+<footer class="support-footer"><button id="guideReplay" type="button"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>버튼 안내 다시 보기</button><br>버그 및 개선 사항 제보: <a href="mailto:jeongwoo.gobroad@gmail.com">jeongwoo.gobroad@gmail.com</a></footer>
 <dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
 <div id="guideSpotlight" aria-hidden="true"></div>
 <div class="guide-card"><span class="step">처음 오셨나요?</span><h2 id="guideTitle">연습 옵션은 여기서 여닫아요</h2>
@@ -1001,9 +1389,9 @@ const Ink = {
     $('inkToolbar').hidden = !this.editing;
     $('inkStatus').hidden = !this.editing && !this.dirty && !this.saving;
     $('inkSave').hidden = !this.editing && !this.dirty && !this.saving;
-    $('markupToggle').textContent = this.enabled ? '필기 숨기기' : '필기 보기';
+    $('markupToggle').querySelector('span').textContent = this.enabled ? '필기 숨기기' : '필기 보기';
     $('markupToggle').setAttribute('aria-pressed', this.enabled);
-    $('markupEdit').textContent = this.editing ? '수정 완료' : '필기 수정';
+    $('markupEdit').querySelector('span').textContent = this.editing ? '수정 완료' : '필기 수정';
     $('markupEdit').setAttribute('aria-pressed', this.editing);
   },
   async save() {
@@ -1032,6 +1420,9 @@ const Ink = {
         $('follow').checked = false; resetFollow();
       } else $('inkTool').value = 'move';
       this.controls(); resizePaper(); this.refresh();
+      if (this.editing && document.body.classList.contains('score-expanded')) {
+        $('inkToolbar').scrollIntoView({block: 'nearest'});
+      }
     };
     for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
       $('paper').addEventListener(type, event => {
@@ -1043,7 +1434,10 @@ const Ink = {
       button.setAttribute('aria-label', `펜 색상 ${color}`); button.setAttribute('aria-pressed', color === this.color);
       button.onclick = () => { this.color = color; this.palette(); }; $('inkColors').append(button);
     }
-    $('inkCustom').oninput = () => { this.color = $('inkCustom').value; this.palette(); };
+    $('inkCustom').oninput = () => {
+      if (!/^#[0-9a-f]{6}$/i.test($('inkCustom').value)) return;
+      this.color = $('inkCustom').value; this.palette();
+    };
     $('inkTool').onchange = () => { this.finish(); if ($('inkTool').value !== 'move') { $('follow').checked = false; resetFollow(); } this.controls(); };
     $('inkUndo').onclick = () => this.travel(false); $('inkRedo').onclick = () => this.travel(true); $('inkSave').onclick = () => this.save();
     window.addEventListener('beforeunload', e => { if (this.dirty || this.saving) { e.preventDefault(); e.returnValue = ''; } });
@@ -1520,7 +1914,7 @@ function nowPosition(time = ctx?.currentTime) {
 }
 function setPlayLabel(preparing = false) {
   const name = preparing ? '소리 준비 중…' : playing ? '일시정지' : '재생';
-  setText($('playLabel'), preparing ? name : (playing ? 'Ⅱ ' : '▶ ') + name);
+  setText($('playLabel'), name);
   $('play').classList.toggle('playing', playing);
   $('play').setAttribute('aria-label', name);
   $('play').title = name;
@@ -1833,7 +2227,7 @@ function showPosition() {
     const adjacent = playing && index === followCue + 1 && previous && cue.source_index === previous.source_index + 1 &&
       cue.page >= previous.page && cue.page <= previous.page + 1 && time >= followTime && time - followTime < 1 &&
       Math.abs(desiredY - view.scrollTop) <= view.clientHeight;
-    followMotion = adjacent && !matchMedia('(prefers-reduced-motion: reduce)').matches ?
+    followMotion = adjacent && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?
       {fromX: view.scrollLeft, fromY: view.scrollTop, start: now} : null;
     if (!followMotion) { view.scrollLeft = desiredX; view.scrollTop = desiredY; }
     followCue = index; selectScorePage(cue.page);
@@ -1953,9 +2347,7 @@ function showAudioVariantHint() {
   let detail = selected?.targets ? `함께 제거한 파트: ${selected.targets.map(target => AUDIO_TARGET_LABELS[target]).join(' · ')}. ` : '';
   if (targets.includes('keys')) detail += '키보드는 피아노·오르간 등 건반 계열입니다. ';
   if (targets.includes('synth')) detail += '실험적 분리: 신스 베이스·패드·전자 타악기 등이 함께 포함될 수 있습니다. ';
-  const guidance = archive.audioVariants.length === 1 ? '' :
-    '음원을 바꾸면 현재 위치에서 일시정지합니다. 재생 또는 합주 준비를 다시 누르세요. ';
-  $('audioVariantHint').textContent = detail + guidance + '악보 파트는 악보 화면에서 따로 고릅니다.';
+  $('audioVariantHint').textContent = detail.trim();
 }
 async function selectAudioVariant(identifier) {
   if (!archive || !ready || loading || archive.activeAudioVariant.id === identifier) return;
@@ -2120,7 +2512,7 @@ function fitScoreViewport() {
   const view = $('viewport'), expanded = document.body.classList.contains('score-expanded');
   // 접힌 화면은 악보 한 화면 높이를 확보해야 위쪽 옵션을 끝까지 밀어 올릴 수 있다.
   const sidebarOpen = !document.body.classList.contains('options-hidden');
-  if (expanded || (sidebarOpen && matchMedia('(min-width: 701px)').matches)) {
+  if (expanded || (sidebarOpen && window.innerWidth >= 701)) {
     const height = window.visualViewport?.height || window.innerHeight;
     const top = expanded ? view.getBoundingClientRect().top :
       document.querySelector('main').getBoundingClientRect().top + window.scrollY +
@@ -2198,7 +2590,7 @@ function expandScore(expanded) {
   if (expanded === scoreExpanded) return;
   scoreExpanded = expanded;
   document.body.classList.toggle('score-expanded', expanded);
-  $('scoreExpand').textContent = expanded ? '악보 화면 복원' : '악보 화면 채우기';
+  $('scoreExpand').querySelector('span').textContent = $('scoreExpand').title = expanded ? '악보 화면 복원' : '악보 화면 채우기';
   $('scoreExpand').setAttribute('aria-pressed', String(expanded));
   if (expanded) {
     // Move the same header, so its metronome keeps its position, state and clock.
@@ -2355,10 +2747,11 @@ try { optionsVisible = localStorage.getItem('magic-options-visible') !== 'false'
 if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) optionsVisible = true;
 setOptionsVisible(optionsVisible, {persist: false});
 const themeDefaults = {
-  light: {foreground:'#1b302d',background:'#f0f2ef'},
-  dark: {foreground:'#e6f0e9',background:'#101d1b'}
+  light: {foreground:'#192438',background:'#f3f5f9'},
+  dark: {foreground:'#eff4fa',background:'#12161e'}
 };
 const themeColors = {light:{},dark:{}};
+document.documentElement.classList.toggle('text-colors', $('themeForeground').type === 'text');
 try {
   const saved = JSON.parse(localStorage.getItem('magic-theme-colors'));
   for (const mode of ['light','dark']) for (const role of ['foreground','background']) {
@@ -2375,27 +2768,42 @@ function applyThemeColors() {
   const colors = {...themeDefaults[mode],...themeColors[mode]};
   const bg = colors.background, fg = colors.foreground;
   const tokens = {bg,ink:fg,card:themeBlend(bg,fg,.04),muted:themeBlend(bg,fg,.75),
-    line:themeBlend(bg,fg,.3),button:themeBlend(bg,fg,.08),soft:themeBlend(bg,fg,.12),accent:fg};
+    line:themeBlend(bg,fg,.2),button:themeBlend(bg,fg,.08),soft:themeBlend(bg,fg,.12),accent:fg};
+  const custom = Object.keys(themeColors[mode]).length > 0;
   for (const [key,value] of Object.entries(tokens)) {
-    if (Object.keys(themeColors[mode]).length) root.style.setProperty('--'+key,value);
+    if (custom) root.style.setProperty('--'+key,value);
     else root.style.removeProperty('--'+key);
   }
-  $('themeMode').value = mode;
+  root.toggleAttribute('data-custom', custom);
+  $('themeMode').value = themePreference;
+  setText($('themeMode').options[0], systemTheme?.matches ? '시스템 설정 · 다크' : '시스템 설정 · 라이트');
   $('themeForeground').value = fg;
   $('themeBackground').value = bg;
   $('themeForegroundValue').textContent = fg.toUpperCase();
   $('themeBackgroundValue').textContent = bg.toUpperCase();
   $('themePreview').style.cssText = `background:${bg};color:${fg}`;
-  $('theme').textContent = mode === 'dark' ? '라이트 모드로' : '다크 모드로';
+  document.querySelector('meta[name="theme-color"]').content = bg;
+  const next = mode === 'dark' ? '라이트 모드로' : '다크 모드로';
+  setText($('theme').querySelector('span'), next);
+  $('theme').title = next;
+  $('theme').setAttribute('aria-label', next);
 }
-function theme(mode) {
-  document.documentElement.dataset.theme = mode === 'dark' ? 'dark' : 'light';
+function refreshTheme() {
+  resolveTheme();
   applyThemeColors();
-  try { localStorage.setItem('magic-theme',document.documentElement.dataset.theme); } catch (_) {}
 }
-try { theme(localStorage.getItem('magic-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); } catch (_) { theme('light'); }
-$('theme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-$('themeMode').onchange = event => theme(event.target.value);
+function chooseTheme(preference) {
+  themePreference = preference;
+  refreshTheme();
+  $('themeColorStatus').textContent = '';
+  try { localStorage.setItem('magic-theme', preference); }
+  catch (_) { $('themeColorStatus').textContent = '모드를 저장할 수 없어 현재 화면에만 적용했습니다.'; }
+}
+refreshTheme();
+if (systemTheme?.addEventListener) systemTheme.addEventListener('change', refreshTheme);
+else systemTheme?.addListener?.(refreshTheme);
+$('theme').onclick = () => chooseTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('themeMode').onchange = event => chooseTheme(event.target.value);
 function saveThemeColors() {
   applyThemeColors();
   try {
@@ -2984,8 +3392,8 @@ class Ensemble {
   update() {
     const active = !!this.role, leader = this.role === 'leader', member = this.role === 'member';
     if (active) document.body.dataset.session = this.role; else delete document.body.dataset.session;
-    $('playerControls').querySelector('.step').textContent = leader ? 'SESSION · 팀 전체 재생 조작' : '02 · 듣고 연습하기';
-    $('loopControls').querySelector('.step').textContent = leader ? 'SESSION · 함께 반복 연습' : '03 · 어려운 구간 반복';
+    setText($('playerControls').querySelector('.step'), leader ? '팀 전체 재생 조작' : '듣고 연습하기');
+    setText($('loopControls').querySelector('.step'), leader ? '함께 반복 연습' : '어려운 구간 반복');
     document.querySelector('.metronome summary').setAttribute('aria-label',
       member ? '내 메트로놈 음량' : '메트로놈 설정');
     $('sessionBanner').hidden = !active; $('sessionSong').hidden = !active;
