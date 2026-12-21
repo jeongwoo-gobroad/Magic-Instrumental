@@ -112,6 +112,7 @@ class CountIn(QWidget):
             self.sounds.append(sound)
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(12)
         self.enabled = QCheckBox("드럼 카운트")
         self.enabled.setToolTip(
             "재생·일시정지 후 재개 전에 예비 박을 듣습니다. 상단의 원곡 BPM·박자·첫 박과 "
@@ -130,6 +131,7 @@ class CountIn(QWidget):
         self.bars.setValue(bars if 1 <= bars <= 4 else 1)
         self.bars.setEnabled(self.enabled.isChecked())
         self.label = QLabel("재생 전 준비")
+        self.label.setWordWrap(True)
         self.label.setObjectName("muted")
         self.label.setToolTip("카운트 음량과 무음은 상단 메트로놈 설정을 따릅니다.")
         row.addWidget(self.enabled)

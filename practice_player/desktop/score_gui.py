@@ -21,10 +21,10 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QDesktopServices, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QCheckBox,
     QComboBox,
     QDialog,
-    QDialogButtonBox,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -57,11 +58,14 @@ from ..scores.score import (
 from ..scores.score_view import rendered_size, view_profile
 from ..separation.cache import hash_file
 from .annotation_gui import InkEditor, InkPage
+from .icons import label_icon, set_icon
+from .timeline_gui import score_buttons, score_heading, score_table
+from .workspace import WrappedLabel
 
 
 def status_area(label, name):
     """Keep message wrapping from changing the pre-analyzed PDF viewport."""
-    label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
     area = QScrollArea()
     area.setFrameShape(QFrame.Shape.NoFrame)
     area.setWidgetResizable(True)
@@ -69,14 +73,24 @@ def status_area(label, name):
     area.setWidget(label)
     label.ensurePolished()
     # Korean fallback glyphs can be taller than the base font's line spacing.
-    line_height = max(label.fontMetrics().lineSpacing(), label.heightForWidth(12000))
-    area.setFixedHeight(2 * line_height + 2)
+    metrics = label.fontMetrics()
+    line_height = max(metrics.lineSpacing(), metrics.boundingRect("악보 마디").height())
+    area.setFixedHeight(2 * line_height + 4)
     area.setAccessibleName(name)
     area.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
     return area
 
 
 class ScoreToolsArea(QScrollArea):
+    def __init__(self, content, title):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setMinimumHeight(42)
+        self.setAccessibleName(title)
+        self.setWidget(content)
+
     def eventFilter(self, watched, event):
         handled = super().eventFilter(watched, event)
         if watched is self.widget() and event.type() == QEvent.Type.LayoutRequest:
@@ -88,7 +102,11 @@ class ScoreToolsArea(QScrollArea):
         if content is None:
             return super().sizeHint()
         # 큰 창에서는 모든 도구를, 작은 창에서는 스크롤 가능한 행을 보여 준다.
-        return content.sizeHint() + QSize(2 * self.frameWidth(), 2 * self.frameWidth())
+        size = content.sizeHint()
+        height = content.layout().heightForWidth(self.viewport().width())
+        if height > 0:
+            size.setHeight(height)
+        return size + QSize(2 * self.frameWidth(), 2 * self.frameWidth())
 
 
 class ScorePageLabel(InkPage):
@@ -155,9 +173,16 @@ class PdfView(QScrollArea):
             bar.sliderPressed.connect(self.manual_move)
             bar.actionTriggered.connect(lambda _: self.manual_move())
         self.surface = QWidget()
-        self.empty_label = ScorePageLabel("score_targets에 음원과 같은 이름의 PDF를 넣으세요.")
+        self.surface.setObjectName("scoreSurface")
+        self.empty_symbol = QLabel(self.surface)
+        self.empty_symbol.setObjectName("muted")
+        label_icon(self.empty_symbol, "score", 46)
+        self.empty_label = ScorePageLabel("")
+        self.empty_label.setObjectName("muted")
         self.empty_label.setParent(self.surface)
+        self.empty_label.setWordWrap(True)
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_label.setText("연습할 음원을 먼저 준비하세요.")
         self.label = self.empty_label
         self.setWidget(self.surface)
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -194,6 +219,17 @@ class PdfView(QScrollArea):
         self.manual_move()
         super().wheelEvent(event)
 
+    def show_placeholder(self):
+        size = self.viewport().size()
+        self.surface.resize(size)
+        space = size.height() >= 150 and size.width() >= 225
+        self.empty_symbol.setVisible(space)
+        self.empty_symbol.move((size.width() - self.empty_symbol.width()) // 2,
+                               (size.height() - self.empty_symbol.height()) // 2 - 16)
+        gap = self.empty_symbol.height() + 12 if space else 0
+        self.empty_label.setGeometry(0, gap, size.width(), size.height() - gap)
+        self.empty_label.show()
+
     def clear(self):
         self.timer.stop()
         self.render_timer.stop()
@@ -210,8 +246,8 @@ class PdfView(QScrollArea):
         self._rendered.clear()
         self.label = self.empty_label
         self.empty_label.clear()
-        self.empty_label.show()
-        self.surface.resize(self.viewport().size())
+        self.empty_label.setText("PDF 또는 Guitar Pro 악보를 열어 보세요.")
+        self.show_placeholder()
         if self.document:
             self.document.close()
         self.document = None
@@ -233,6 +269,7 @@ class PdfView(QScrollArea):
             self.clear()
             raise ValueError("1~200페이지의 PDF가 필요합니다.")
         self.empty_label.hide()
+        self.empty_symbol.hide()
         for number in range(len(self.document)):
             page = self.document[number]
             try:
@@ -267,8 +304,7 @@ class PdfView(QScrollArea):
 
     def render(self):
         if not self.document:
-            self.surface.resize(self.viewport().size())
-            self.empty_label.resize(self.viewport().size())
+            self.show_placeholder()
             return
         self.stop_motion()
         self._laying_out = True
@@ -420,7 +456,7 @@ class PdfView(QScrollArea):
         self.timer.start(80)
 
 
-class ScorePanel(QWidget):
+class ScorePanel(QFrame):
     gp_prepare_requested = Signal(dict)
     analysis_requested = Signal(dict)
     seek_requested = Signal(int)
@@ -450,42 +486,47 @@ class ScorePanel(QWidget):
         self.camera_timer.setInterval(16)
         self.camera_timer.timeout.connect(self.follow_clock)
         self.bpm_provider = lambda: 120
+        self.setObjectName("card")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 10, 8, 10)
-        tools = ScoreToolsArea()
-        tools.setWidgetResizable(True)
-        tools.setFrameShape(QFrame.Shape.NoFrame)
-        tools.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        tools.setMinimumHeight(44)
-        tools.setAccessibleName("악보 준비 도구 · 작은 창에서는 이 영역을 스크롤하세요")
+        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setSpacing(7)
         tools_content = QWidget()
         setup = QVBoxLayout(tools_content)
         setup.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
-        tools.setWidget(tools_content)
+        tools = ScoreToolsArea(tools_content, "악보 준비 도구 · 작은 창에서는 스크롤하세요")
         self.tools, self.setup = tools, setup
         setup.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(tools)
+        setup.setSpacing(7)
+        self.source_row = QHBoxLayout()
+        self.name = WrappedLabel("음원과 이름이 같은 악보를 자동으로 찾습니다.")
+        self.source_row.addWidget(self.name, 1)
         row = QHBoxLayout()
-        row.addWidget(QLabel("악보"))
+        row.setSpacing(5)
         self.choose = QPushButton("PDF / GP 열기")
+        set_icon(self.choose, "file")
         self.choose.clicked.connect(self.choose_pdf)
         row.addWidget(self.choose)
         self.refresh = QPushButton("다시 찾기")
+        set_icon(self.refresh, "refresh")
         self.refresh.clicked.connect(self.find_pdf)
         row.addWidget(self.refresh)
-        folder = QPushButton("폴더")
-        folder.clicked.connect(
+        self.folder = QPushButton("폴더")
+        set_icon(self.folder, "folder")
+        self.folder.setToolTip("악보 폴더 열기")
+        self.folder.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.score_targets)))
         )
-        row.addWidget(folder)
-        setup.addLayout(row)
-        self.name = QLabel("곡을 준비하면 같은 이름의 악보를 찾습니다.")
-        self.name.setTextFormat(Qt.TextFormat.PlainText)
-        self.name.setWordWrap(True)
-        setup.addWidget(self.name)
+        row.addWidget(self.folder)
+        self.analyze = QPushButton("악보 사전 분석")
+        set_icon(self.analyze, "grid")
+        self.analyze.setObjectName("primary")
+        self.analyze.clicked.connect(self.analysis_options)
+        row.addWidget(self.analyze)
+        self.source_row.addLayout(row)
+        setup.addLayout(self.source_row)
         self.parts = QComboBox()
         self.parts.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.parts.setMinimumContentsLength(12)
+        self.parts.setMinimumContentsLength(7)
         self.parts.setAccessibleName("GP 악기 파트 선택")
         self.parts.setToolTip("연습할 파트를 이름으로 선택하세요. 변경 후 사전 분석이 필요합니다.")
         self.parts.setVisible(False)
@@ -502,37 +543,38 @@ class ScorePanel(QWidget):
         self.part_row.addWidget(self.parts, 1)
         self.part_row.addWidget(self.gp_encoding)
         setup.addLayout(self.part_row)
-        row = QHBoxLayout()
-        self.analyze = QPushButton("악보 사전 분석")
-        self.analyze.clicked.connect(self.analysis_options)
-        row.addWidget(self.analyze)
         self.review = QPushButton("시간표 · 보정")
+        set_icon(self.review, "timing")
         self.review.clicked.connect(self.edit_timeline)
-        setup.addLayout(row)
-        self.status = QLabel("재생 전에 기호 인식과 음원 정렬을 완료하세요.")
-        self.status.setTextFormat(Qt.TextFormat.PlainText)
-        self.status.setWordWrap(True)
+        self.status = WrappedLabel("PDF · Guitar Pro 3, 4, 5")
         self.status.setObjectName("muted")
         self.status_area = status_area(self.status, "악보 분석 상태")
         row = QHBoxLayout()
+        icon = QLabel()
+        icon.setObjectName("glyph")
+        label_icon(icon, "score", 21)
+        row.addWidget(icon)
+        self.heading = QLabel("악보")
+        self.heading.setObjectName("section")
+        row.addWidget(self.heading)
         row.addWidget(self.status_area, 1)
         self.tools_toggle = QPushButton("준비 도구 접기")
         self.tools_toggle.setCheckable(True)
         self.tools_toggle.toggled.connect(tools.setHidden)
-        self.tools_toggle.toggled.connect(
-            lambda folded: self.tools_toggle.setText(
-                "준비 도구 펼치기" if folded else "준비 도구 접기"
-            )
-        )
+        self.tools_toggle.toggled.connect(self.update_toolbar)
         row.addWidget(self.tools_toggle)
         self.expand = QPushButton("악보 화면 채우기")
         self.expand.setCheckable(True)
-        self.expand.setToolTip("악보를 창에 채웁니다. Esc를 누르면 돌아갑니다.")
+        self.expand.toggled.connect(self.update_toolbar)
         row.addWidget(self.expand)
         layout.addLayout(row)
+        layout.addWidget(tools)
+        self.actions = QHBoxLayout()
         row = QHBoxLayout()
+        row.setSpacing(6)
         row.addWidget(self.review)
         self.fixed_bpm = QPushButton("고정 BPM")
+        set_icon(self.fixed_bpm, "metronome")
         self.fixed_bpm.setObjectName("magicFixedBpm")
         self.fixed_bpm.setToolTip("저장된 연주 순서로 모든 파트의 마디 진행을 다시 계산합니다.")
         self.fixed_bpm.clicked.connect(self.edit_fixed_bpm)
@@ -541,6 +583,7 @@ class ScorePanel(QWidget):
         row.addStretch()
         self.ink_toggle = QCheckBox("필기 보기")
         self.ink_toggle.setChecked(True)
+        self.ink_toggle.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         self.ink_toggle.setObjectName("markupEnabled")
         self.ink_toggle.setToolTip("필기 표시를 켜거나 숨깁니다. 수정 도구는 필기 수정에서 엽니다.")
         row.addWidget(self.ink_toggle)
@@ -548,9 +591,11 @@ class ScorePanel(QWidget):
         self.ink_edit.setObjectName("markupEdit")
         self.ink_edit.setCheckable(True)
         row.addWidget(self.ink_edit)
-        layout.addLayout(row)
+        self.actions.addLayout(row)
         row = QHBoxLayout()
+        row.setSpacing(10)
         self.follow = QCheckBox("자동 넘김 · 스크롤")
+        self.follow.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         self.follow.setChecked(True)
         self.follow.setToolTip(
             "현재 마디를 악보 영역 중앙에 두고 페이지를 이어서 스크롤합니다. "
@@ -559,6 +604,7 @@ class ScorePanel(QWidget):
         self.follow.toggled.connect(self.change_follow)
         row.addWidget(self.follow)
         self.highlight = QCheckBox("마디 강조")
+        self.highlight.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         self.highlight.setObjectName("scoreHighlight")
         self.highlight.setChecked(
             preferences.value("score_highlight", True, type=bool)
@@ -568,13 +614,14 @@ class ScorePanel(QWidget):
             "현재 마디의 초록색 표시를 켜거나 끕니다. 자동 넘김과 스크롤은 그대로 유지합니다."
         )
         row.addWidget(self.highlight)
-        self.measure = QLabel("현재 마디 · 회차")
-        self.measure.setTextFormat(Qt.TextFormat.PlainText)
-        self.measure.setWordWrap(True)
+        self.measure = WrappedLabel("현재 마디 · 회차")
+        self.measure.setObjectName("clock")
         self.measure_area = status_area(self.measure, "현재 마디와 반복 회차")
+        self.measure.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
         self.measure.setText("—")
         row.addWidget(self.measure_area, 1)
-        layout.addLayout(row)
+        self.actions.addLayout(row, 1)
+        layout.addLayout(self.actions)
         self.view = PdfView()
         self.view.set_highlight_enabled(self.highlight.isChecked())
         self.highlight.toggled.connect(self.change_highlight)
@@ -582,32 +629,49 @@ class ScorePanel(QWidget):
         self.view.manual_navigation.connect(lambda: self.follow.setChecked(False))
         self.view.page_changed.connect(self.page_scrolled)
         self.view.render_failed.connect(self.status.setText)
+        self.ink = InkEditor(self, WrappedLabel("필기 중 자동 넘김 해제"))
+        self.ink_area = ScoreToolsArea(self.ink, "필기 도구")
+        layout.addWidget(self.ink_area)
         layout.addWidget(self.view, 1)
-        self.ink = InkEditor(self)
-        layout.insertWidget(layout.indexOf(self.view), self.ink)
-        self.ink.hide()
+        self.ink_area.hide()
+        self.ink_edit.toggled.connect(self.ink_area.setVisible)
         self.ink_toggle.toggled.connect(self.ink.set_enabled)
         self.ink_edit.toggled.connect(self.ink.set_editing)
-        self.view_status = QLabel("배율과 악보 영역을 정한 뒤 사전 분석하세요.")
-        self.view_status.setWordWrap(True)
+        self.ink_edit.toggled.connect(self.update_toolbar)
+        self.view_status = WrappedLabel("배율과 악보 영역을 정한 뒤 사전 분석하세요.")
         self.view_status.setObjectName("muted")
         self.view_status_area = status_area(self.view_status, "자동 스크롤 상태")
-        layout.addWidget(self.view_status_area)
+        self.navigation = QHBoxLayout()
+        self.navigation.addWidget(self.view_status_area, 1)
         row = QHBoxLayout()
-        previous = QPushButton("‹")
+        row.setSpacing(5)
+        previous = QPushButton()
+        previous.setObjectName("iconButton")
+        previous.setToolTip("이전 악보 페이지")
+        set_icon(previous, "chevronLeft")
         previous.setAccessibleName("이전 악보 페이지")
         previous.clicked.connect(lambda: self.manual_page(self.page.value() - 1))
         row.addWidget(previous)
         self.page = QSpinBox()
+        self.page.setAccessibleName("현재 악보 페이지")
+        # 양옆의 페이지 버튼을 사용한다. Windows에서 NoButtons는 입력칸까지 없앤다.
+        self.page.setStyleSheet(
+            "QSpinBox::up-button, QSpinBox::down-button { width:0; height:0; border:none; }"
+            "QSpinBox::up-arrow, QSpinBox::down-arrow { image:none; width:0; height:0; }"
+        )
+        self.page.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.page.setRange(1, 1)
-        self.page.setSuffix(" / 0")
         self.page.valueChanged.connect(self.manual_page)
         row.addWidget(self.page)
-        following = QPushButton("›")
+        following = QPushButton()
+        following.setObjectName("iconButton")
+        following.setToolTip("다음 악보 페이지")
+        set_icon(following, "chevronRight")
         following.setAccessibleName("다음 악보 페이지")
         following.clicked.connect(lambda: self.manual_page(self.page.value() + 1))
         row.addWidget(following)
         self.zoom = QComboBox()
+        self.zoom.setAccessibleName("악보 배율")
         for label, value in [
             ("한 페이지", "page"),
             ("너비 맞춤", "width"),
@@ -632,8 +696,63 @@ class ScorePanel(QWidget):
         self.zoom.setToolTip(
             "저장된 마디 위치가 있으면 배율·악보 영역을 바꿔도 중앙 따라가기가 유지됩니다."
         )
-        layout.addLayout(row)
+        self.navigation.addLayout(row)
+        layout.addLayout(self.navigation)
+        self.update_toolbar()
         self.set_busy(False)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.update_toolbar()
+
+    def update_toolbar(self):
+        # 분할선을 옮길 때 버튼은 그대로 두고, 좁아진 줄의 이름만 줄인다.
+        width = self.contentsRect().width() - 24
+        em = max(13, self.fontMetrics().horizontalAdvance("악"))
+        self.page.setFixedWidth(self.page.fontMetrics().horizontalAdvance("200 / 200") + 12)
+        compact, narrow = width < 42 * em, width < 32 * em
+        horizontal, vertical = QBoxLayout.Direction.LeftToRight, QBoxLayout.Direction.TopToBottom
+        self.source_row.setDirection(
+            QBoxLayout.Direction.BottomToTop if width < 49 * em else horizontal
+        )
+        self.part_row.setDirection(vertical if narrow else horizontal)
+        self.actions.setDirection(vertical if width < 54 * em else horizontal)
+        self.actions.setSpacing(4 if compact else 12)
+        self.navigation.setDirection(vertical if compact else horizontal)
+        self.navigation.setSpacing(3 if compact else 10)
+        self.heading.setVisible(not narrow)
+        folded, filled = self.tools_toggle.isChecked(), self.expand.isChecked()
+        editing = self.ink_edit.isChecked()
+        self.layout().setSpacing(3 if compact else 8)
+        gap = 6 if compact else 10
+        self.layout().setContentsMargins(12, gap, 12, gap)
+        available = self.height() - (350 if compact else 286)
+        self.tools.setMaximumHeight(42 if available < 65 else available)
+        self.ink.fit_tools(width - self.ink_area.verticalScrollBar().sizeHint().width())
+        self.view_status_area.setVisible(not filled and not (compact and editing))
+        for button, full, short in (
+            (self.choose, "PDF / GP 열기", "열기" if narrow else "PDF / GP 열기"),
+            (self.refresh, "다시 찾기", ""),
+            (self.folder, "폴더", ""),
+            (self.analyze, "악보 사전 분석", "분석" if narrow else "사전 분석"),
+            (self.tools_toggle, "준비 도구 펼치기" if folded else "준비 도구 접기", ""),
+            (self.expand, "악보 화면 복원" if filled else "악보 화면 채우기", ""),
+            (self.review, "시간표 · 보정", "보정" if narrow else "시간표 · 보정"),
+            (self.fixed_bpm, "고정 BPM", "BPM"),
+            (self.ink_edit, "수정 완료" if editing else "필기 수정", ""),
+            (self.ink_toggle, "필기 보기", "필기" if narrow else "필기 보기"),
+            (self.follow, "자동 넘김 · 스크롤", "자동 넘김" if narrow else "자동 넘김 · 스크롤"),
+            (self.highlight, "마디 강조", "강조" if narrow else "마디 강조"),
+        ):
+            button.setText(short if compact else full)
+            button.setAccessibleName(full)
+            if button in (self.tools_toggle, self.ink_edit, self.refresh,
+                          self.choose, self.analyze):
+                button.setToolTip(full)
+        self.expand.setToolTip("악보 화면 복원 (Esc)" if filled else "악보 화면 채우기")
+        set_icon(self.tools_toggle, "chevronDown" if folded else "chevronUp")
+        set_icon(self.expand, "collapse" if filled else "expand")
+        set_icon(self.ink_edit, "check" if editing else "pen")
 
     def change_highlight(self, enabled):
         self.view.set_highlight_enabled(enabled)
@@ -1110,6 +1229,11 @@ class ScorePanel(QWidget):
         dialog = QDialog(self)
         dialog.setWindowTitle("악보 사전 분석 설정")
         form = QFormLayout(dialog)
+        form.setContentsMargins(16, 16, 16, 14)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setVerticalSpacing(10)
+        form.setHorizontalSpacing(16)
+        form.addRow(score_heading("score", "악보 사전 분석"))
         profile = self.view.profile()
         form.addRow(
             "분석할 보기",
@@ -1168,6 +1292,18 @@ class ScorePanel(QWidget):
         previous_index = max(0, mode.findData(previous_mode))
         mode.setCurrentIndex(previous_index)
         form.addRow("마디 진행", mode)
+        outer = form
+        settings = QFrame()
+        settings.setObjectName("card")
+        form = QFormLayout(settings)
+        form.setContentsMargins(14, 14, 14, 14)
+        form.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setVerticalSpacing(8)
+        form.setHorizontalSpacing(14)
+        details = ScoreToolsArea(settings, "마디 진행 세부 설정")
+        details.setMinimumHeight(135)
+        outer.addRow(details)
         xml = browse = bars_only = None
         if not self.gp_source:
             bars_only = QCheckBox("PDF 마디선·반복 기호와 입력 박자 사용")
@@ -1181,8 +1317,10 @@ class ScorePanel(QWidget):
             form.addRow(bars_only)
             xml = QLineEdit(str(previous_xml) if previous_xml is not None else "")
             xml.setObjectName("scoreMusicXML")
-            xml.setPlaceholderText("자동: 같은 이름·이전 인식·PDF 내장 MusicXML 확인")
+            xml.setPlaceholderText("비우면 자동으로 찾습니다.")
+            xml.setToolTip("같은 이름의 파일, 이전 인식 결과, PDF 내장 MusicXML을 확인합니다.")
             browse = QPushButton("MusicXML 선택")
+            set_icon(browse, "folder")
 
             def select_xml():
                 path, _ = QFileDialog.getOpenFileName(
@@ -1204,7 +1342,7 @@ class ScorePanel(QWidget):
         bpm.setSingleStep(0.1)
         bpm.setValue(self.bpm_provider() if self.gp_source and previous_mode != "tempo"
                      else saved.get("bpm", self.bpm_provider()))
-        form.addRow("원곡 BPM ♩", bpm)
+        form.addRow("원곡 BPM (4분음표)", bpm)
         meter_beats = QSpinBox()
         meter_beats.setObjectName("scoreMeterBeats")
         meter_beats.setRange(1, 32)
@@ -1234,6 +1372,7 @@ class ScorePanel(QWidget):
         force = QCheckBox("시간 정렬 다시 계산 (기존 보정본 보존)")
         form.addRow(force)
         hint = QLabel()
+        hint.setObjectName("muted")
         hint.setWordWrap(True)
         form.addRow(hint)
         offset = self.timeline.data.get("offset", 0) if self.timeline else 0
@@ -1301,12 +1440,12 @@ class ScorePanel(QWidget):
             xml.textChanged.connect(lambda value: bars_only.setChecked(False) if value else None)
         reuse.toggled.connect(controls_changed)
         controls_changed()
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
+        buttons = score_buttons(analyze=True)
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
-        form.addRow(buttons)
+        outer.addRow(buttons)
+        height = (470 if self.gp_source else 680) + (50 if stale_fallback else 0)
+        dialog.resize(604, min(height, dialog.screen().availableGeometry().height() - 54))
         if dialog.exec() == QDialog.DialogCode.Accepted:
             options = {
                 "audio": str(self.audio),
@@ -1380,18 +1519,28 @@ class ScorePanel(QWidget):
         result = None
         dialog = QDialog(self)
         dialog.setWindowTitle("세부 설정 · 초 단위 보정")
-        dialog.resize(800, 650)
+        dialog.resize(760, min(680, dialog.screen().availableGeometry().height() - 54))
         layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(16, 16, 16, 14)
+        layout.setSpacing(10)
+        layout.addLayout(score_heading("clock", "초 단위 보정"))
         notice = QLabel(
-            "자동 결과는 추정입니다. 시작 시간·PDF 페이지를 수정하고 저장하세요.\n"
-            "행을 더블클릭하면 해당 시간으로 이동합니다. 반복 순서는 분석 설정에서 보정합니다."
+            "행을 더블클릭해 시작 시간을 확인하세요. 가져온 악보는 시작 시간만 수정할 수 있습니다."
+            if self.portable_bundle else
+            "행을 더블클릭해 추정 시각을 확인하세요. 시작 시간과 PDF 페이지를 수정할 수 있습니다."
         )
         notice.setWordWrap(True)
+        notice.setObjectName("muted")
         layout.addWidget(notice)
-        warnings = QLabel("\n".join(plan.data.get("warnings", [])[:8]))
-        warnings.setWordWrap(True)
-        layout.addWidget(warnings)
-        sync = QFormLayout()
+        if warnings := plan.data.get("warnings", []):
+            messages = WrappedLabel("\n".join(warnings))
+            layout.addWidget(status_area(messages, "시간표 경고"))
+        settings = QFrame()
+        settings.setObjectName("card")
+        sync = QVBoxLayout(settings)
+        sync.setContentsMargins(14, 12, 14, 12)
+        sync.setSpacing(7)
+        row = QHBoxLayout()
         offset = QDoubleSpinBox()
         offset.setObjectName("score_start_offset")
         offset.setRange(-1800, 1800)
@@ -1399,22 +1548,30 @@ class ScorePanel(QWidget):
         offset.setSingleStep(0.01)
         offset.setSuffix(" 초")
         offset.setValue(plan.data.get("offset", 0))
-        sync.addRow("악보 시작 싱크 · 전체 보정", offset)
+        offset.setAccessibleName("악보 시작 싱크 · 전체 보정")
+        row.addWidget(QLabel("악보 시작 싱크 · 전체 보정"))
+        row.addWidget(offset, 1)
         hint = QLabel(
             "+는 악보를 늦게, −는 빠르게 시작합니다. 예: 앞에 드럼이 2초 있으면 +2.000초.\n"
             "모든 마디와 악보 종료에 함께 적용되며, 저장 후 새로 내보낸 .magic에도 반영됩니다."
         )
         hint.setWordWrap(True)
-        sync.addRow(hint)
+        hint.setObjectName("muted")
         reset = QPushButton("시작 싱크 초기화 (0초)")
+        set_icon(reset, "undo")
         reset.setObjectName("reset_score_start_offset")
         reset.clicked.connect(lambda: offset.setValue(0))
-        sync.addRow(reset)
+        row.addWidget(reset)
+        sync.addLayout(row)
+        sync.addWidget(hint)
         preview = QLabel()
         preview.setObjectName("score_start_preview")
-        sync.addRow(preview)
-        layout.addLayout(sync)
+        preview.setWordWrap(True)
+        sync.addWidget(preview)
+        layout.addWidget(settings)
         table = QTableWidget(len(plan.cues), 6)
+        score_table(table)
+        table.setAccessibleName("마디별 페이지와 시작 시각")
         table.setHorizontalHeaderLabels(["원본 순번", "마디", "회차", "페이지", "시작 초", "기호"])
         for row, cue in enumerate(plan.cues):
             for col, value in enumerate(
@@ -1428,10 +1585,12 @@ class ScorePanel(QWidget):
                 ]
             ):
                 item = QTableWidgetItem(str(value))
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if col not in (3, 4) or (self.portable_bundle and col == 3):
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 table.setItem(row, col, item)
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(table, 1)
         form = QFormLayout()
         end = QDoubleSpinBox()
@@ -1461,9 +1620,7 @@ class ScorePanel(QWidget):
                 pass
 
         table.cellDoubleClicked.connect(seek_row)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
-        )
+        buttons = score_buttons()
 
         def save():
             nonlocal result

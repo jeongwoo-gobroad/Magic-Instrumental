@@ -1,6 +1,14 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **3.6.2**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **4.0.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v4.0.0 Practice workspace and appearance
+
+The desktop keeps native PySide6 widgets and the same Python workers. `desktop/workspace.py` owns the persistent shortcuts, card headings and plain labels with long-token wrapping. Jump to the existing controls in the scroll area. Keep the top transport independent, preserve the splitter and restore the previous layout and outer scroll after score fill. `ScorePanel.update_toolbar` handles compact text and tooltips, the scrollable score and ink controls, and expand/restore labels. Body icons use the palette on show and palette changes. QSS combo/spin arrows use a process-scoped temporary directory. Native controls remain usable if that directory is unavailable. Keep new desktop code in the existing package and avoid new external asset paths so 3.6.2 can install the release.
+
+A missing theme preference means `system`. Store the preference separately from the effective light/dark palette. Follow Qt colorSchemeChanged or the browser's prefers-color-scheme change event, fall back to light, and preserve explicit modes and both saved palettes. Earlier versions could save a resolved mode at startup. Do not guess which saved preferences were deliberate. The theme dialog starts on the resolved palette. No change to the app engine, audio timing, ink, score data, archive versions or cache keys.
+
+Web count-in and range selectors reflow at the width of the actual container. Keep icons separate from dynamic text and preserve the node identities used by playback and Session. Verify `test_desktop_workspace.py`, `test_score_design.py`, `test_web_design.py`, `test_web_theme.py` and `test_web_upgrade.py` alongside the existing suites. Regenerate static HTML and worker after web changes. Refresh the reviewed screenshots with the capture tools before releasing. Publish the player and guide separately per docs/DEPLOYMENT_BRANCHES.md. The guide must distinguish the mandatory standalone step through 3.6.1 from the normal 3.6.2+ path.
 
 ## v3.6.2 Project structure, navigation and update boundary
 

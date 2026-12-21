@@ -10,7 +10,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'windows' if sys.platform == 'win32' el
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from practice_player import __version__  # noqa: E402
@@ -27,6 +27,7 @@ def capture():
     with tempfile.TemporaryDirectory(prefix='magic-update-example-') as temp:
         request, prepared, paths = portable_study(Path(temp), count=8)
         window = Window(paths)
+        window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
         window.resize(1200, 820)
         window.source_path = Path(request['audio'])
         window.source_name = "Practice Study"
@@ -36,8 +37,8 @@ def capture():
         window.score_panel.accept_gp(prepared)
         window.score_panel.load_timeline(request['timeline'])
         window.theme.setCurrentIndex(window.theme.findData('light'))
-        window.update_bar.current = '2.2.0'
-        window.update_bar.version_label.setText('현재 v2.2.0')
+        window.update_bar.current = '3.6.2'
+        window.update_bar.version_label.setText('현재 v3.6.2')
         window.update_bar.show_release({'latest': __version__, 'available': True,
                                         'url': RELEASES + f'tag/v{__version__}'})
         window.show()

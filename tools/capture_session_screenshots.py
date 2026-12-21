@@ -42,7 +42,8 @@ def capture():
         runner, origin = asyncio.run_coroutine_threadsafe(start(), loop).result(10)
         try:
             with sync_playwright() as playwright:
-                browser = playwright.webkit.launch()
+                engine = playwright.chromium if sys.platform == "win32" else playwright.webkit
+                browser = engine.launch()
                 leader = browser.new_context(viewport={"width": 1366, "height": 1100}).new_page()
                 member = browser.new_context(viewport={"width": 1366, "height": 1100}).new_page()
                 for page, name in ((leader, "Lead Guitar"), (member, "Rhythm Guitar")):
@@ -50,7 +51,7 @@ def capture():
                     page.locator("#guideDone").click()
                     page.locator("#file").set_input_files(bundle)
                     page.wait_for_function("MagicPlayer.state().ready")
-                    page.evaluate("theme('light')")
+                    page.evaluate("chooseTheme('light')")
                     page.locator("#ensemblePanel").evaluate("e => e.open=true")
                     page.locator("#relayURL").evaluate("(e,v) => e.value=v", origin)
                     page.locator("#memberName").fill(name)
@@ -69,6 +70,8 @@ def capture():
                     page.wait_for_timeout(250)
                 leader.screenshot(path=ROOT / "docs/images/session-leader.png")
                 member.screenshot(path=ROOT / "docs/images/session-member.png")
+                member.locator("#exitSession").click()
+                leader.locator("#exitSession").click()
                 browser.close()
         finally:
             asyncio.run_coroutine_threadsafe(runner.cleanup(), loop).result(10)

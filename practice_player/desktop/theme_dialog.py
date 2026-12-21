@@ -18,9 +18,15 @@ class ThemeColorsDialog(QDialog):
     def __init__(self, window):
         super().__init__(window)
         self.setWindowTitle("화면 색상 설정")
+        self.setMinimumWidth(360)
         self.preferences = window.preferences
         self.drafts = {mode: saved_colors(self.preferences, mode) for mode in DEFAULT_COLORS}
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(12)
+        title = QLabel("화면 색상 설정")
+        title.setObjectName("section")
+        layout.addWidget(title)
         note = QLabel(
             "라이트·다크 모드의 글자색과 배경색을 각각 저장합니다. "
             "악보 원본 색상은 유지됩니다."
@@ -30,7 +36,7 @@ class ThemeColorsDialog(QDialog):
         self.mode = QComboBox()
         self.mode.addItem("라이트 모드", "light")
         self.mode.addItem("다크 모드", "dark")
-        self.mode.setCurrentIndex(self.mode.findData(window.theme.currentData()))
+        self.mode.setCurrentIndex(self.mode.findData(window.active_theme))
         layout.addWidget(self.mode)
         form = QFormLayout()
         self.colors = {}
@@ -53,6 +59,7 @@ class ThemeColorsDialog(QDialog):
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("저장")
+        buttons.button(QDialogButtonBox.StandardButton.Save).setDefault(True)
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("취소")
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -66,7 +73,8 @@ class ThemeColorsDialog(QDialog):
         for role, button in self.colors.items():
             button.setText(colors[role].upper() + " · 색상 선택…")
         self.preview.setStyleSheet(
-            f"background: {colors['background']}; color: {colors['foreground']}; padding: 12px;"
+            f"background: {colors['background']}; color: {colors['foreground']};"
+            "padding: 12px; border-radius: 12px; font-weight: 600;"
         )
         self.warning.setText("글자가 잘 보이는 색상 조합인지 미리 보기에서 확인하세요.")
 

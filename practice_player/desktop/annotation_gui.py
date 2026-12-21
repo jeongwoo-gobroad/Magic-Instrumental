@@ -3,13 +3,14 @@
 
 from copy import deepcopy
 
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPen
+from PySide6.QtCore import QPointF, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen
 from PySide6.QtWidgets import (
     QColorDialog,
     QComboBox,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QPushButton,
     QSpinBox,
     QVBoxLayout,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from ..portable.annotation_archive import project_ink_path, read_ink, save_ink
 from ..portable.annotations import COLORS, empty_ink, hit_stroke, page_ink, replace_page
+from .icons import header_icon, set_icon
 
 
 def ink_image(strokes, width, height):
@@ -93,7 +95,7 @@ class InkPage(QLabel):
 
 
 class InkEditor(QWidget):
-    def __init__(self, panel):
+    def __init__(self, panel, notice):
         super().__init__()
         self.panel = panel
         self.data, self.track, self.path = empty_ink(), 1, None
@@ -101,9 +103,14 @@ class InkEditor(QWidget):
         self.color = COLORS[0]
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        layout.setSpacing(5)
         row = QHBoxLayout()
+        row.setSpacing(5)
+        self.command_row = row
         self.tool = QComboBox()
         self.tool.setObjectName("inkTool")
+        self.tool.setAccessibleName("필기 도구")
         for label, value in (("이동", "move"), ("펜", "pen"),
                              ("픽셀 지우개", "erase"), ("획 단위 지우개", "object")):
             self.tool.addItem(label, value)
@@ -113,43 +120,78 @@ class InkEditor(QWidget):
         self.width.setRange(1, 30)
         self.width.setValue(3)
         self.width.setPrefix("굵기 ")
+        self.width.setAccessibleName("펜 굵기")
         self.width.setToolTip("펜 굵기 · 지우개는 선택한 굵기의 4배")
         row.addWidget(self.width)
-        self.undo = QPushButton("실행 취소")
-        self.redo = QPushButton("다시 실행")
+        self.undo = QPushButton()
+        self.redo = QPushButton()
+        for button, icon, title in (
+            (self.undo, "undo", "실행 취소"), (self.redo, "redo", "다시 실행")
+        ):
+            button.setObjectName("iconButton")
+            button.setAccessibleName(title)
+            button.setToolTip(title)
+            set_icon(button, icon)
         self.undo.clicked.connect(lambda: self.travel(False))
         self.redo.clicked.connect(lambda: self.travel(True))
         row.addWidget(self.undo)
         row.addWidget(self.redo)
-        layout.addLayout(row)
+        self.tool_rows = QHBoxLayout()
+        self.tool_rows.setSpacing(8)
+        self.tool_rows.addLayout(row)
         row = QHBoxLayout()
+        row.setSpacing(5)
         self.colors = []
         for index, color in enumerate(COLORS):
             button = QPushButton()
             button.setFixedSize(28, 28)
+            button.setIconSize(QSize(18, 18))
             button.setCheckable(True)
             button.setAccessibleName(f"펜 색상 {index + 1} {color}")
-            button.setStyleSheet(f"background:{color}; border:2px solid #999;"
-                                "border-radius:14px;")
+            button.setToolTip(color)
+            button.setStyleSheet(
+                "QPushButton { padding:0; min-width:0; min-height:0; "
+                f"background:{color}; border:1px solid rgba(128,128,128,80); border-radius:14px; }}"
+                "QPushButton:focus { border:2px solid palette(text); }"
+            )
             button.clicked.connect(lambda _, c=color: self.set_color(c))
             self.colors.append((button, color))
             row.addWidget(button)
-        self.custom = QPushButton("추가 색상…")
+        self.custom = QPushButton()
+        self.custom.setObjectName("iconButton")
+        set_icon(self.custom, "palette")
         self.custom.clicked.connect(self.choose_color)
         row.addWidget(self.custom)
-        row.addStretch()
-        layout.addLayout(row)
-        self.notice = QLabel("필기 후 .magic 저장 · 필기 도구를 고르면 자동 넘김이 꺼집니다.")
-        self.notice.setWordWrap(True)
-        layout.addWidget(self.notice)
+        self.tool_rows.addLayout(row)
+        layout.addLayout(self.tool_rows)
+        self.notice = notice
+        self.notice.setObjectName("muted")
+        self.message_row = QHBoxLayout()
+        self.message_row.addWidget(self.notice, 1)
+        layout.addLayout(self.message_row)
         self.set_color(self.color)
         self.update_buttons()
+
+    def fit_tools(self, width):
+        em = max(13, self.fontMetrics().horizontalAdvance("악"))
+        self.tool_rows.setDirection(
+            QHBoxLayout.Direction.TopToBottom if width < 56 * em
+            else QHBoxLayout.Direction.LeftToRight
+        )
+        # 폭이 좁으면 실행 취소 버튼부터 안내문 옆으로 내린다.
+        history = self.message_row if width < 27 * em else self.command_row
+        self.width.setFixedWidth(self.width.fontMetrics().horizontalAdvance("굵기 30") + 42)
+        if history.indexOf(self.undo) < 0:
+            history.addWidget(self.undo)
+            history.addWidget(self.redo)
+        self.undo.setText("" if width < 36 * em else "실행 취소")
+        self.redo.setText("" if width < 36 * em else "다시 실행")
+        self.custom.setText("" if width < 32 * em else self.custom.accessibleName())
 
     def set_enabled(self, enabled):
         self.finish()
         if not enabled:
             self.tool.setCurrentIndex(0)
-        if not enabled:
             self.panel.ink_edit.setChecked(False)
         self.refresh()
 
@@ -162,15 +204,19 @@ class InkEditor(QWidget):
         else:
             self.tool.setCurrentIndex(0)
         self.setVisible(editing)
-        self.panel.ink_edit.setText("수정 완료" if editing else "필기 수정")
         self.refresh()
 
     def set_color(self, color):
         self.color = color
         for button, value in self.colors:
             button.setChecked(value == color)
-            button.setText("✓" if value == color else "")
-        self.custom.setText("추가 색상…" if color in COLORS else f"추가 {color}")
+            ink = "#121820" if QColor(value).lightnessF() > .55 else "#ffffff"
+            button.setIcon(header_icon("check", ink) if value == color else QIcon())
+        title = "추가 색상…" if color in COLORS else f"추가 {color}"
+        self.custom.setToolTip(title)
+        self.custom.setAccessibleName(title)
+        if self.custom.text():
+            self.custom.setText(title)
 
     def choose_color(self):
         color = QColorDialog.getColor(QColor(self.color), self, "추가 펜 색상")

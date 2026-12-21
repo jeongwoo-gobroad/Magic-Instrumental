@@ -1,14 +1,13 @@
 # Landing page and GitHub Pages publication
 
-## 3.6.2 version and downloads
+## 4.0.0 version and downloads
 
 For 3.6.1 and earlier, place the standalone updater link before ordinary update
 instructions. The previous path policy rejects Python subpackages. Keep the app
 folder and external environment in place. For older straight-through archives,
 point to a fresh analysis of the original PDF/GP, then a new export.
 
-The landing version and immutable download URLs use 3.6.2. The hero is a web-player
-capture with foreground `#2458ad` and background `#ffffff`, using the authored Practice Study.
+The landing version and immutable download URLs use 4.0.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action. The hero shows the default light palette and the authored Practice Study.
 Regenerate it with `tools/capture_header_screenshots.py`, which also writes desktop and phone landing
 previews to ignored `output/playwright/`. It changes no end-user theme defaults. The integrated image URL is pinned to the release tag. The Pages publisher verifies the
 matching screenshot and serves it locally as `./web-hero.png`.

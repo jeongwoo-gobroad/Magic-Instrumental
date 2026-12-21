@@ -1,12 +1,23 @@
 # Magic-Instrumental
 
+## 4.0.0 · Practice controls and system appearance
+
+Use **음원** for files, **분리** for instrument choices, **연습** for practice controls and **저장** for exports and Session. The shortcuts move through the sidebar without interrupting playback. A narrow score pane uses shorter labels and icon buttons with tooltips. The web player stacks the count-in selector below its label when the two no longer fit.
+
+New profiles follow system appearance. Saved light or dark choices stay fixed. Select **시스템 설정** next to the palette in the Windows or macOS app, or in **Palette → 화면 모드** in the browser on desktop, Android, iPhone and iPad. Each mode keeps its own color overrides.
+
+**3.6.1 and earlier require the [new standalone updater](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip) once.** On 3.6.2 and later, use the usual in-app update. [Update guide](docs/UPDATING.md)
+
+<details>
+<summary>Earlier releases and feature notes</summary>
+
 ## 3.6.2 · Follow repeats and Coda at a fixed tempo
 
 Open the original PDF or GP and choose **악보 사전 분석 → 마디 진행 → 고정 BPM**. Clear **기존 마디 시간표 유지** to recalculate a saved plan. Both BPM modes assign time to performed visits after resolving repeats, D.C., D.S., Coda and Fine. A six-bar score played as `1-4,2-3,5-6` lasts 16 seconds at 120 quarter notes per minute in 4/4.
 
 With **PDF 마디선·반복 기호와 입력 박자 사용** checked, the app reads available navigation signs and repeat dots directly from the PDF and applies a single meter. For scans or complex endings, check the result and supply MusicXML or enter the performed order under **연주 순서 직접 보정**. Retiming an existing `.magic` preserves its saved visits and skips. To restore missing repeats, analyze the original and export a fresh file for the web player.
 
-**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
+**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
 
 ## 3.6.1 · Set a fixed BPM in an opened .magic file
 
@@ -117,23 +128,24 @@ Choose foreground (text) and background colors separately for light and dark mod
 
 Adjust the metronome in 0.1 BPM steps after importing a score. For a recording with a different intro, pause on its downbeat and set the first beat at that position. Tempo edits keep this anchor.
 
+</details>
 
 Separate vocals, guitar, drums, bass or keyboards on your computer, choose a score or Guitar Pro part, then practise at your own pace. The desktop app for Apple Silicon Macs and Windows saves the original mix, selected audio versions and the score in one `.magic` file. Open it in Magic Player on a computer, phone or tablet to choose what to hear.
 
-Current version: **3.6.2** · Mac / Windows / web player
+Current version: **4.0.0** · Mac / Windows / web player
 
 [Official site and downloads (Korean)](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/) · [Open Magic Player](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) · [한국어 / full beginner guide](README.md) · [Web player guide (Korean)](web_player/README.md) · [Changelog](CHANGELOG.md) · [Developer guide](CONTRIBUTING.md)
 
 ![Desktop app with a project-authored GP study](docs/images/desktop-light.png)
 
-With options open, the large **재생** (Play) button is on the left of the transport row at the top, beside seek, the clock and the audio selector. The restart button remains in the left panel. The whole row stays visible while scrolling the open options sidebar. With options hidden, the row scrolls with the page. In a small window, scroll down the left side to reach the save buttons. Drag the divider to widen the score. When preparing an original PDF/GP, press **준비 도구 접기** in the score panel to hide the setup controls and make the page taller, then press it again to restore them. If the setup controls do not all fit in a small window, scroll within their area. Imported `.magic` scores automatically use compact controls with part selection visible. On a phone, open your .magic file first, then tap **재생 조절로** for playback controls or **악보로** for the score.
+With options open, the large **재생** (Play) button is on the left of the transport row at the top, beside seek, the clock and the audio selector. The restart button remains in the left panel. The whole row stays visible while scrolling the open options sidebar. With options hidden, the row scrolls with the page. Choose **저장** in the sidebar to reach the save buttons. Drag the divider to widen the score. When preparing an original PDF/GP, press **준비 도구 접기** in the score panel to hide the setup controls and make the page taller, then press it again to restore them. If the setup controls do not all fit in a small window, scroll within their area. Imported `.magic` scores automatically use compact controls with part selection visible. On a phone, open your .magic file first, then tap **재생 조절로** for playback controls or **악보로** for the score.
 
 
 **Score start sync:** open **시간표 · 보정** and adjust **악보 시작 싱크 · 전체 보정**. Positive seconds delay the score; negative seconds advance it. For a two-second drum intro, enter `+2.000`. Input precision is 0.001 seconds; arrows step by 0.01 seconds. Check the first-measure preview and Save. Reset returns this additional offset to zero; Cancel discards edits. All measures and the score end shift together without changing audio or playback speed. Newly exported `.magic` files preserve the offset for every GP part on desktop and web. Re-export older files from the original project. Metronome origin remains a separate setting.
 
 ## Install and open
 
-Download the [3.6.2 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-3.6.2.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
+Download the [4.0.0 installation ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-4.0.0.zip) and fully extract it. Double-click `install.command` on Mac or `install.bat` on Windows. Wait for completion. For everyday use, double-click `start.command` or `start.bat`.
 
 **On first launch on Mac**, double-click `install.command`. If macOS blocks it because it cannot verify the developer, first confirm that the ZIP came from this project's official release. Open **Apple menu → System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that file. Confirm when prompted. If macOS later blocks `start.command` on its first launch, repeat these steps for that file. [Apple's guide in Korean](https://support.apple.com/ko-kr/102445)
 
@@ -141,7 +153,7 @@ The installer prepares Python, dependencies, FFmpeg, Audiveris, Java, English OC
 
 ## Update without moving your songs
 
-**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
+**Upgrading from 3.6.1 or earlier?** Close the app, extract the [new updater ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip) separately and run its `update.bat` (Windows) or `update.command` (Mac). Select the existing app folder containing `start` and `targets`. This is a one-time step because the old updater cannot install subpackages. Updates from 3.6.2 onward work inside the app again.
 
 **For later updates**
 

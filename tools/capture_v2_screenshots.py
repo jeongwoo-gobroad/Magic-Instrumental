@@ -14,6 +14,7 @@ os.environ.setdefault("QT_MEDIA_BACKEND", "ffmpeg")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from practice_player.config import Settings  # noqa: E402
@@ -63,8 +64,10 @@ def capture(*, desktop_only=False, qa_dir=None):
         )
         bundle = export_magic(request)
         app = QApplication.instance() or QApplication([])
+        app.setStyle("Fusion")
         window = Window(paths)
-        window.resize(1600, 1100)
+        window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        window.resize(1480, 1080)
         window.source_path = Path(request["audio"])
         window.source_name = "Practice Study · 직접 만든 연습곡"
         window.load_result(result.to_dict())
@@ -75,6 +78,7 @@ def capture(*, desktop_only=False, qa_dir=None):
         panel = window.score_panel
         panel.audio, panel.source_hash = window.source_path, hash_file(window.source_path)
         panel.accept_gp(prepared)
+        panel.zoom.setCurrentIndex(panel.zoom.findData("width"))
         window.show()
         pump(app)
         timeline = analyze_scroll(
@@ -93,6 +97,37 @@ def capture(*, desktop_only=False, qa_dir=None):
         window.theme.setCurrentIndex(window.theme.findData("light"))
         pump(app)
         window.grab().save(str(dest / "desktop-light.png"))
+        window.controller.jump_to(2)
+        window.speed.setValue(75)
+        window.seek_to(12000)
+        pump(app)
+        window.grab().save(str(dest / "player-overview.png"))
+        window.options_toggle.setChecked(False)
+        window.dismiss_float_guide()
+        panel.on_position(12000)
+        pump(app)
+        window.grab().save(str(dest / "score-highlight.png"))
+        window.options_toggle.setChecked(True)
+        window.controller.jump_to(2)
+        window.metronome.mute.setChecked(True)
+        window.count_in.enabled.setChecked(True)
+        window.toggle_play()
+        pump(app, .55)
+        assert window.count_in.active and window.count_in.clock is not None
+        window.grab().save(str(dest / "drum-count-in.png"))
+        window.count_in.cancel()
+        window.count_in.enabled.setChecked(False)
+        window.region.first.setCurrentIndex(6)
+        window.region.last.setCurrentIndex(11)
+        window.region.count_each.setChecked(True)
+        window.region.enabled.setChecked(True)
+        window.toggle_play()
+        pump(app, .55)
+        assert window.count_in.active and window.region.bounds() is not None
+        window.grab().save(str(dest / "measure-loop.png"))
+        window.count_in.cancel()
+        window.region.enabled.setChecked(False)
+        window.seek_to(4000)
         window.theme.setCurrentIndex(window.theme.findData("dark"))
         panel.zoom.setCurrentIndex(panel.zoom.findData(2.0))
         pump(app)
@@ -101,9 +136,13 @@ def capture(*, desktop_only=False, qa_dir=None):
         )
         panel.load_timeline(timeline)
         panel.on_position(4000)
-        window.main_splitter.widget(0).ensureWidgetVisible(window.magic_button)
+        window.controller.jump_to(2)
         pump(app)
         window.grab().save(str(dest / "desktop-dark.png"))
+        panel.expand.setChecked(True)
+        pump(app)
+        window.grab().save(str(dest / "score-zoom.png"))
+        panel.expand.setChecked(False)
         if qa_dir is not None:
             qa_dir.mkdir(parents=True, exist_ok=True)
             window.resize(800, 600)
@@ -114,10 +153,11 @@ def capture(*, desktop_only=False, qa_dir=None):
                 window.grab().save(str(qa_dir / f"desktop-small-{mode}.png"))
         window.theme.setCurrentIndex(window.theme.findData("light"))
         dialog = CacheLocationsDialog(window)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
         for key, name in (("audioCacheFolder", "audio-cache"),
                           ("scoreCacheFolder", "score-cache")):
-            example = paths.root / name
-            example.mkdir()
+            # Unsaved examples only. Never publish a user's home or temporary path.
+            example = Path("C:/Music/Practice" if sys.platform == "win32" else "/Music") / name
             dialog.fields[key].setText(str(example))
         dialog.show()
         dialog.activateWindow()
@@ -146,7 +186,8 @@ def capture(*, desktop_only=False, qa_dir=None):
         thread.start()
         try:
             with sync_playwright() as playwright:
-                browser = playwright.webkit.launch()
+                engine = playwright.chromium if sys.platform == "win32" else playwright.webkit
+                browser = engine.launch()
                 page = browser.new_page(viewport={"width": 1366, "height": 1100}, has_touch=True)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.locator("#guideDone").click()

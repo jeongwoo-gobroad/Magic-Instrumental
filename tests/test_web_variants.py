@@ -903,6 +903,8 @@ def test_session_shared_variants_keep_identity_and_require_fresh_ready(
         member.wait_for_function("MagicPlayer.archive().activePart.track === 1 && "
                                  "!document.getElementById('partSelect').disabled")
         for participant in (leader, member):
+            assert participant.locator("#sessionSong").is_visible()
+            assert participant.locator("#soloFile").is_hidden()
             participant.locator("#optionsToggle").click()
             assert participant.locator("#optionsSidebar").is_hidden()
             assert participant.locator("#focusControls #audioVariant").is_visible()

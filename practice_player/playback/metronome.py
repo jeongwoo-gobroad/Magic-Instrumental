@@ -237,8 +237,12 @@ class MetronomeBar(QWidget):
                         widget.deleteLater()
 
         clear_layout(self.layout())
-        self.setFixedWidth(360)
+        self.setFixedWidth(330)
+        self.layout().setSpacing(10)
         form = QFormLayout()
+        form.setVerticalSpacing(8)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         meter = QHBoxLayout()
         meter.addWidget(self.beats)
         meter.addWidget(self.unit)
@@ -247,8 +251,12 @@ class MetronomeBar(QWidget):
         form.addRow("첫 박", self.origin)
         form.addRow("음량", self.volume)
         self.layout().addLayout(form)
-        for widget in (self.linked, self.align, self.mute, self.dots, self.toggle,
-                       self.state_label, self.help_label):
+        options = QHBoxLayout()
+        options.addWidget(self.linked)
+        options.addStretch()
+        options.addWidget(self.mute)
+        self.layout().addLayout(options)
+        for widget in (self.align, self.dots, self.toggle, self.state_label, self.help_label):
             self.layout().addWidget(widget)
         for widget in keep:
             widget.setVisible(widget is not self.effective)
@@ -256,6 +264,11 @@ class MetronomeBar(QWidget):
         self.settings_panel.setObjectName("metronomeSettings")
         self.settings_panel.setWindowTitle("메트로놈 설정")
         panel_layout = QVBoxLayout(self.settings_panel)
+        panel_layout.setContentsMargins(16, 14, 16, 14)
+        panel_layout.setSpacing(12)
+        heading = QLabel("메트로놈")
+        heading.setObjectName("section")
+        panel_layout.addWidget(heading)
         panel_layout.addWidget(self)
         close = QPushButton("닫기")
         close.clicked.connect(self.settings_panel.hide)
@@ -301,7 +314,7 @@ class MetronomeBar(QWidget):
         action = "메트로놈 끄기" if self.enabled else "메트로놈 켜기"
         self.mini_toggle.setAccessibleName(action)
         self.mini_toggle.setToolTip(f"{action} · {self.state_label.text()}")
-        self.settings_button.setText(self.effective.text() + " ▾")
+        self.settings_button.setText(self.effective.text())
         self.settings_button.setToolTip("메트로놈 설정 · " + self.state_label.text())
 
     def bind_track(self, settings_path):
@@ -545,7 +558,7 @@ class MetronomeBar(QWidget):
 
     def paint_beat(self, beat):
         for i, dot in enumerate(self.dot_labels):
-            color = "#ffcf78" if i == 0 else "#8cddc5"
+            color = "#ee9639" if i == 0 else "#388fff"
             dot.setStyleSheet(f"font-size: 20px; color: {color if i == beat else '#45546a'};")
 
     def hold_count_in(self, active):

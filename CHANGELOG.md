@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.0.0 — 2026-12-21
+
+**설치된 PC 앱이 3.6.1 이하라면 반드시 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 다음 그 안의 `update.bat` 또는 `update.command`를 실행해 기존 앱 폴더를 선택합니다. 3.6.2 이상은 **종료하고 업데이트**를 사용하면 됩니다.
+
+- PC 앱에 음원·분리·연습·저장 바로가기를 추가했습니다. 악보와 필기 도구는 영역의 너비에 맞춰 배치되며, 긴 파일명과 안내 문구는 여러 줄로 표시됩니다.
+- 웹 재생기에서 드럼 카운트와 마디 선택란 사이에 간격을 두고, 좁은 화면이나 큰 글씨에서도 조절할 수 있게 했습니다. 합주와 악보 전체 화면에서도 기존 조작을 유지합니다.
+- 새 사용자는 시스템의 라이트·다크 설정을 따릅니다. 기존 설정을 바꾸려면 앱 상단 테마 메뉴 또는 웹의 **팔레트 → 화면 모드**에서 **시스템 설정**을 선택하세요.
+- 기존 음원, 악보, 보정 시간표, 필기와 `.magic` 파일을 그대로 사용할 수 있습니다. 웹 버전은 연습을 마친 뒤 **업데이트 적용 · 다시 열기**로 갱신하세요.
+
 ## 3.6.2 — 2026-12-20
 
 **3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.

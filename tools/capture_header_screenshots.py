@@ -32,13 +32,11 @@ def capture():
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
                 try:
-                    page = browser.new_page(viewport={"width": 1440, "height": 1000})
+                    page = browser.new_page(viewport={"width": 1360, "height": 1048})
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.add_init_script("""
                       localStorage.setItem('magic-theme','light');
-                      localStorage.setItem('magic-theme-colors',JSON.stringify({
-                        light:{foreground:'#2458ad',background:'#ffffff'}}));
                     """)
                     base = f"http://127.0.0.1:{server.server_port}"
                     page.goto(base + "/web_player/")
@@ -81,7 +79,7 @@ def capture():
                         lambda route: route.fulfill(path=hero, content_type="image/png"),
                     )
                     page.goto(base + "/landing/")
-                    page.set_viewport_size({"width": 1440, "height": 1000})
+                    page.set_viewport_size({"width": 1360, "height": 1048})
                     page.locator(".hero-visual img").evaluate("img => img.decode()")
                     page.screenshot(path=proof / "landing.png", full_page=True)
                     page.set_viewport_size({"width": 390, "height": 844})

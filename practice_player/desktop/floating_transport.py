@@ -31,14 +31,14 @@ class FloatingTransport(QFrame):
         self.setObjectName("floatingTransport")
         self.setAccessibleName("악보 재생 조절")
         self.setStyleSheet("""
-            QFrame#floatingTransport { background: #102c2b;
+            QFrame#floatingTransport { background: #15243c;
                 border: 1px solid rgba(255, 255, 255, 100);
                 border-radius: 27px; }
             QPushButton { background: transparent; padding: 0; border: 2px solid transparent;
                 border-radius: 22px; }
-            QPushButton#floatPlay { background: #99eed2; }
+            QPushButton#floatPlay { background: #0969da; }
             QPushButton:hover:enabled, QPushButton:focus { border-color: white; }
-            QPushButton:pressed { border-color: #62bca1; }
+            QPushButton:pressed { border-color: #8dbfff; }
         """)
         row = QHBoxLayout(self)
         row.setContentsMargins(5, 5, 5, 5)
@@ -78,7 +78,7 @@ class FloatingTransport(QFrame):
 
     def set_play_state(self, name):
         icon = {"재생": "play", "일시정지": "pause", "카운트 취소": "cancel"}[name]
-        self.play.setIcon(header_icon(icon, "#102c2b"))
+        self.play.setIcon(header_icon(icon, "white"))
         self.play.setAccessibleName(name)
         self.play.setToolTip(name)
 
@@ -90,9 +90,14 @@ class FloatingTransport(QFrame):
 
     def create_settings(self, window):
         self.panel = QDialog(window, Qt.WindowType.Popup)
+        self.panel.setObjectName("floatingSettings")
         self.panel.setWindowTitle("플로팅 버튼 설정")
         layout = QVBoxLayout(self.panel)
-        layout.addWidget(QLabel("플로팅 버튼 설정"))
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(10)
+        title = QLabel("플로팅 버튼 설정")
+        title.setObjectName("section")
+        layout.addWidget(title)
         layout.addWidget(QLabel("옵션을 숨기거나 악보 화면을 채우면 나타납니다."))
         choices = QGridLayout()
         self.positions = QButtonGroup(self.panel)

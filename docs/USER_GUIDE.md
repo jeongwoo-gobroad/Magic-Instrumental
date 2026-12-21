@@ -1,6 +1,21 @@
 # 사용 안내
 
-3.6.2 버그 및 개선 사항은 앱·웹·랜딩 페이지 하단의 제보 링크로 보내 주세요. [jeongwoo.gobroad@gmail.com](mailto:jeongwoo.gobroad@gmail.com)
+4.0.0 버그 및 개선 사항은 앱·웹·랜딩 페이지 하단의 제보 링크로 보내 주세요. [jeongwoo.gobroad@gmail.com](mailto:jeongwoo.gobroad@gmail.com)
+
+## 4.0.0 · 연습 화면과 시스템 테마
+
+| 하고 싶은 일 | PC 앱에서 찾는 곳 |
+| --- | --- |
+| 곡 열기 | **음원**에서 폴더를 열거나 `.magic 연습 파일 열기`를 누르세요. |
+| 반주 준비 | **분리**에서 악기마다 **없는 반주**와 **만 듣기**를 고른 뒤 **체크한 음원 준비**를 누르세요. |
+| 속도와 마디 조절 | **연습**에서 드럼 카운트, 구간 반복, 속도, 키와 음량을 바꿉니다. |
+| 파일 저장과 합주 | **저장**에서 오디오나 `.magic`을 저장하고 Session을 엽니다. |
+
+바로가기는 열려 있는 옵션의 스크롤 위치만 바꿉니다. 악보 영역을 좁히면 도구가 여러 줄로 나뉘거나 아이콘으로 표시됩니다. 버튼에 마우스를 올리면 이름을 볼 수 있습니다. 웹에서는 **듣고 연습하기**에 드럼 카운트와 마디 수가 함께 있습니다. 글자를 키우거나 화면이 좁아지면 마디 수 선택란이 다음 줄로 내려갑니다.
+
+**시스템 설정**은 Windows·macOS의 PC 앱과 컴퓨터·Android·iPhone·iPad의 웹 재생기에서 기기나 브라우저가 알려 주는 밝기 모드를 따릅니다. 처음 사용할 때 기본값입니다. 저장된 모드가 있으면 그대로 열립니다. 기기 설정을 다시 따르려면 PC에서는 상단 팔레트 옆 메뉴, 웹에서는 **팔레트 → 화면 모드**에서 **시스템 설정**을 선택하세요. 라이트·다크별 사용자 색상은 유지됩니다.
+
+**3.6.1 이하에서는 반드시 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 3.6.2 이상에서는 앱에서 **종료하고 업데이트**를 누르면 됩니다. [업데이트 순서](UPDATING.md)
 
 ## 3.6.2 · 고정 BPM에서도 반복과 코다 따라가기
 
@@ -10,7 +25,7 @@
 - **PDF 마디선·반복 기호와 입력 박자 사용**은 음표 인식을 건너뛰고 PDF에서 읽을 수 있는 기호를 적용합니다. 스캔이나 복잡한 엔딩에서 순서가 맞지 않으면 MusicXML을 연결하거나 **연주 순서 직접 보정**에 위 예시처럼 `1-4,2-3,5-6`을 입력하세요.
 - 기존 `.magic`의 **고정 BPM**은 저장된 순서와 건너뛰기를 유지합니다. 누락된 반복을 반영하려면 원본 악보에서 다시 분석한 뒤 새 `.magic`으로 저장하세요. 웹 재생기는 이 파일의 시간표를 따릅니다.
 
-**3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v3.6.2/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.
+**3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.0.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.
 
 ## 3.6.1 · .magic에서 바로 고정 BPM 설정
 

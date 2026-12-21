@@ -179,9 +179,9 @@ const Ink = {
     $('inkToolbar').hidden = !this.editing;
     $('inkStatus').hidden = !this.editing && !this.dirty && !this.saving;
     $('inkSave').hidden = !this.editing && !this.dirty && !this.saving;
-    $('markupToggle').textContent = this.enabled ? '필기 숨기기' : '필기 보기';
+    $('markupToggle').querySelector('span').textContent = this.enabled ? '필기 숨기기' : '필기 보기';
     $('markupToggle').setAttribute('aria-pressed', this.enabled);
-    $('markupEdit').textContent = this.editing ? '수정 완료' : '필기 수정';
+    $('markupEdit').querySelector('span').textContent = this.editing ? '수정 완료' : '필기 수정';
     $('markupEdit').setAttribute('aria-pressed', this.editing);
   },
   async save() {
@@ -210,6 +210,9 @@ const Ink = {
         $('follow').checked = false; resetFollow();
       } else $('inkTool').value = 'move';
       this.controls(); resizePaper(); this.refresh();
+      if (this.editing && document.body.classList.contains('score-expanded')) {
+        $('inkToolbar').scrollIntoView({block: 'nearest'});
+      }
     };
     for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
       $('paper').addEventListener(type, event => {
@@ -221,7 +224,10 @@ const Ink = {
       button.setAttribute('aria-label', `펜 색상 ${color}`); button.setAttribute('aria-pressed', color === this.color);
       button.onclick = () => { this.color = color; this.palette(); }; $('inkColors').append(button);
     }
-    $('inkCustom').oninput = () => { this.color = $('inkCustom').value; this.palette(); };
+    $('inkCustom').oninput = () => {
+      if (!/^#[0-9a-f]{6}$/i.test($('inkCustom').value)) return;
+      this.color = $('inkCustom').value; this.palette();
+    };
     $('inkTool').onchange = () => { this.finish(); if ($('inkTool').value !== 'move') { $('follow').checked = false; resetFollow(); } this.controls(); };
     $('inkUndo').onclick = () => this.travel(false); $('inkRedo').onclick = () => this.travel(true); $('inkSave').onclick = () => this.save();
     window.addEventListener('beforeunload', e => { if (this.dirty || this.saving) { e.preventDefault(); e.returnValue = ''; } });

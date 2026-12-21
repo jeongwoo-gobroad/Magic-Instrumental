@@ -310,8 +310,8 @@ class Ensemble {
   update() {
     const active = !!this.role, leader = this.role === 'leader', member = this.role === 'member';
     if (active) document.body.dataset.session = this.role; else delete document.body.dataset.session;
-    $('playerControls').querySelector('.step').textContent = leader ? 'SESSION · 팀 전체 재생 조작' : '02 · 듣고 연습하기';
-    $('loopControls').querySelector('.step').textContent = leader ? 'SESSION · 함께 반복 연습' : '03 · 어려운 구간 반복';
+    setText($('playerControls').querySelector('.step'), leader ? '팀 전체 재생 조작' : '듣고 연습하기');
+    setText($('loopControls').querySelector('.step'), leader ? '함께 반복 연습' : '어려운 구간 반복');
     document.querySelector('.metronome summary').setAttribute('aria-label',
       member ? '내 메트로놈 음량' : '메트로놈 설정');
     $('sessionBanner').hidden = !active; $('sessionSong').hidden = !active;

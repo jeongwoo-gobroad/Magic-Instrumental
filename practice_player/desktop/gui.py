@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSlider,
     QSpinBox,
     QSplitter,
@@ -68,48 +69,12 @@ from ..separation.variants import (
     variant_label,
 )
 from .floating_transport import FloatingTransport
-from .icons import header_icon
+from .icons import header_icon, label_icon, set_icon
 from .score_gui import ScorePanel
+from .theme import STYLE, saved_colors, stylesheet
+from .workspace import OptionsPanel, WrappedLabel, card
 
 SUPPORT_EMAIL = "jeongwoo.gobroad@gmail.com"
-
-STYLE = """
-QWidget { background: #11151d; color: #e7edf7; font-size: 14px; }
-QMainWindow { background: #11151d; }
-QLabel#title { font-size: 22px; font-weight: 700; }
-QPushButton#headerIcon { padding: 8px; }
-QComboBox#themeMode { padding: 6px 5px; }
-QPushButton#headerIcon:checked { border-color: #87ddc4; }
-QPushButton#metroSummary { font-size: 12px; padding: 4px 8px; }
-QLabel#subtitle, QLabel#muted { color: #99a9bf; }
-QLabel#metronomeState { color: #87ddc4; font-size: 13px; font-weight: 600; }
-QLabel#track { font-size: 21px; font-weight: 600; }
-QFrame#updateBar { border: 1px solid #35425a; border-radius: 7px; }
-QLabel#currentVersion { color: #87ddc4; font-weight: 700; }
-QLabel#playbackCacheCount { color: #87ddc4; font-size: 12px; font-weight: 600; }
-QLabel#speed { color: #87ddc4; font-size: 32px; font-weight: 700; }
-QPushButton, QComboBox { background: #242e3e; border: 1px solid #35425a;
-    border-radius: 7px; padding: 6px 10px; }
-QPushButton:hover { background: #35425a; }
-QPushButton:focus, QComboBox:focus { border-color: #87ddc4; }
-QPushButton:disabled { color: #607087; background: #1b2330; }
-QComboBox:disabled { color: #99a9bf; background: #1b2330; }
-QPushButton#primary { background: #8cddc5; color: #102c26; font-weight: 700; }
-QPushButton#primary:disabled { background: #355b50; color: #8caaa2; }
-QListWidget, QPlainTextEdit { background: #19212d; border: 1px solid #2c384b;
-    border-radius: 8px; padding: 7px; }
-QListWidget::item { padding: 12px 8px; border-radius: 5px; }
-QListWidget::item:selected { background: #304b50; color: #a2f5d9; }
-QSlider::groove:horizontal { background: #2b384b; height: 6px; border-radius: 3px; }
-QSlider::sub-page:horizontal { background: #8cddc5; border-radius: 3px; }
-QSlider::handle:horizontal { background: #c4f7e8; width: 17px; margin: -6px 0;
-    border-radius: 8px; }
-QProgressBar { border: 1px solid #35425a; border-radius: 5px; text-align: center; }
-QProgressBar::chunk { background: #477c70; }
-QSplitter::handle { background: #11151d; width: 14px; }
-QToolTip { color: #e7edf7; background: #242e3e; border: 1px solid #35425a; }
-"""
-
 
 def time_label(milliseconds: int) -> str:
     seconds = max(0, milliseconds // 1000)
@@ -160,8 +125,13 @@ class CacheLocationsDialog(QDialog):
         self.setObjectName("cacheLocationsDialog")
         self.setWindowTitle("상세 옵션 · 캐시 저장 위치")
         available = window.screen().availableGeometry()
-        self.resize(min(740, available.width() - 40), min(500, available.height() - 60))
+        self.resize(min(740, available.width() - 40), min(560, available.height() - 60))
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(10)
+        heading = QLabel("캐시 저장 위치")
+        heading.setObjectName("section")
+        layout.addWidget(heading)
         description = QLabel(
             "한 번 준비한 음원과 악보 분석 결과를 저장해 다음에 다시 사용합니다. "
             "저장할 폴더를 고르거나 경로를 직접 입력하세요."
@@ -173,7 +143,8 @@ class CacheLocationsDialog(QDialog):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         content = QWidget()
         rows = QVBoxLayout(content)
-        rows.setContentsMargins(0, 6, 0, 6)
+        rows.setContentsMargins(0, 2, 0, 2)
+        rows.setSpacing(12)
         self.original = (str(window.paths.audio_cache), str(window.paths.score_cache))
         for name, title, path in (
             ("audioCacheFolder", "음원 캐시 폴더", window.paths.audio_cache),
@@ -214,10 +185,8 @@ class CacheLocationsDialog(QDialog):
         rows.addStretch()
         scroll.setWidget(content)
         layout.addWidget(scroll, 1)
-        self.notice = QLabel(window.paths.cache_location_error)
+        self.notice = WrappedLabel(window.paths.cache_location_error)
         self.notice.setObjectName("cacheLocationNotice")
-        self.notice.setTextFormat(Qt.TextFormat.PlainText)
-        self.notice.setWordWrap(True)
         layout.addWidget(self.notice)
         actions = QDialogButtonBox()
         self.defaults = actions.addButton("기본 위치로", QDialogButtonBox.ButtonRole.ResetRole)
@@ -225,6 +194,7 @@ class CacheLocationsDialog(QDialog):
         self.defaults.clicked.connect(self.restore_defaults)
         self.save_button = actions.addButton("저장", QDialogButtonBox.ButtonRole.AcceptRole)
         self.save_button.setObjectName("saveCacheLocations")
+        set_icon(self.save_button, "save")
         self.save_button.setDefault(True)
         self.save_button.clicked.connect(self.save)
         self.close_button = actions.addButton("닫기", QDialogButtonBox.ButtonRole.RejectRole)
@@ -255,9 +225,7 @@ class CacheLocationsDialog(QDialog):
             widget.hide()
             widget.deleteLater()
         window = self.player_window
-        song = QLabel(window.source_name or "아직 연습할 곡을 열지 않았습니다.")
-        song.setTextFormat(Qt.TextFormat.PlainText)
-        song.setWordWrap(True)
+        song = WrappedLabel(window.source_name or "아직 연습할 곡을 열지 않았습니다.")
         song.setObjectName("cacheCurrentSong")
         self.current_rows.addWidget(song)
         locations = [("audioCache", "음원 캐시 파일", window.base_instrumental,
@@ -288,12 +256,25 @@ class CacheLocationsDialog(QDialog):
         label = QLabel(title)
         label.setBuddy(field)
         actions = QHBoxLayout()
+        if editable:
+            frame = QFrame()
+            frame.setObjectName("card")
+            layout.addWidget(frame)
+            layout = QVBoxLayout(frame)
+            layout.setContentsMargins(12, 10, 12, 12)
+            layout.setSpacing(8)
+            label.setObjectName("section")
+            icon = QLabel()
+            icon.setObjectName("glyph")
+            label_icon(icon, "music" if name == "audioCacheFolder" else "score")
+            actions.addWidget(icon)
         actions.addWidget(label, 1)
         copy = QPushButton("복사")
         copy.setObjectName(name + "Copy")
         copy.setAccessibleName(title + " 경로 복사")
         copy.setEnabled(bool(path))
         copy.clicked.connect(lambda: QApplication.clipboard().setText(field.text()))
+        set_icon(copy, "copy", 15)
         actions.addWidget(copy)
         open_folder = QPushButton("폴더 열기")
         open_folder.setObjectName(name + "Open")
@@ -315,6 +296,7 @@ class CacheLocationsDialog(QDialog):
         open_folder.clicked.connect(lambda: QDesktopServices.openUrl(
             QUrl.fromLocalFile(str(directory().absolute()))
         ) if directory() is not None else None)
+        set_icon(open_folder, "folder", 16)
         actions.addWidget(open_folder)
         field.textChanged.connect(update_actions)
         update_actions()
@@ -330,7 +312,8 @@ class CacheLocationsDialog(QDialog):
             browse.setEnabled(not self.player_window.worker)
             entry.addWidget(browse)
         layout.addLayout(entry)
-        layout.addSpacing(8)
+        if not editable:
+            layout.addSpacing(8)
         return field
 
     def choose_folder(self, field, title):
@@ -421,8 +404,6 @@ class Window(QMainWindow):
         self.region_timer.setInterval(5)
         self.region_timer.timeout.connect(self.check_region)
         self.build_ui()
-        self.current_track.setTextFormat(Qt.TextFormat.PlainText)
-        self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.connect_player()
         self.refresh_tracks()
         self.set_busy(False)
@@ -435,19 +416,23 @@ class Window(QMainWindow):
         self.metronome = MetronomeBar(self.player, preferences=self.preferences)
         root = QWidget()
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(14, 10, 14, 10)
-        layout.setSpacing(8)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
         title = QLabel("Magic-Instrumental")
         title.setObjectName("title")
         title.setMinimumWidth(180)
         heading = QHBoxLayout()
         self.theme = QComboBox()
         self.theme.setObjectName("themeMode")
-        self.theme.setMinimumWidth(90)
+        self.theme.setAccessibleName("화면 테마")
+        self.theme.setMinimumWidth(110)
+        self.theme.addItem("시스템 설정", "system")
         self.theme.addItem("밝은 화면", "light")
         self.theme.addItem("어두운 화면", "dark")
-        self.theme.setCurrentIndex(self.theme.findData(self.preferences.value("theme", "dark")))
+        preference = self.preferences.value("theme", "system")
+        self.theme.setCurrentIndex(max(0, self.theme.findData(preference)))
         self.theme.currentIndexChanged.connect(self.apply_theme)
+        QApplication.styleHints().colorSchemeChanged.connect(self.system_theme_changed)
         self.theme_colors = QPushButton()
         self.theme_colors.setObjectName("headerIcon")
         self.theme_colors.setFixedSize(40, 40)
@@ -455,27 +440,34 @@ class Window(QMainWindow):
         self.theme_colors.setToolTip("화면 색상 설정")
         self.theme_colors.clicked.connect(self.edit_theme_colors)
         splitter = QSplitter(Qt.Orientation.Vertical)
-        layout.addWidget(splitter, 1)
-        library = QWidget()
-        left = QVBoxLayout(library)
-        left.setContentsMargins(0, 0, 0, 0)
-        left.addWidget(QLabel("음원 목록  ·  targets"))
+        splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(12)
+        layout.addWidget(splitter)
+        library, left, heading_library = card("음원 목록", "music")
+        self.track_count = QLabel()
+        self.track_count.setObjectName("muted")
+        heading_library.addWidget(self.track_count)
         self.tracks = QListWidget()
         self.tracks.setAccessibleName("targets 음원 목록")
         self.tracks.setWordWrap(True)
         self.tracks.setTextElideMode(Qt.TextElideMode.ElideNone)
-        self.tracks.setMinimumHeight(105)
+        self.tracks.setMinimumHeight(80)
         self.tracks.setMaximumHeight(160)
+        empty = QVBoxLayout(self.tracks.viewport())
+        self.library_hint = QLabel("음원 폴더에 파일을 넣고 새로고침하세요.")
+        self.library_hint.setObjectName("muted")
+        self.library_hint.setWordWrap(True)
+        self.library_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty.addWidget(self.library_hint)
         self.tracks.itemDoubleClicked.connect(lambda _: self.prepare())
         left.addWidget(self.tracks, 1)
-        self.track_count = QLabel()
-        self.track_count.setObjectName("muted")
-        left.addWidget(self.track_count)
         buttons = QHBoxLayout()
         self.refresh_button = QPushButton("새로고침")
+        set_icon(self.refresh_button, "refresh")
         self.refresh_button.clicked.connect(self.refresh_tracks)
         buttons.addWidget(self.refresh_button)
         folder = QPushButton("음원 폴더 열기")
+        set_icon(folder, "folder")
         folder.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.paths.targets)))
         )
@@ -484,6 +476,7 @@ class Window(QMainWindow):
         self.open_magic_button = QPushButton(".magic 연습 파일 열기")
         self.open_magic_button.setObjectName("openMagicFile")
         self.open_magic_button.clicked.connect(self.choose_magic)
+        set_icon(self.open_magic_button, "file")
         load_actions = QHBoxLayout()
         load_actions.addWidget(self.open_magic_button)
         self.cached_audio_button = QPushButton("저장된 음원 불러오기")
@@ -493,15 +486,12 @@ class Window(QMainWindow):
             "새 분리 계산 없이 재생할 음원을 고를 수 있습니다."
         )
         self.cached_audio_button.clicked.connect(self.load_cached_audio)
+        set_icon(self.cached_audio_button, "layers")
         load_actions.addWidget(self.cached_audio_button)
         left.addLayout(load_actions)
         splitter.addWidget(library)
-        panel = QWidget()
-        right = QVBoxLayout(panel)
-        right.setContentsMargins(6, 0, 0, 0)
-        right.setSpacing(7)
-        right.addWidget(QLabel("준비할 음원 · 여러 개 체크할 수 있습니다"))
-        selection_actions = QHBoxLayout()
+        prepare, right, selection_actions = card("준비할 음원", "wave")
+        splitter.addWidget(prepare)
         self.select_all_variants = QPushButton("전체 선택")
         self.select_all_variants.setObjectName("selectAllVariants")
         self.select_all_variants.clicked.connect(lambda: self.select_preparation_variants(True))
@@ -510,51 +500,59 @@ class Window(QMainWindow):
         self.clear_variants.clicked.connect(lambda: self.select_preparation_variants(False))
         selection_actions.addWidget(self.select_all_variants)
         selection_actions.addWidget(self.clear_variants)
-        selection_actions.addStretch()
-        right.addLayout(selection_actions)
-        self.selection_summary = QLabel()
+        self.selection_summary = WrappedLabel()
         self.selection_summary.setObjectName("muted")
-        self.selection_summary.setWordWrap(True)
-        right.addWidget(self.selection_summary)
         actions = QHBoxLayout()
         self.prepare_button = QPushButton("체크한 음원 준비")
         self.prepare_button.setObjectName("primary")
+        set_icon(self.prepare_button, "wave")
         self.prepare_button.clicked.connect(self.prepare)
         actions.addWidget(self.prepare_button, 1)
         self.cancel_button = QPushButton("취소")
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self.cancel_job)
-        right.addLayout(actions)
         choices = QGridLayout()
-        choices.setHorizontalSpacing(16)
-        choices.setVerticalSpacing(3)
-        choices.addWidget(QLabel("파트"), 0, 0)
-        choices.addWidget(QLabel("없는 반주"), 0, 1)
-        choices.addWidget(QLabel("만 듣기"), 0, 2)
+        choices.setHorizontalSpacing(12)
+        choices.setVerticalSpacing(4)
+        for column, text in enumerate(("파트", "없는 반주", "만 듣기")):
+            label = QLabel(text)
+            label.setObjectName("caption")
+            alignment = Qt.AlignmentFlag.AlignCenter if column else Qt.AlignmentFlag.AlignLeft
+            choices.addWidget(label, 0, column, alignment)
+            choices.setColumnStretch(column, 1)
         self.variant_checks = {}
         for row, (target, label) in enumerate(TARGET_LABELS.items(), 1):
-            choices.addWidget(QLabel(label), row, 0)
+            instrument = QHBoxLayout()
+            instrument.setSpacing(8)
+            symbol = QLabel()
+            symbol.setObjectName("muted")
+            label_icon(symbol, target, 17)
+            instrument.addWidget(symbol)
+            instrument.addWidget(QLabel(label), 1)
+            choices.addLayout(instrument, row, 0)
             for column, identifier in enumerate((f"no_{target}", target), 1):
-                checkbox = QCheckBox("선택")
+                checkbox = QCheckBox()
                 checkbox.setObjectName(f"separation_{identifier}")
                 checkbox.setAccessibleName(variant_label(identifier))
                 checkbox.setToolTip(variant_label(identifier))
                 checkbox.setChecked(identifier == "no_vocals")
                 self.variant_checks[identifier] = checkbox
-                choices.addWidget(checkbox, row, column)
+                choices.addWidget(checkbox, row, column, Qt.AlignmentFlag.AlignCenter)
         original = QCheckBox("원곡 그대로")
         original.setObjectName("separation_original")
         self.variant_checks["original"] = original
-        choices.addWidget(original, len(TARGET_LABELS) + 1, 0, 1, 3)
-        choices.setColumnStretch(3, 1)
         right.addLayout(choices)
-        self.separation_hint = QLabel()
-        self.separation_hint.setWordWrap(True)
+        right.addWidget(self.separator())
+        right.addWidget(original, 0, Qt.AlignmentFlag.AlignLeft)
+        right.addWidget(self.selection_summary)
+        right.addLayout(actions)
+        self.separation_hint = WrappedLabel()
         self.separation_hint.setObjectName("muted")
         right.addWidget(self.separation_hint)
         for checkbox in self.variant_checks.values():
             checkbox.toggled.connect(self.update_preparation_selection)
-        self.advanced_button = QPushButton("▸ 반주 만들기 설정")
+        self.advanced_button = QPushButton("반주 만들기 설정")
+        set_icon(self.advanced_button, "chevronDown")
         self.advanced_button.setCheckable(True)
         right.addWidget(self.advanced_button)
         advanced = QWidget()
@@ -564,10 +562,15 @@ class Window(QMainWindow):
         advanced.setVisible(False)
         self.advanced_button.toggled.connect(advanced.setVisible)
         self.advanced_button.toggled.connect(
-            lambda on: self.advanced_button.setText(("▾" if on else "▸") + " 반주 만들기 설정")
+            lambda on: set_icon(self.advanced_button, "chevronUp" if on else "chevronDown")
         )
         right.addWidget(advanced)
         self.models = QComboBox()
+        self.models.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.models.setMinimumContentsLength(12)
+        self.models.currentTextChanged.connect(self.models.setToolTip)
         self.models.addItem("자동 추천 · 파트별 모델 선택", "auto")
         for key, model in MODELS.items():
             self.models.addItem(model.label, key)
@@ -595,10 +598,9 @@ class Window(QMainWindow):
         options.addWidget(self.low_memory)
         advanced_layout.addLayout(options)
         self.update_preparation_selection()
-        self.status = QLabel(
+        self.status = WrappedLabel(
             "필요한 음원을 체크해 함께 준비하세요. 이전 결과는 ‘저장된 음원 불러오기’로 엽니다."
         )
-        self.status.setWordWrap(True)
         self.status.setObjectName("muted")
         self.status_slot = QVBoxLayout()
         self.status_slot.addWidget(self.status)
@@ -607,10 +609,10 @@ class Window(QMainWindow):
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         self.progress.setMaximumWidth(150)
-        self.current_track = QLabel("재생할 음원을 준비하거나 .magic 파일을 여세요")
+        self.current_track = WrappedLabel("재생할 음원을 준비하거나 .magic 파일을 여세요")
         self.current_track.setObjectName("track")
-        self.current_track.setWordWrap(True)
-        right.addWidget(self.separator())
+        practice, right, practice_heading = card("재생과 마디 이동", "play")
+        layout.addWidget(practice)
         right.addWidget(self.current_track)
         self.playback_variants = PlaybackVariantCombo()
         self.playback_variants.setObjectName("playbackVariant")
@@ -624,10 +626,9 @@ class Window(QMainWindow):
         self.playback_variants.setPlaceholderText("준비된 음원 없음")
         self.playback_variants.opening.connect(self.refresh_variant_choices)
         self.playback_variants.activated.connect(self.change_variant)
-        self.variant_hint = QLabel(
+        self.variant_hint = WrappedLabel(
             "음원을 바꾸면 같은 재생 위치에서 멈춥니다. 재생을 눌러 이어서 연습하세요."
         )
-        self.variant_hint.setWordWrap(True)
         self.variant_hint.setObjectName("muted")
         right.addWidget(self.variant_hint)
         self.seek = QSlider(Qt.Orientation.Horizontal)
@@ -635,15 +636,17 @@ class Window(QMainWindow):
         self.seek.setAccessibleName("재생 위치")
         self.seek.sliderReleased.connect(lambda: self.seek_to(self.seek.value()))
         self.clock = QLabel("00:00 / 00:00")
-        self.clock.setObjectName("muted")
+        self.clock.setObjectName("clock")
         controls = QHBoxLayout()
         self.play_button = QPushButton("재생")
         self.play_button.setObjectName("primary")
-        self.play_button.setMinimumSize(92, 40)
+        self.play_button.setMinimumSize(108, 42)
+        set_icon(self.play_button, "play", 19)
         self.play_button.setToolTip("음원을 재생하거나 일시정지합니다.")
         self.play_button.clicked.connect(self.toggle_play)
         self.play_button.setEnabled(False)
         stop = QPushButton("처음으로")
+        set_icon(stop, "home")
         stop.clicked.connect(lambda: self.seek_to(0))
         controls.addWidget(stop)
         self.loop = QCheckBox("곡 전체 반복")
@@ -657,7 +660,9 @@ class Window(QMainWindow):
         self.count_in.failed.connect(self.show_error)
         right.addWidget(self.count_in)
         measure_row = QHBoxLayout()
-        self.previous_measure = QPushButton("◀ 이전")
+        measure_row.setSpacing(10)
+        self.previous_measure = QPushButton("이전")
+        set_icon(self.previous_measure, "previous", 15)
         self.previous_measure.setAccessibleName("지정한 마디 수만큼 이전으로 이동")
         self.previous_measure.clicked.connect(lambda: self.jump_measures(-1))
         measure_row.addWidget(self.previous_measure)
@@ -665,12 +670,14 @@ class Window(QMainWindow):
         self.measure_step.setRange(1, 10000)
         self.measure_step.setValue(self.preferences.value("measure_step", 1, type=int))
         self.measure_step.setSuffix(" 마디씩")
+        self.measure_step.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.measure_step.setAccessibleName("한 번에 이동할 마디 수")
         self.measure_step.setToolTip(
             "현재 마디에서 실제 연주 순서로 이동합니다. 반복 회차도 포함합니다."
         )
         measure_row.addWidget(self.measure_step)
-        self.next_measure = QPushButton("건너뛰기 ▶")
+        self.next_measure = QPushButton("건너뛰기")
+        set_icon(self.next_measure, "next", 15)
         self.next_measure.setAccessibleName("지정한 마디 수만큼 앞으로 건너뛰기")
         self.next_measure.clicked.connect(lambda: self.jump_measures(1))
         measure_row.addWidget(self.next_measure)
@@ -684,19 +691,20 @@ class Window(QMainWindow):
         self.region.current_requested.connect(
             lambda start: self.region.select_current(start, self.player.position())
         )
-        right.addWidget(self.separator())
-        right.addWidget(self.region)
-        right.addWidget(self.separator())
-        speed_row = QHBoxLayout()
-        speed_row.addWidget(QLabel("재생 속도"))
+        repeat, repeat_layout, _ = card("구간 반복", "repeat")
+        repeat_layout.addWidget(self.region)
+        layout.addWidget(repeat)
+        audio, right, speed_row = card("속도와 음정", "speed")
+        layout.addWidget(audio)
         self.speed_label = QLabel("1.00×")
         self.speed_label.setObjectName("speed")
-        speed_row.addStretch()
         speed_row.addWidget(self.speed_label)
         reset = QPushButton("1×")
+        reset.setAccessibleName("재생 속도 1배로 복원")
+        reset.setToolTip(reset.accessibleName())
+        set_icon(reset, "refresh", 15)
         reset.clicked.connect(lambda: self.speed.setValue(100))
         speed_row.addWidget(reset)
-        right.addLayout(speed_row)
         self.speed = QSlider(Qt.Orientation.Horizontal)
         self.speed.setRange(25, 200)
         self.speed.setValue(100)
@@ -711,8 +719,10 @@ class Window(QMainWindow):
         self.key_label = QLabel("반주 키")
         key_row.addWidget(self.key_label)
         self.key = QSpinBox()
+        self.key.setAccessibleName("반주 키")
         self.key.setRange(-12, 12)
         self.key.setSuffix(" 반음")
+        self.key.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.key.setToolTip("반주의 높낮이를 바꿉니다. 악보에 적힌 음표는 그대로입니다.")
         key_row.addWidget(self.key)
         self.key_apply = QPushButton("키 적용")
@@ -735,7 +745,9 @@ class Window(QMainWindow):
         self.export_button.setToolTip("음정을 유지한 속도로 새 파일을 저장합니다.")
         self.export_button.setEnabled(False)
         self.export_button.clicked.connect(self.export_audio)
-        right.addWidget(self.separator())
+        export, right, _ = card("저장과 합주", "export")
+        layout.addWidget(export)
+        set_icon(self.export_button, "wave")
         right.addWidget(self.export_button)
         self.magic_button = QPushButton("PC·태블릿으로 가져가기 · .magic 저장")
         self.magic_button.setToolTip(
@@ -743,6 +755,7 @@ class Window(QMainWindow):
         )
         self.magic_button.clicked.connect(self.export_magic)
         self.magic_button.setEnabled(False)
+        set_icon(self.magic_button, "save")
         right.addWidget(self.magic_button)
         self.ensemble_button = QPushButton("Session 모드 · 함께 연습하기")
         self.ensemble_button.setToolTip(
@@ -750,31 +763,35 @@ class Window(QMainWindow):
             "PC·태블릿 모두 이 화면에서 리더 또는 멤버로 참가합니다."
         )
         self.ensemble_button.clicked.connect(self.open_ensemble)
+        set_icon(self.ensemble_button, "group")
         right.addWidget(self.ensemble_button)
-        right.addStretch()
-        splitter.addWidget(panel)
-        splitter.setSizes([290, 680])
+        splitter.setSizes([290, 500])
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 0)
         self.logs = QPlainTextEdit()
         self.logs.setReadOnly(True)
         self.logs.setMaximumBlockCount(300)
         self.logs.setMaximumHeight(75)
         self.logs.setPlaceholderText("처리 로그")
+        self.logs.hide()
         self.logs_toggle = QPushButton("처리 내역 보기")
         self.logs_toggle.setObjectName("processingHistory")
         self.logs_toggle.setCheckable(True)
         self.logs_toggle.toggled.connect(self.logs.setVisible)
+        set_icon(self.logs_toggle, "clock")
         layout.addWidget(self.logs_toggle)
         layout.addWidget(self.logs)
         self.details_button = QPushButton("상세 옵션")
         self.details_button.setObjectName("cacheDetails")
         self.details_button.setToolTip("음원과 악보 분석 캐시의 저장 폴더를 확인하고 변경합니다.")
         self.details_button.clicked.connect(self.show_cache_locations)
+        set_icon(self.details_button, "settings")
         layout.addWidget(self.details_button)
-        self.logs.setVisible(False)
-        self.controller = QScrollArea()
-        self.controller.setObjectName("optionsPanel")
-        self.controller.setWidgetResizable(True)
-        self.controller.setWidget(root)
+        layout.addStretch()
+        self.controller = OptionsPanel(root, (
+            ("음원", "music", library), ("분리", "wave", prepare),
+            ("연습", "play", practice), ("저장", "export", export),
+        ))
         self.controller.setMinimumWidth(410)
         self.score_panel = ScorePanel(self.paths, preferences=self.preferences)
         self.score_panel.attach_player(self.player)
@@ -789,7 +806,8 @@ class Window(QMainWindow):
         self.main_splitter.setChildrenCollapsible(False)
         self.main_splitter.addWidget(self.controller)
         self.main_splitter.addWidget(self.score_panel)
-        self.main_splitter.setSizes([650, 850])
+        self.main_splitter.setHandleWidth(12)
+        self.main_splitter.setSizes([480, 1020])
         saved = self.preferences.value("splitter")
         if saved is not None:
             self.main_splitter.restoreState(saved)
@@ -800,11 +818,14 @@ class Window(QMainWindow):
         self.score_panel.fixed_tempo_saved.connect(self.set_portable_practice)
         self.score_panel.bpm_provider = lambda: self.metronome.bpm.value()
         container = QWidget()
+        container.setObjectName("workspace")
         outer = QVBoxLayout(container)
-        outer.setContentsMargins(6, 4, 6, 6)
-        outer.setSpacing(3)
+        outer.setContentsMargins(12, 6, 12, 6)
+        outer.setSpacing(8)
         self.update_bar = UpdateBar(ROOT)
         self.update_bar.update_requested.connect(self.begin_update)
+        set_icon(self.update_bar.retry, "refresh", 15)
+        set_icon(self.update_bar.install, "import")
         outer.addWidget(self.update_bar)
         self.options_toggle = QPushButton()
         self.options_toggle.setObjectName("headerIcon")
@@ -815,17 +836,22 @@ class Window(QMainWindow):
         self.app_header = QWidget()
         self.app_header.setObjectName("appHeader")
         self.app_header.setLayout(heading)
-        heading.setContentsMargins(4, 3, 4, 5)
+        heading.setContentsMargins(0, 0, 0, 0)
         heading.setSpacing(8)
         self.header_brand = QWidget()
         brand = QHBoxLayout(self.header_brand)
         brand.setContentsMargins(0, 0, 0, 0)
         brand.addWidget(self.options_toggle)
+        mark = QLabel()
+        mark.setObjectName("appMark")
+        label_icon(mark, "brand", 33)
+        brand.setSpacing(10)
+        brand.addWidget(mark)
         brand.addWidget(title)
         brand.addStretch(1)
         self.header_controls = QWidget()
         controls = QHBoxLayout(self.header_controls)
-        controls.setSpacing(3)
+        controls.setSpacing(5)
         controls.setContentsMargins(0, 0, 0, 0)
         controls.addWidget(self.metronome.compact_header(self))
         controls.addStretch(1)
@@ -838,13 +864,19 @@ class Window(QMainWindow):
         self.float_settings.setToolTip("플로팅 버튼 위치와 투명도 설정")
         self.float_settings.clicked.connect(self.open_float_settings)
         controls.addWidget(self.float_settings)
+        set_icon(self.options_toggle, "options", 21)
+        set_icon(self.theme_colors, "palette", 21)
+        set_icon(self.float_settings, "gear", 21)
+        set_icon(self.metronome.mini_toggle, "metronome", 21)
+        set_icon(self.metronome.settings_button, "chevronDown", 14)
         heading.addWidget(self.header_brand)
         heading.addWidget(self.header_controls, 1)
         self._header_divider_fraction = .5
         outer.addWidget(self.app_header)
-        self.float_guide = QWidget()
+        self.float_guide = QFrame()
+        self.float_guide.setObjectName("guide")
         guide = QHBoxLayout(self.float_guide)
-        guide.setContentsMargins(8, 0, 8, 0)
+        guide.setContentsMargins(12, 5, 8, 5)
         hint = QLabel("악보 위에서 마디를 옮기고 재생하세요. "
                       "팔레트 옆 톱니바퀴로 버튼 위치와 투명도를 바꿔 보세요.")
         hint.setWordWrap(True)
@@ -862,7 +894,7 @@ class Window(QMainWindow):
         self.score_visible.toggled.connect(self.set_score_visible)
         self.available_variants = QLabel("음원 없음")
         self.available_variants.setObjectName("muted")
-        right.insertWidget(right.indexOf(self.variant_hint), self.available_variants)
+        practice_heading.addWidget(self.available_variants)
         self.playback_choice = QWidget()
         self.playback_choice.setObjectName("cachedPlaybackChoice")
         self.playback_choice.setMaximumWidth(300)
@@ -871,6 +903,7 @@ class Window(QMainWindow):
         choice_layout.setSpacing(2)
         choice_heading = QHBoxLayout()
         choice_label = QLabel("재생 음원")
+        choice_label.setObjectName("caption")
         choice_label.setBuddy(self.playback_variants)
         choice_heading.addWidget(choice_label)
         self.playback_cache_count = QLabel("캐시 0개")
@@ -880,11 +913,11 @@ class Window(QMainWindow):
         choice_layout.addLayout(choice_heading)
         choice_layout.addWidget(self.playback_variants)
         # Keep the transport together, outside the scrollable and foldable options.
-        self.transport_bar = QWidget()
+        self.transport_bar = QFrame()
         self.transport_bar.setObjectName("playbackTransport")
         transport = QHBoxLayout(self.transport_bar)
-        transport.setContentsMargins(0, 0, 0, 0)
-        transport.setSpacing(8)
+        transport.setContentsMargins(12, 7, 12, 7)
+        transport.setSpacing(12)
         transport.addWidget(self.play_button)
         transport.addWidget(self.seek, 2)
         transport.addWidget(self.clock)
@@ -899,7 +932,7 @@ class Window(QMainWindow):
         outer.addWidget(self.feedback_bar)
         outer.addWidget(self.main_splitter, 1)
         self.support = QLabel()
-        self.support.setObjectName("muted")
+        self.support.setObjectName("caption")
         self.support.setOpenExternalLinks(True)
         self.support.setAlignment(Qt.AlignmentFlag.AlignCenter)
         outer.addWidget(self.support)
@@ -998,8 +1031,6 @@ class Window(QMainWindow):
             self._options_before_fill = self.options_toggle.isChecked()
         with QSignalBlocker(self.options_toggle):
             self.options_toggle.setChecked(False if expanded else self._options_before_fill)
-        panel.expand.setText("악보 화면 복원" if expanded else "악보 화면 채우기")
-        panel.expand.setToolTip("Esc로 악보 화면 복원" if expanded else "악보를 창에 채웁니다.")
         self.update_bar.setHidden(expanded)
         self.transport_bar.setHidden(expanded)
         self.support.setHidden(expanded)
@@ -1117,14 +1148,15 @@ class Window(QMainWindow):
             item = QListWidgetItem(str(path.relative_to(self.paths.targets)))
             item.setData(Qt.ItemDataRole.UserRole, str(path))
             item.setToolTip(str(path))
+            glyph = "file" if path.suffix.lower() == ".magic" else "music"
+            item.setIcon(header_icon(glyph, "#418af0"))
             self.tracks.addItem(item)
             if str(path) == old_path:
                 self.tracks.setCurrentItem(item)
         if self.tracks.currentRow() < 0 and files:
             self.tracks.setCurrentRow(0)
-        self.track_count.setText(
-            f"{len(files)}곡" if files else "음원 폴더에 파일을 넣고 새로고침하세요."
-        )
+        self.track_count.setText(f"{len(files)}곡")
+        self.library_hint.setVisible(not files)
 
     def checked_variants(self):
         return [identifier for identifier in SUPPORTED_VARIANTS
@@ -1733,26 +1765,30 @@ class Window(QMainWindow):
         if ThemeColorsDialog(self).exec() == QDialog.DialogCode.Accepted:
             self.apply_theme()
 
-    def apply_theme(self, *_):
-        from .theme import DEFAULT_COLORS, saved_colors, stylesheet
+    def system_theme_changed(self, scheme):
+        if self.theme.currentData() == "system":
+            self.apply_theme(scheme=scheme)
 
-        mode = self.theme.currentData() or "dark"
+    def apply_theme(self, *_args, scheme=None):
+        preference = self.theme.currentData()
+        if scheme is None:
+            scheme = QApplication.styleHints().colorScheme()
+        system_mode = "dark" if scheme == Qt.ColorScheme.Dark else "light"
+        mode = system_mode if preference == "system" else preference
+        self.active_theme = mode
+        label = "어두운 화면" if mode == "dark" else "밝은 화면"
+        self.theme.setToolTip(f"시스템 설정 · {label}" if preference == "system" else label)
         colors = saved_colors(self.preferences, mode)
         self.setStyleSheet(stylesheet(STYLE, mode, colors))
-        # 첫 화면을 그리기 전에는 Qt 팔레트가 아직 시스템 색상일 수 있다.
-        color = colors.get("foreground", DEFAULT_COLORS[mode]["foreground"])
-        for button, icon in ((self.options_toggle, "options"), (self.theme_colors, "palette"),
-                             (self.float_settings, "gear"),
-                             (self.metronome.mini_toggle, "metronome")):
-            button.setIcon(header_icon(icon, color))
         self.metronome.settings_panel.setStyleSheet(self.styleSheet())
         self.floating.panel.setStyleSheet(self.styleSheet())
-        link_color = colors.get("foreground", "#12624e" if mode == "light" else "#87ddc4")
+        link_color = colors.get("foreground", "#095fbe" if mode == "light" else "#72b4ff")
         self.support.setText(
             '버그 및 개선 사항 제보: '
             f'<a style="color:{link_color}" href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a>'
         )
-        self.preferences.setValue("theme", mode)
+        # 자동 전환 때 현재 색으로 덮어쓰면 다음 실행부터 시스템을 따라가지 않는다.
+        self.preferences.setValue("theme", preference)
 
     def prepare_gp(self, options):
         if not self.cache_work_ready():
@@ -1986,11 +2022,16 @@ class Window(QMainWindow):
         dialog.setWindowTitle("한 곡을 .magic 파일 하나로 저장")
         dialog.resize(560, min(620, self.screen().availableGeometry().height() - 60))
         layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(16, 14, 16, 14)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        content = QWidget()
+        content = QFrame()
+        content.setObjectName("card")
         form = QFormLayout(content)
+        form.setContentsMargins(14, 12, 14, 12)
+        form.setVerticalSpacing(10)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         scroll.setWidget(content)
         layout.addWidget(scroll)
@@ -2098,7 +2139,10 @@ class Window(QMainWindow):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.button(QDialogButtonBox.StandardButton.Save).setText("저장 위치 선택…")
+        save_button = buttons.button(QDialogButtonBox.StandardButton.Save)
+        save_button.setText("저장 위치 선택…")
+        save_button.setDefault(True)
+        set_icon(save_button, "folder")
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("취소")
 
         def accept():
@@ -2187,6 +2231,8 @@ class Window(QMainWindow):
             if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
             else "재생"
         )
+        glyph = {"재생": "play", "일시정지": "pause", "카운트 취소": "cancel"}
+        set_icon(self.play_button, glyph[self.play_button.text()], 19)
         self.floating.set_play_state(self.play_button.text())
 
     def duration_changed(self, duration):

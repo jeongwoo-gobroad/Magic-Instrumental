@@ -2,7 +2,13 @@
 
 버그 수정, 문서 개선, Windows 실기기 검증을 환영합니다. 큰 동작 변경은 이슈에서 사용 사례를 먼저 설명해 주세요. 기여하는 자체 코드와 문서는 프로젝트와 동일한 **GPL-3.0-only**로 제공되어야 합니다. 제3자 코드·모델의 라이선스와 출처를 보존하세요.
 
-## 3.6.2 폴더 구조
+## 4.0.0 화면 검증
+
+앱에서는 `tests/test_desktop_workspace.py`와 `tests/test_score_design.py`로 바로가기, 긴 파일명, 최소 창 크기, 필기와 시스템 테마를 확인합니다. Windows는 실제 글꼴을 사용하는 `QT_QPA_PLATFORM=windows`로 검사하세요. 웹은 `RUN_WEB_TESTS=1`에서 `test_web_design.py`, `test_web_theme.py`, `test_web_upgrade.py`를 포함해 검사합니다. Windows용 Playwright WebKit에서 Web Audio가 제공되지 않으면 오디오가 필요한 WebKit 검증은 macOS에서 진행합니다.
+
+`tools/capture_v2_screenshots.py`는 합성 GP 예제로 앱, 카운트, 구간 반복, 악보 강조와 웹 화면을 촬영합니다. `tools/capture_header_screenshots.py`는 기본 밝은 화면으로 소개 페이지의 그림을 생성합니다. 합주와 업데이트 안내는 각각 `tools/capture_session_screenshots.py`와 `tools/capture_update_screenshot.py`로 촬영합니다. 업데이트 예시는 일반 업데이트를 지원하는 3.6.2에서 시작합니다. 새 경로를 넣을 때 3.6.2의 기존 업데이터 허용 목록과도 호환되어야 합니다.
+
+## 3.6.2부터 사용하는 폴더 구조
 
 실행 파일은 프로젝트 최상위에 두고, `practice_player/`의 최상위에는 버전, CLI, 설정을 둡니다. 하위 패키지는 아래와 같습니다.
 
