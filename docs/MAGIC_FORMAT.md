@@ -1,5 +1,9 @@
 # `.magic` formats v1–v5 and player engineering
 
+## GP display in 4.2.0
+
+Desktop render version 7 includes slide strokes, legato, bends, other techniques and staff details in each prepared page. The web player and imported desktop player use the saved PNGs. The archive format and alignment XML are unchanged. Re-export the original project to update the graphics. Saving a copy of an older archive retains its original images and markup. The per-song desktop reset identifier is local and never placed in a bundle.
+
 This is developer documentation. User instructions are in the desktop README and `web_player/README.md`.
 
 ## Desktop fixed BPM in 3.6.1

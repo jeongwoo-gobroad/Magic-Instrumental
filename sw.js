@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-const VERSION = '4.1.0';
-const BUILD = '1720dc6ca883a4ef3367ef3bee2982010f3dc44fcaef4891211a7ac960fe1a2e';
+const VERSION = '4.2.0';
+const BUILD = '26d0429e90fafb5b65487baf409e17765c4b4f2c093ad2e6a30ff468a5bc580f';
 const CACHE_PREFIX = 'magic-player:' + encodeURIComponent(self.registration.scope) + ':';
-const CACHE = CACHE_PREFIX + '0d4b8fecc929f56d-verified';
+const CACHE = CACHE_PREFIX + '136d64f41264b8ec-verified';
 async function installPlayer() {
-  const page = await fetch('./index.html?rev=0d4b8fecc929f56d', {
-    cache: 'reload', integrity: 'sha256-DUuP7Mkp9W04dVey2DpzjqGqD6eTaPsNGSo4TTGMaBM='
+  const page = await fetch('./index.html?rev=136d64f41264b8ec', {
+    cache: 'reload', integrity: 'sha256-E21k9BJkuOyQaIx2XO4wm9p2kyEsJrqDLtii9SAAjYY='
   });
   if (!page.ok) throw new Error('The new player is unavailable.');
   const cache = await caches.open(CACHE);
