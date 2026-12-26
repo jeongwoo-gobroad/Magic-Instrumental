@@ -33,15 +33,26 @@ def app():
     application.processEvents()
 
 
-def answer_reset(monkeypatch, accept=True):
-    def respond(dialog):
-        assert dialog.windowTitle() == "악보 초기화"
-        assert dialog.defaultButton().text() == "취소"
-        assert dialog.escapeButton() is dialog.defaultButton()
-        caption = "악보 초기화" if accept else "취소"
-        next(button for button in dialog.buttons() if button.text() == caption).click()
+def click_reset(panel, monkeypatch, *, accept=True):
+    prompts = []
 
-    monkeypatch.setattr(QMessageBox, "exec", respond)
+    def respond(dialog):
+        buttons = {button.text(): button for button in dialog.buttons()}
+        prompts.append((
+            dialog.text().splitlines()[-1],
+            dialog.defaultButton() is buttons["취소"],
+            dialog.escapeButton() is buttons["취소"],
+            dialog.buttonRole(buttons["악보 초기화"]),
+        ))
+        buttons["악보 초기화" if accept else "취소"].click()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(QMessageBox, "exec", respond)
+        panel.reset.click()
+    # macOS에서는 창 제목이 비어 있어 본문을 확인한다. 슬롯 밖에서 검사해야 예외도 드러난다.
+    assert prompts == [
+        ("이 곡의 악보를 초기화할까요?", True, True, QMessageBox.ButtonRole.DestructiveRole),
+    ]
 
 
 def test_reset_clears_preview_controls_and_link_but_keeps_audio(app, tmp_path, tone, monkeypatch):
@@ -70,13 +81,11 @@ def test_reset_clears_preview_controls_and_link_but_keeps_audio(app, tmp_path, t
         assert not panel.reset.isEnabled()
         window.set_busy(False)
         assert panel.reset.isEnabled()
-        answer_reset(monkeypatch, accept=False)
-        panel.reset.click()
+        click_reset(panel, monkeypatch, accept=False)
         assert panel.timeline_path == plan and panel.ink_edit.isChecked()
         assert score.matching_score(tone, paths, digest) == pdf
-        answer_reset(monkeypatch)
         position = window.player.position()
-        panel.reset.click()
+        click_reset(panel, monkeypatch)
         assert panel.audio == window.output_path == tone and window.player.position() == position
         assert "악보 초기화 완료" in window.status.text()
         assert panel.timeline is panel.timeline_path is panel.pdf is panel.current_index is None
@@ -158,19 +167,18 @@ def test_reset_error_cancel_and_broken_link_recovery(app, tmp_path, tone, monkey
         link = paths.processed / digest / "score-link.json"
         old = link.read_bytes()
         document = panel.view.document
-        answer_reset(monkeypatch)
         with monkeypatch.context() as failure:
             def deny(*_):
                 raise PermissionError("read only")
 
             failure.setattr(score, "atomic_json", deny)
-            panel.reset.click()
+            click_reset(panel, monkeypatch)
             assert "초기화 실패" in panel.status.text()
             assert panel.view.document is document and link.read_bytes() == old
         link.write_text('{"reset_id":"../../other"}', encoding="utf-8")
         panel.bind_track(tone, digest)
         assert panel.reset.isEnabled() and panel.pdf is None
-        panel.reset.click()
+        click_reset(panel, monkeypatch)
         marker = link.read_bytes()
         invalid = paths.score_targets / "invalid.pdf"
         invalid.write_bytes(b"invalid")
@@ -214,8 +222,7 @@ def test_gp_reset_drops_all_part_timing_and_encoding_but_keeps_shared_pdf(
     try:
         panel.accept_gp({**prepared, "requested_encoding": "utf-8"})
         assert panel.timeline and panel.parts.currentData() == 2
-        answer_reset(monkeypatch)
-        panel.reset.click()
+        click_reset(panel, monkeypatch)
         assert panel.gp_source is panel.gp_info is None and not panel.parts.count()
         assert panel.gp_encoding.currentData() == "auto" and panel.gp_encoding.isHidden()
         requests = []
