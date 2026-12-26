@@ -64,9 +64,23 @@
 </details></div></div></div></header>
 <section id="appUpdate" class="app-update" aria-label="웹앱 업데이트" hidden><div><strong id="updateTitle" role="status" aria-live="polite"></strong><p id="updateNotice">적용하면 화면이 다시 열립니다. 현재 .magic 파일은 다시 선택해 주세요. 연습을 마친 뒤 적용하세요.</p><p id="updateActionStatus" role="status" aria-live="polite"></p></div><button id="applyUpdate" class="primary" aria-describedby="updateNotice">업데이트 적용 · 다시 열기</button></section>
 <div id="sessionBanner" hidden><div><strong id="sessionRole"></strong><span id="sessionReadiness" role="status"></span><span id="sessionLive" role="status"></span></div>
-<div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
+<div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom" aria-controls="ensemblePanel" aria-expanded="false">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
 <main>
 <aside id="optionsSidebar" aria-label="연습 옵션">
+<section class="card" id="commonPlayer" aria-label="재생과 마디 이동">
+  <div id="transportControls">
+<div class="transport"><button id="play" class="primary" disabled><span id="playLabel">재생</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-mark" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/><path class="pause-mark" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button id="home" aria-label="처음으로" title="처음으로" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 5 8 12l11 7z"/></svg><span>처음으로</span></button><span id="clock">00:00 / 00:00</span></div>
+<input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="재생 위치" disabled></div>
+  <div class="jump"><button id="back" disabled><span>이전</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zM20 5v14L8 12z"/></svg></button><label><input id="step" aria-label="건너뛸 마디 수" type="number" min="1" max="10000" value="1"><span>마디</span></label><button id="forward" disabled><span>다음</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM4 5v14l12-7z"/></svg></button></div>
+<p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
+
+<div class="option-tabs" role="tablist" aria-label="기능 선택">
+  <button id="tabFile" role="tab" aria-selected="true" aria-controls="filePanel"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10l6 6v12H4zM14 3v6h6m-7 1v5a2 1.6 0 1 1-2-1.6h2m0-3.4 2 .7"/></svg>파일</button>
+  <button id="tabAudio" role="tab" aria-selected="false" aria-controls="audioPanel" tabindex="-1"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>음원</button>
+  <button id="tabPractice" role="tab" aria-selected="false" aria-controls="practicePanel" tabindex="-1"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg>연습</button>
+  <button id="tabSession" role="tab" aria-selected="false" aria-controls="ensemblePanel" tabindex="-1"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>합주</button>
+</div>
+<div role="tabpanel" id="filePanel" aria-labelledby="tabFile">
 <section id="sessionSong" class="card" hidden>
   <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg><span class="step">지금 함께 연습하는 곡</span></div>
   <h2 id="sessionTitle"></h2><p id="sessionClock"></p><p id="sessionFileStatus" class="small" role="status"></p>
@@ -78,7 +92,14 @@
 
 <h2 id="title">준비한 곡을 열어 주세요</h2><p id="part">컴퓨터에서 만든 .magic 파일을 선택하세요.</p>
 <label class="file-button"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M4 20l-2-9h20l-2 9z"/></svg>.magic 파일 열기<input id="file" type="file"></label>
-<p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
+</section>
+<details class="help card"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p>
+<p><b>.magic의 마디 진행을 고정 BPM으로 바꾸려면?</b><br>PC 앱 3.6.1 이상에서 .magic을 열고 ‘시간표 · 보정’ 옆 <b>고정 BPM</b>을 누르세요. 새 복사본을 저장해 여기서 열면 변경된 시간표로 재생됩니다.</p>
+<p><b>PDF나 GP의 마디 진행을 바꾸려면?</b><br>PC 앱 3.6.2 이상에서 원본 PDF나 GP를 여세요. <b>악보 사전 분석 → 마디 진행</b>에서 고정 BPM이나 전체 길이 맞춤을 고를 수 있습니다. 기존 파일에서 반복이나 코다 이동이 빠졌다면 원본을 다시 분석하세요. <b>시간표 · 보정</b>에서 연주 순서와 시작 싱크를 확인한 뒤 새 .magic 파일을 저장해 여기서 여세요. GP 슬라이드와 붙임줄이 빠진 예전 파일은 PC 앱 4.2.0 이상에서 GP 원본을 열고 .magic으로 다시 저장하세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p>
+<p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
+<p id="offline" class="small">오프라인 준비 상태 확인 중…</p><p class="small"><a href="LICENSE">GPL-3.0</a> · <a href="THIRD_PARTY_NOTICES.md">오픈소스 안내</a></p>
+</div>
+<div role="tabpanel" id="audioPanel" aria-labelledby="tabAudio" hidden>
 <section class="card audio-choice" id="audioChoice" aria-busy="false" hidden>
 <div class="audio-choice-heading"><label for="audioVariant" class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>재생 음원</label><span id="audioVariantCount" class="small"></span></div>
 <p id="audioBundleSummary" class="small"></p>
@@ -89,14 +110,15 @@
 <div>음원을 바꾸면 현재 위치에서 일시정지합니다. 재생 또는 합주 준비를 다시 누르세요. 연주할 파트는 악보에서 따로 고릅니다.</div>
 <p>PC에서 같은 원본 곡을 열고, 원하는 항목을 체크해 <b>체크한 음원 준비</b>를 누르세요. <b>.magic 저장</b>에서 함께 담을 분리 음원을 고르면 원곡도 자동으로 포함됩니다. 이전에 준비한 음원과 새 음원을 파일 하나로 저장한 뒤 여기서 여세요.</p><div id="audioOriginalNotice" class="small" hidden>이 파일에는 원곡이 없습니다. PC 3.0.5 이상에서 원본 곡을 열고 다시 저장하면 원곡도 함께 담깁니다. 현재 파일은 그대로 재생할 수 있습니다.</div></details>
 </section>
-
+<div id="audioEmpty" class="card">
+  <div class="section-title">재생 음원</div>
+  <p>파일을 열면 여기에 원곡과 함께 저장한 반주가 표시됩니다.</p>
+  <button id="chooseFile">파일 탭으로 이동</button>
+</div>
+</div>
+<div role="tabpanel" id="practicePanel" aria-labelledby="tabPractice" hidden>
 <section class="card" id="playerControls">
   <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg><span class="step">듣고 연습하기</span></div>
-  <div id="transportControls">
-<div class="transport"><button id="play" class="primary" disabled><span id="playLabel">재생</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-mark" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/><path class="pause-mark" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button id="home" aria-label="처음으로" title="처음으로" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 5 8 12l11 7z"/></svg><span>처음으로</span></button><span id="clock">00:00 / 00:00</span></div>
-<input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="재생 위치" disabled></div>
-  <div class="jump"><button id="back" disabled><span>이전</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zM20 5v14L8 12z"/></svg></button><label><input id="step" aria-label="건너뛸 마디 수" type="number" min="1" max="10000" value="1"><span>마디</span></label><button id="forward" disabled><span>다음</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM4 5v14l12-7z"/></svg></button></div>
-  <hr>
   <div class="row"><label for="speed">재생 속도</label><strong id="speedText">1.00×</strong><button id="speedReset"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>원래 속도</button></div>
 <input id="speed" type="range" min="25" max="200" value="100" aria-label="재생 속도">
   <div class="row key-row"><label for="key">반주 키</label><select id="key"></select><span id="keyText">원곡</span></div><p class="small">속도를 바꿔도 음정은 유지됩니다. 반주 음정은 키로 조절하세요.</p>
@@ -113,7 +135,8 @@
   <label><input id="loop" type="checkbox" disabled> 마디 구간 반복</label>
 <div class="range-pair"><label>시작 마디<select id="loopStart" disabled></select></label><label>끝 마디<select id="loopEnd" disabled></select></label></div>
 <label><input id="loopCount" type="checkbox"> 반복할 때마다 드럼 카운트</label><p class="small">끝 마디까지 포함합니다. 도돌이표의 각 회차를 따로 고를 수 있습니다.</p></section>
-<details id="ensemblePanel" class="card ensemble"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>Session 모드 · 함께 연습하기</summary>
+</div>
+<section id="ensemblePanel" role="tabpanel" aria-labelledby="tabSession" hidden class="card ensemble"><div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>Session 모드 · 함께 연습하기</div>
 <div class="session-setup"><p>같은 원곡의 반주를 함께 재생하고, 악보는 각자 고릅니다.</p>
 <div class="mode-tabs" role="group" aria-label="합주 모드"><button id="leaderMode" aria-pressed="false">리더 모드 켜기</button><button id="memberMode" aria-pressed="false">멤버 모드 켜기</button></div>
 <p id="ensembleStatus" class="ensemble-state" role="status">합주 모드 꺼짐 · 혼자 연습할 수 있습니다.</p>
@@ -125,12 +148,8 @@
 <button id="ensembleReady" class="primary" hidden>합주 준비</button>
 <ul id="members"></ul>
 <p id="ensembleRules" class="small" hidden>재생·일시정지·마디 이동은 리더만 조작합니다. 속도·키·반복 설정은 리더가 일시정지한 뒤 바꿉니다. 각자 파트·화면·음량·메트로놈 켜기는 자유롭게 고릅니다.</p>
-<p class="small">공유 버튼을 누른 파일만 중계 서버로 전송합니다. 방 종료 시 삭제됩니다. 각자 파일을 열면 전송하지 않습니다. 합주 중에는 화면을 켜 두세요.</p></details>
-<details class="help card"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p>
-<p><b>.magic의 마디 진행을 고정 BPM으로 바꾸려면?</b><br>PC 앱 3.6.1 이상에서 .magic을 열고 ‘시간표 · 보정’ 옆 <b>고정 BPM</b>을 누르세요. 새 복사본을 저장해 여기서 열면 변경된 시간표로 재생됩니다.</p>
-<p><b>PDF나 GP의 마디 진행을 바꾸려면?</b><br>PC 앱 3.6.2 이상에서 원본 PDF나 GP를 여세요. <b>악보 사전 분석 → 마디 진행</b>에서 고정 BPM이나 전체 길이 맞춤을 고를 수 있습니다. 기존 파일에서 반복이나 코다 이동이 빠졌다면 원본을 다시 분석하세요. <b>시간표 · 보정</b>에서 연주 순서와 시작 싱크를 확인한 뒤 새 .magic 파일을 저장해 여기서 여세요. 이전 GP 악보의 쪽번호 옆 글자가 깨질 때도 원본에서 다시 저장하세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p>
-<p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
-<p id="offline" class="small">오프라인 준비 상태 확인 중…</p><p class="small"><a href="LICENSE">GPL-3.0</a> · <a href="THIRD_PARTY_NOTICES.md">오픈소스 안내</a></p>
+<p class="small">공유 버튼을 누른 파일만 중계 서버로 전송합니다. 방 종료 시 삭제됩니다. 각자 파일을 열면 전송하지 않습니다. 합주 중에는 화면을 켜 두세요.</p>
+</section>
 </aside>
 <section class="score-area" id="scoreArea">
 <div id="floatingTransport" role="group" aria-label="악보 재생 조절" hidden></div>
@@ -190,7 +209,7 @@
 <dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
 <div id="guideSpotlight" aria-hidden="true"></div>
 <div class="guide-card"><span class="step">처음 오셨나요?</span><h2 id="guideTitle">연습 옵션은 여기서 여닫아요</h2>
-<p id="guideDescription">로고 왼쪽 버튼으로 연습 옵션을 접거나 펼칠 수 있어요. 옵션을 숨기거나 악보 화면을 채우면 악보 위에서 마디를 옮기고 재생을 조절할 수 있어요.<br><br><b>팔레트 옆 톱니바퀴</b>를 눌러 플로팅 버튼의 위치와 투명도를 바꿔 보세요.</p>
+<p id="guideDescription">파일·음원·연습·합주 탭에서 원하는 기능을 고르세요. 로고 왼쪽 버튼으로 옵션을 접거나 악보 화면을 채우면 악보 위에서 재생과 마디 이동을 조절할 수 있어요.<br><br><b>팔레트 옆 톱니바퀴</b>를 눌러 플로팅 버튼의 위치와 투명도를 바꿔 보세요.</p>
 <button id="guideDone" class="primary" type="button" autofocus>알겠어요</button></div>
 </dialog>
 <nav id="scrollControls" class="scroll-controls" aria-label="화면과 악보 스크롤">

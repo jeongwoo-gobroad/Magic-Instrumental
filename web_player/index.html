@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="4.2.0"><meta name="magic-build" content="26d0429e90fafb5b65487baf409e17765c4b4f2c093ad2e6a30ff468a5bc580f">
+<meta name="magic-version" content="4.2.0"><meta name="magic-build" content="e528ad3bfb805e5990c47bba8afb516700ba2be997b8fe66a84ae02509c77a1c">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f9">
 <meta name="color-scheme" content="light dark">
@@ -134,7 +134,20 @@ button:enabled:active, .icon-button:active { filter: brightness(.9); }
 /* 헤더와 악보가 같은 열을 써야 옵션을 접어도 메트로놈이 움직이지 않는다. */
 main, .app-header { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: var(--gap); padding-inline: var(--edge); }
 main { align-items: start; padding-bottom: 24px; }
-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+aside, aside > [role=tabpanel]:not(.card) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.option-tabs {
+  position: sticky; top: env(safe-area-inset-top); z-index: 4;
+  display: flex; padding: 4px; gap: 2px; border-radius: 14px; background: var(--line);
+}
+.option-tabs button {
+  flex: 1; padding-inline: 2px; gap: 5px; color: var(--muted); background: transparent;
+  border-color: transparent; white-space: nowrap;
+}
+.option-tabs button[aria-selected=true] { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+.option-tabs button:focus-visible { outline-offset: -2px; }
+@container (max-width: 18rem) { .option-tabs .glyph { display: none; } }
+#audioChoice:not([hidden]) + #audioEmpty { display: none; }
+#audioEmpty p { margin-block: 12px; }
 aside, .card, .score-area, .header-controls, .header-start, .app-brand { min-width: 0; }
 .app-header { --control: 44px; align-items: center; padding-block: 14px; }
 .header-start, .header-controls, .header-end, .metronome { display: flex; align-items: center; gap: 10px; }
@@ -210,8 +223,8 @@ aside { container-type: inline-size; }
   :where(#optionsSidebar:has(#audioChoice:not([hidden]))) #soloFile {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
   }
-  :where(#optionsSidebar:has(#audioChoice:not([hidden]))) #soloFile :is(.section-title, #part, #status) { margin: 0; }
-  #soloFile :is(#title, #part, #status) { grid-column: 1 / -1; }
+  :where(#optionsSidebar:has(#audioChoice:not([hidden]))) #soloFile :is(.section-title, #part) { margin: 0; }
+  #soloFile :is(#title, #part) { grid-column: 1 / -1; }
   #soloFile .file-button { grid-area: 1 / 2; }
 }
 .file-button { display: flex; position: relative; overflow: hidden; }
@@ -234,7 +247,7 @@ aside { container-type: inline-size; }
 .audio-choice details p { margin-bottom: 8px; }
 .audio-choice details summary { padding-top: 4px; }
 #audioOriginal { margin-left: auto; }
-#playerControls, #loopControls { container-type: inline-size; }
+#commonPlayer, #playerControls, #loopControls { container-type: inline-size; }
 .transport { gap: 6px; }
 .transport button, .jump button { padding-inline: 10px; }
 #play { flex: 1; min-width: 6.4rem; }
@@ -434,17 +447,12 @@ body.score-expanded #focusControls { display: none; }
 #sessionLive { display: block; color: var(--muted); font-size: var(--small); }
 #sessionSong :is(p, .session-actions) { margin-top: 10px; }
 #sessionSong .session-actions > * { flex: 1 0 100%; }
-body[data-session] #ensemblePanel { order: -3; border-color: var(--accent); }
-body[data-session] #sessionSong { order: -2; }
-body[data-session] #audioChoice { order: -1; }
-body[data-session] #ensemblePanel > summary { pointer-events: none; }
+body[data-session] #ensemblePanel { border-color: var(--accent); }
 body[data-session] :is(#soloFile, .session-setup, .metro-help, .linked-choice),
-body[data-session] #ensemblePanel > summary::after,
-body[data-session]:not(.room-open) #ensemblePanel,
-body[data-session=member] :is(#playerControls, #loopControls, #firstBeat, .focus-controls #transportControls),
+body[data-session=member] :is(#transportControls, .jump, #firstBeat),
 body[data-session=member] .metro-settings label:not(:has(#metroVolume)) { display: none; }
+body[data-session=member] #status { margin-top: 0; }
 body[data-session=member] .focus-controls #status { align-self: center; }
-body[data-session=member] #sessionSong { order: -4; }
 
 /* 업데이트와 처음 사용 안내 */
 .app-update { background: var(--soft); }
@@ -634,9 +642,23 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 </details></div></div></div></header>
 <section id="appUpdate" class="app-update" aria-label="웹앱 업데이트" hidden><div><strong id="updateTitle" role="status" aria-live="polite"></strong><p id="updateNotice">적용하면 화면이 다시 열립니다. 현재 .magic 파일은 다시 선택해 주세요. 연습을 마친 뒤 적용하세요.</p><p id="updateActionStatus" role="status" aria-live="polite"></p></div><button id="applyUpdate" class="primary" aria-describedby="updateNotice">업데이트 적용 · 다시 열기</button></section>
 <div id="sessionBanner" hidden><div><strong id="sessionRole"></strong><span id="sessionReadiness" role="status"></span><span id="sessionLive" role="status"></span></div>
-<div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
+<div class="session-actions"><button id="sessionPrepare">합주 준비</button><button id="sessionRoom" aria-controls="ensemblePanel" aria-expanded="false">초대·참가자 보기</button><button id="exitSession">Session 종료 · 혼자 연습으로</button></div></div>
 <main>
 <aside id="optionsSidebar" aria-label="연습 옵션">
+<section class="card" id="commonPlayer" aria-label="재생과 마디 이동">
+  <div id="transportControls">
+<div class="transport"><button id="play" class="primary" disabled><span id="playLabel">재생</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-mark" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/><path class="pause-mark" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button id="home" aria-label="처음으로" title="처음으로" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 5 8 12l11 7z"/></svg><span>처음으로</span></button><span id="clock">00:00 / 00:00</span></div>
+<input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="재생 위치" disabled></div>
+  <div class="jump"><button id="back" disabled><span>이전</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zM20 5v14L8 12z"/></svg></button><label><input id="step" aria-label="건너뛸 마디 수" type="number" min="1" max="10000" value="1"><span>마디</span></label><button id="forward" disabled><span>다음</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM4 5v14l12-7z"/></svg></button></div>
+<p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
+
+<div class="option-tabs" role="tablist" aria-label="기능 선택">
+  <button id="tabFile" role="tab" aria-selected="true" aria-controls="filePanel"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10l6 6v12H4zM14 3v6h6m-7 1v5a2 1.6 0 1 1-2-1.6h2m0-3.4 2 .7"/></svg>파일</button>
+  <button id="tabAudio" role="tab" aria-selected="false" aria-controls="audioPanel" tabindex="-1"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>음원</button>
+  <button id="tabPractice" role="tab" aria-selected="false" aria-controls="practicePanel" tabindex="-1"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg>연습</button>
+  <button id="tabSession" role="tab" aria-selected="false" aria-controls="ensemblePanel" tabindex="-1"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>합주</button>
+</div>
+<div role="tabpanel" id="filePanel" aria-labelledby="tabFile">
 <section id="sessionSong" class="card" hidden>
   <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg><span class="step">지금 함께 연습하는 곡</span></div>
   <h2 id="sessionTitle"></h2><p id="sessionClock"></p><p id="sessionFileStatus" class="small" role="status"></p>
@@ -648,7 +670,14 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 
 <h2 id="title">준비한 곡을 열어 주세요</h2><p id="part">컴퓨터에서 만든 .magic 파일을 선택하세요.</p>
 <label class="file-button"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M4 20l-2-9h20l-2 9z"/></svg>.magic 파일 열기<input id="file" type="file"></label>
-<p id="status" role="status" aria-live="polite">파일은 이 기기 안에서만 읽습니다.</p></section>
+</section>
+<details class="help card"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p>
+<p><b>.magic의 마디 진행을 고정 BPM으로 바꾸려면?</b><br>PC 앱 3.6.1 이상에서 .magic을 열고 ‘시간표 · 보정’ 옆 <b>고정 BPM</b>을 누르세요. 새 복사본을 저장해 여기서 열면 변경된 시간표로 재생됩니다.</p>
+<p><b>PDF나 GP의 마디 진행을 바꾸려면?</b><br>PC 앱 3.6.2 이상에서 원본 PDF나 GP를 여세요. <b>악보 사전 분석 → 마디 진행</b>에서 고정 BPM이나 전체 길이 맞춤을 고를 수 있습니다. 기존 파일에서 반복이나 코다 이동이 빠졌다면 원본을 다시 분석하세요. <b>시간표 · 보정</b>에서 연주 순서와 시작 싱크를 확인한 뒤 새 .magic 파일을 저장해 여기서 여세요. GP 슬라이드와 붙임줄이 빠진 예전 파일은 PC 앱 4.2.0 이상에서 GP 원본을 열고 .magic으로 다시 저장하세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p>
+<p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
+<p id="offline" class="small">오프라인 준비 상태 확인 중…</p><p class="small"><a href="LICENSE">GPL-3.0</a> · <a href="THIRD_PARTY_NOTICES.md">오픈소스 안내</a></p>
+</div>
+<div role="tabpanel" id="audioPanel" aria-labelledby="tabAudio" hidden>
 <section class="card audio-choice" id="audioChoice" aria-busy="false" hidden>
 <div class="audio-choice-heading"><label for="audioVariant" class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>재생 음원</label><span id="audioVariantCount" class="small"></span></div>
 <p id="audioBundleSummary" class="small"></p>
@@ -659,14 +688,15 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 <div>음원을 바꾸면 현재 위치에서 일시정지합니다. 재생 또는 합주 준비를 다시 누르세요. 연주할 파트는 악보에서 따로 고릅니다.</div>
 <p>PC에서 같은 원본 곡을 열고, 원하는 항목을 체크해 <b>체크한 음원 준비</b>를 누르세요. <b>.magic 저장</b>에서 함께 담을 분리 음원을 고르면 원곡도 자동으로 포함됩니다. 이전에 준비한 음원과 새 음원을 파일 하나로 저장한 뒤 여기서 여세요.</p><div id="audioOriginalNotice" class="small" hidden>이 파일에는 원곡이 없습니다. PC 3.0.5 이상에서 원본 곡을 열고 다시 저장하면 원곡도 함께 담깁니다. 현재 파일은 그대로 재생할 수 있습니다.</div></details>
 </section>
-
+<div id="audioEmpty" class="card">
+  <div class="section-title">재생 음원</div>
+  <p>파일을 열면 여기에 원곡과 함께 저장한 반주가 표시됩니다.</p>
+  <button id="chooseFile">파일 탭으로 이동</button>
+</div>
+</div>
+<div role="tabpanel" id="practicePanel" aria-labelledby="tabPractice" hidden>
 <section class="card" id="playerControls">
   <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg><span class="step">듣고 연습하기</span></div>
-  <div id="transportControls">
-<div class="transport"><button id="play" class="primary" disabled><span id="playLabel">재생</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-mark" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/><path class="pause-mark" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><button id="home" aria-label="처음으로" title="처음으로" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 5 8 12l11 7z"/></svg><span>처음으로</span></button><span id="clock">00:00 / 00:00</span></div>
-<input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="재생 위치" disabled></div>
-  <div class="jump"><button id="back" disabled><span>이전</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2.5v14H4zM20 5v14L8 12z"/></svg></button><label><input id="step" aria-label="건너뛸 마디 수" type="number" min="1" max="10000" value="1"><span>마디</span></label><button id="forward" disabled><span>다음</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5H20v14h-2.5zM4 5v14l12-7z"/></svg></button></div>
-  <hr>
   <div class="row"><label for="speed">재생 속도</label><strong id="speedText">1.00×</strong><button id="speedReset"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>원래 속도</button></div>
 <input id="speed" type="range" min="25" max="200" value="100" aria-label="재생 속도">
   <div class="row key-row"><label for="key">반주 키</label><select id="key"></select><span id="keyText">원곡</span></div><p class="small">속도를 바꿔도 음정은 유지됩니다. 반주 음정은 키로 조절하세요.</p>
@@ -683,7 +713,8 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
   <label><input id="loop" type="checkbox" disabled> 마디 구간 반복</label>
 <div class="range-pair"><label>시작 마디<select id="loopStart" disabled></select></label><label>끝 마디<select id="loopEnd" disabled></select></label></div>
 <label><input id="loopCount" type="checkbox"> 반복할 때마다 드럼 카운트</label><p class="small">끝 마디까지 포함합니다. 도돌이표의 각 회차를 따로 고를 수 있습니다.</p></section>
-<details id="ensemblePanel" class="card ensemble"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>Session 모드 · 함께 연습하기</summary>
+</div>
+<section id="ensemblePanel" role="tabpanel" aria-labelledby="tabSession" hidden class="card ensemble"><div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 20a7 5 0 0 1 14 0m0-15a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5"/></svg>Session 모드 · 함께 연습하기</div>
 <div class="session-setup"><p>같은 원곡의 반주를 함께 재생하고, 악보는 각자 고릅니다.</p>
 <div class="mode-tabs" role="group" aria-label="합주 모드"><button id="leaderMode" aria-pressed="false">리더 모드 켜기</button><button id="memberMode" aria-pressed="false">멤버 모드 켜기</button></div>
 <p id="ensembleStatus" class="ensemble-state" role="status">합주 모드 꺼짐 · 혼자 연습할 수 있습니다.</p>
@@ -695,12 +726,8 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 <button id="ensembleReady" class="primary" hidden>합주 준비</button>
 <ul id="members"></ul>
 <p id="ensembleRules" class="small" hidden>재생·일시정지·마디 이동은 리더만 조작합니다. 속도·키·반복 설정은 리더가 일시정지한 뒤 바꿉니다. 각자 파트·화면·음량·메트로놈 켜기는 자유롭게 고릅니다.</p>
-<p class="small">공유 버튼을 누른 파일만 중계 서버로 전송합니다. 방 종료 시 삭제됩니다. 각자 파일을 열면 전송하지 않습니다. 합주 중에는 화면을 켜 두세요.</p></details>
-<details class="help card"><summary class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>처음 사용하시나요?</summary><p>컴퓨터의 Magic-Instrumental에서 반주와 악보 분석을 마친 뒤 ‘.magic 저장’을 누르세요. AirDrop·파일 전송으로 가져와 여기서 엽니다.</p><p>컴퓨터에서 준비할 악보로는 Guitar Pro 원본(.gp3, .gp4, .gp5)을 권장합니다. 음표와 마디를 직접 읽고 연습할 파트를 고를 수 있습니다. 이 웹 재생기에서는 컴퓨터에서 저장한 .magic 파일을 여세요.</p>
-<p><b>.magic의 마디 진행을 고정 BPM으로 바꾸려면?</b><br>PC 앱 3.6.1 이상에서 .magic을 열고 ‘시간표 · 보정’ 옆 <b>고정 BPM</b>을 누르세요. 새 복사본을 저장해 여기서 열면 변경된 시간표로 재생됩니다.</p>
-<p><b>PDF나 GP의 마디 진행을 바꾸려면?</b><br>PC 앱 3.6.2 이상에서 원본 PDF나 GP를 여세요. <b>악보 사전 분석 → 마디 진행</b>에서 고정 BPM이나 전체 길이 맞춤을 고를 수 있습니다. 기존 파일에서 반복이나 코다 이동이 빠졌다면 원본을 다시 분석하세요. <b>시간표 · 보정</b>에서 연주 순서와 시작 싱크를 확인한 뒤 새 .magic 파일을 저장해 여기서 여세요. 이전 GP 악보의 쪽번호 옆 글자가 깨질 때도 원본에서 다시 저장하세요.</p><p>iPad의 Safari·Chrome 또는 Android의 Chrome에서 이 웹주소를 열고 ‘.magic 파일 열기’를 누르세요. 파일 이름을 바꾸거나 압축을 풀 필요가 없습니다.</p>
-<p><b>홈 화면에서 앱처럼 열기</b><br>iPad Safari: 공유 → 홈 화면에 추가(필요하면 ‘더 보기’) → ‘웹 앱으로 열기’가 보이면 켜기 → 추가.<br>iPad Chrome: 공유 → 홈 화면에 추가 → 추가. 항목이 없으면 Safari에서 같은 주소를 여세요.<br>Android Chrome: 메뉴(⋮) → 설치 및 바로가기 만들기 → 설치. 버전에 따라 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 표시됩니다.</p><p>홈 화면의 Magic Player를 온라인에서 한 번 열고 ‘오프라인 준비 완료’를 확인하세요. 그 뒤에는 기기에 저장한 .magic 파일을 인터넷 없이 열 수 있습니다. Session은 인터넷 연결이 필요합니다.</p><p>새 버전은 앱 실행·화면 복귀·온라인 복귀 때 확인합니다. 아래 ‘업데이트 확인’으로 직접 확인할 수도 있습니다. 새 버전 안내가 나오면 연습과 Session을 마친 뒤 ‘업데이트 적용 · 다시 열기’를 누르세요. 현재 파일은 다시 선택해야 합니다. 업데이트 때문에 재생 중에 자동으로 화면을 다시 열지는 않습니다.</p><p>연습 중에는 이 화면을 켜 두세요. 다른 앱으로 이동하면 일시정지됩니다. 음원과 악보는 정당한 권한을 가진 자료를 직접 준비해 주세요.</p></details>
-<p id="offline" class="small">오프라인 준비 상태 확인 중…</p><p class="small"><a href="LICENSE">GPL-3.0</a> · <a href="THIRD_PARTY_NOTICES.md">오픈소스 안내</a></p>
+<p class="small">공유 버튼을 누른 파일만 중계 서버로 전송합니다. 방 종료 시 삭제됩니다. 각자 파일을 열면 전송하지 않습니다. 합주 중에는 화면을 켜 두세요.</p>
+</section>
 </aside>
 <section class="score-area" id="scoreArea">
 <div id="floatingTransport" role="group" aria-label="악보 재생 조절" hidden></div>
@@ -760,7 +787,7 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 <dialog id="headerGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription">
 <div id="guideSpotlight" aria-hidden="true"></div>
 <div class="guide-card"><span class="step">처음 오셨나요?</span><h2 id="guideTitle">연습 옵션은 여기서 여닫아요</h2>
-<p id="guideDescription">로고 왼쪽 버튼으로 연습 옵션을 접거나 펼칠 수 있어요. 옵션을 숨기거나 악보 화면을 채우면 악보 위에서 마디를 옮기고 재생을 조절할 수 있어요.<br><br><b>팔레트 옆 톱니바퀴</b>를 눌러 플로팅 버튼의 위치와 투명도를 바꿔 보세요.</p>
+<p id="guideDescription">파일·음원·연습·합주 탭에서 원하는 기능을 고르세요. 로고 왼쪽 버튼으로 옵션을 접거나 악보 화면을 채우면 악보 위에서 재생과 마디 이동을 조절할 수 있어요.<br><br><b>팔레트 옆 톱니바퀴</b>를 눌러 플로팅 버튼의 위치와 투명도를 바꿔 보세요.</p>
 <button id="guideDone" class="primary" type="button" autofocus>알겠어요</button></div>
 </dialog>
 <nav id="scrollControls" class="scroll-controls" aria-label="화면과 악보 스크롤">
@@ -2862,27 +2889,75 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   if (persist) {
     try { localStorage.setItem('magic-options-visible', String(visible)); } catch (_) {}
   }
-  if (movedFocus) active.focus({preventScroll: true});
-  else if (hiddenFocus) $('optionsToggle').focus({preventScroll: true});
+  if (movedFocus && active.getClientRects().length) active.focus({preventScroll: true});
+  else if (movedFocus || hiddenFocus) $('optionsToggle').focus({preventScroll: true});
   // Fit before recentering, so observers cannot introduce a second layout jump.
   fitScoreViewport();
   resizePaper();
+  syncScrollControls();
 }
 function updateOptionsToggle(visible) {
   const action = visible ? '옵션 숨기기' : '옵션 펼치기';
   $('optionsToggle').setAttribute('aria-label', action);
   $('optionsToggle').title = action;
   $('optionsToggle').setAttribute('aria-expanded', String(visible));
+  $('sessionRoom').setAttribute('aria-expanded', String(visible && !$('ensemblePanel').hidden));
 }
 $('optionsToggle').onclick = () => {
   const open = scoreExpanded || $('optionsSidebar').hidden;
   if (scoreExpanded) expandScore(false);
   setOptionsVisible(open);
 };
-document.querySelector('.practice-links a[href="#playerControls"]').onclick = () => setOptionsVisible(true);
+const optionBar = document.querySelector('.option-tabs');
+const optionTabs = Array.from(optionBar.querySelectorAll('[role=tab]'));
+function selectOption(tab, reveal = false) {
+  if (tab.hidden) return;
+  for (const button of optionTabs) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    $(button.getAttribute('aria-controls')).hidden = !selected;
+  }
+  updateOptionsToggle(!scoreExpanded && !$('optionsSidebar').hidden);
+  if (reveal) {
+    // 긴 메뉴 끝에서도 새 메뉴의 첫 줄이 고정 탭 밑으로 가려지지 않게 한다.
+    const panel = $(tab.getAttribute('aria-controls'));
+    const top = panel.getBoundingClientRect().top;
+    const inset = parseFloat(getComputedStyle(optionBar).top) || 0;
+    const gap = parseFloat(getComputedStyle($('optionsSidebar')).rowGap);
+    const start = top - optionBar.offsetHeight - gap;
+    if (start < inset || top > innerHeight - 160) window.scrollBy(0, start - inset);
+  }
+}
+for (const tab of optionTabs) {
+  tab.onclick = () => selectOption(tab, true);
+  tab.onkeydown = event => {
+    const tabs = optionTabs.filter(button => !button.hidden);
+    const index = tabs.indexOf(tab);
+    const next = {ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectOption(tabs[next], true);
+    tabs[next].focus({preventScroll: true});
+  };
+}
+$('chooseFile').onclick = () => {
+  selectOption($('tabFile'), true);
+  $('tabFile').focus();
+};
+document.querySelector('.practice-links a[href="#playerControls"]').onclick = event => {
+  event.preventDefault();
+  setOptionsVisible(true);
+  selectOption($('tabPractice'));
+  $('optionsSidebar').scrollIntoView({block: 'start'});
+};
 let optionsVisible = true;
 try { optionsVisible = localStorage.getItem('magic-options-visible') !== 'false'; } catch (_) {}
-if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) optionsVisible = true;
+if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) {
+  optionsVisible = true;
+  selectOption($('tabSession'));
+}
 setOptionsVisible(optionsVisible, {persist: false});
 const themeDefaults = {
   light: {foreground:'#192438',background:'#f3f5f9'},
@@ -3423,8 +3498,7 @@ class Ensemble {
       $('relayURL').value = sitesOrigin;
       try { localStorage.removeItem('magic-relay'); } catch (_) {}
     };
-    if (location.hash === '#ensemble') $('ensemblePanel').open = true;
-    if (query.has('join')) { $('inviteCode').value = query.get('join'); $('ensemblePanel').open = true; }
+    if (query.has('join')) $('inviteCode').value = query.get('join');
     $('leaderMode').onclick = () => this.role === 'leader' ? this.leave() : this.connect('leader').catch(e => this.error(e));
     $('memberMode').onclick = () => this.role === 'member' ? this.leave() : this.connect('member').catch(e => this.error(e));
     $('ensembleReady').onclick = () => this.prepare().catch(e => this.error(e));
@@ -3446,10 +3520,9 @@ class Ensemble {
     });
     $('sessionPrepare').onclick = () => this.prepare().catch(e => this.error(e));
     $('sessionRoom').onclick = () => {
-      const open = $('optionsSidebar').hidden || !document.body.classList.contains('room-open');
-      if (open) setOptionsVisible(true);
-      document.body.classList.toggle('room-open', open);
-      if (open) $('ensemblePanel').scrollIntoView({block: 'nearest'});
+      const open = $('optionsSidebar').hidden || $('ensemblePanel').hidden;
+      if ($('optionsSidebar').hidden) setOptionsVisible(true);
+      selectOption(open ? $('tabSession') : $('tabFile'), true);
     };
     $('sessionVolume').oninput = () => { $('volume').value = $('sessionVolume').value; $('volume').oninput(); };
     this.bindTransport(); this.update();
@@ -3494,7 +3567,7 @@ class Ensemble {
       const data = sites ? await sessionRequest({...body, type:role === 'leader' ? 'create' : 'join'}) :
         await this.api(role === 'leader' ? '/api/rooms' : '/api/join', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r=>r.json());
       if (generation !== this.generation) return;
-      document.body.classList.add('room-open');
+      selectOption($('tabFile'), !$('optionsSidebar').hidden && !scoreExpanded);
       this.role = role; this.code = data.code; this.auth = data.token; this.expectedMedia = data.media;
       this.status('');
       this.samples = []; this.probes.clear(); this.seq = 0; this.remoteState = null;
@@ -3527,7 +3600,7 @@ class Ensemble {
     this.role = ''; this.auth = ''; this.code = ''; this.prepared = false;
     this.pending = null; this.remoteState = null; this.peers = []; this.shared = false;
     this.busy = this.uploading = this.preparing = this.wantsReady = false; this.downloadTask = null;
-    document.body.classList.remove('room-open');
+    selectOption($('tabFile'));
     $('members').replaceChildren();
     $('inviteQR').removeAttribute('src'); $('inviteLink').removeAttribute('href');
     $('inviteCode').value = '';
@@ -3583,7 +3656,8 @@ class Ensemble {
       requireMagic(media.source === this.expectedMedia.source && Math.abs(media.duration - this.expectedMedia.duration) < .05, '리더와 같은 원곡 음원으로 만든 .magic 파일을 열어 주세요. 악보·파트는 달라도 됩니다.');
       this.wantsReady = true;
       setStatus(archive.timing.reviewed ? '반주 준비 완료 · 합주를 기다립니다.' : '반주 준비 완료 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
-      document.body.classList.remove('room-open'); window.scrollTo(0,0); $('linked').checked = true;
+      if (!$('ensemblePanel').hidden) selectOption($('tabFile'));
+      window.scrollTo(0,0); $('linked').checked = true;
       this.status(this.site ? '기기 간 시간을 맞추고 있습니다.' : ''); this.syncReady();
     } finally {
       if (generation === this.generation) { this.preparing = false; this.update(); }
@@ -3780,7 +3854,7 @@ class Ensemble {
     $('sessionOpenFile').hidden = !member;
     $('sessionFile').disabled = this.busy || !!this.downloadTask || this.preparing || loading;
     $('sessionVolumeLabel').hidden = !member;
-    if (active) $('ensemblePanel').open = true;
+    $('tabPractice').hidden = member;
     setText($('leaderMode'), leader ? '리더 켜짐 · 끄기' : '리더 모드 켜기');
     setText($('memberMode'), member ? '멤버 켜짐 · 끄기' : '멤버 모드 켜기');
     $('leaderMode').setAttribute('aria-pressed',String(leader)); $('memberMode').setAttribute('aria-pressed',String(member));
