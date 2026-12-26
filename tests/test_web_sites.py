@@ -70,6 +70,7 @@ def test_join_ignores_retired_relay_and_probes_only_sites(page, web_url, mock_si
     page.goto(web_url + fragment)
     page.reload()
     player_tests.wait_for_player_install(page)
+    assert page.locator("#ensemblePanel").is_visible()
     assert page.locator("#relayURL").input_value() == SITES
     assert page.evaluate("localStorage.getItem('magic-relay')") != RETIRED
     if origin == "link":
@@ -97,8 +98,8 @@ def test_custom_relay_can_be_reset_without_connecting(page, web_url, mock_sites)
     page.reload()
     player_tests.wait_for_player_install(page)
     mock_sites()
-    page.locator("#ensemblePanel > summary").click()
-    page.locator("#relayURL").evaluate("field => field.closest('details').open = true")
+    page.locator("#tabSession").click()
+    page.locator(".session-setup details > summary").click()
     assert page.locator("#relayURL").input_value() == custom
     page.locator("#resetRelay").click()
     assert page.locator("#relayURL").input_value() == SITES
@@ -108,11 +109,11 @@ def test_custom_relay_can_be_reset_without_connecting(page, web_url, mock_sites)
 
 def test_rejected_manual_address_never_connects_to_the_retired_host(page, mock_sites):
     mock_sites()
-    page.evaluate("""url => {
-      $('relayURL').value = url;
-      $('inviteCode').value = 'ABCD2345';
-      $('memberMode').click();
-    }""", RETIRED)
+    page.locator("#tabSession").click()
+    page.locator(".session-setup details > summary").click()
+    page.locator("#relayURL").fill(RETIRED)
+    page.locator("#inviteCode").fill(CODE)
+    page.locator("#memberMode").click()
     page.wait_for_function("!ensemble.busy")
     assert "이전 중계 주소" in page.locator("#ensembleStatus").text_content()
     assert not page.evaluate("messages")

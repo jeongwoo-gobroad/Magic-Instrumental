@@ -453,7 +453,7 @@ def test_session_pending_audio_and_late_play_block_apply(
     page.evaluate("releaseFileRead()")
     page.wait_for_function("!MagicPlayer.state().loading", timeout=45000)
     assert page.evaluate("MagicPlayer.state().ready")
-    page.locator("#ensemblePanel").evaluate("element => element.open = true")
+    page.locator("#tabSession").click()
     page.locator("#relayURL").evaluate("(element, url) => element.value = url", update_relay_url)
     page.locator("#leaderMode").click()
     page.wait_for_function("MagicEnsemble.state().role === 'leader'")

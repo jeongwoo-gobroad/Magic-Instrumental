@@ -136,6 +136,12 @@ def watch_decoding(page):
     }""")
 
 
+def open_audio_choices(page, path):
+    open_study(page, path)
+    page.locator("#tabAudio").click()
+    assert page.locator("#audioChoice").is_visible()
+
+
 def select_variant(page, identifier):
     page.locator("#audioVariant").select_option(identifier)
     page.wait_for_function("!MagicPlayer.state().loading", timeout=45000)
@@ -162,10 +168,9 @@ def assert_tone(page, target):
                                         ("gp", "mp3"), ("gp", "wav")])
 def test_select_audio_lazily_preserves_score_clock_and_settings(page, variant_files, kind, codec):
     watch_decoding(page)
-    open_study(page, variant_files[f"{kind}_{codec}"])
+    open_audio_choices(page, variant_files[f"{kind}_{codec}"])
     assert page.evaluate("MagicPlayer.archive().manifest.version") == 4
     assert page.evaluate("window.decodeCalls") == 1
-    assert page.locator("#audioChoice").is_visible()
     assert page.locator("#audioVariantCount").inner_text() == "파일에 저장된 음원 2개"
     assert page.locator("#audioVariant").is_enabled()
     assert "이 파일에 저장된 음원만" in page.locator("#audioVariantScope").inner_text()
@@ -177,6 +182,7 @@ def test_select_audio_lazily_preserves_score_clock_and_settings(page, variant_fi
         page.locator("#partSelect").select_option("1")
         page.wait_for_function("MagicPlayer.archive().activePart.track === 1 && "
                                "!document.getElementById('partSelect').disabled")
+    page.locator("#tabPractice").click()
     page.locator("#key").select_option("2")
     page.locator("#speed").fill("150")
     page.locator("#loopStart").select_option("2")
@@ -238,10 +244,13 @@ def test_select_audio_lazily_preserves_score_clock_and_settings(page, variant_fi
     page.locator('.practice-links a[href="#playerControls"]').click()
     assert page.locator("#optionsSidebar").is_visible()
     assert page.locator("#optionsToggle").get_attribute("aria-expanded") == "true"
-    assert page.locator("#playerControls").bounding_box()["y"] < 5
+    assert abs(page.locator("#optionsSidebar").bounding_box()["y"]) < 5
+    assert page.locator("#playerControls").is_visible()
     assert page.evaluate("""originalControls.every((control, index) =>
       control === document.getElementById(['play', 'audioVariant', 'seek'][index]))""")
-    assert page.locator("#playerControls #play").is_visible()
+    assert page.locator("#transportControls #play").is_visible()
+    page.locator("#tabAudio").click()
+    assert page.locator("#optionsSidebar #audioVariant").is_visible()
     assert page.locator("#optionsSidebar #audioVariant").input_value() == "guitar"
 
 
@@ -259,7 +268,7 @@ def test_combined_removals_play_one_actual_mix_and_preserve_practice(
         lambda manifest: manifest["audio_variants"][2].update(label="보컬 + 기타 없는 반주"),
     )
     watch_decoding(page)
-    open_study(page, legacy_label)
+    open_audio_choices(page, legacy_label)
     assert page.evaluate("MagicPlayer.archive().manifest.version") == 5
     assert page.locator("#audioVariant").input_value() == "no_vocals_guitar"
     assert page.locator('#audioVariant option[value="no_vocals_guitar"]').inner_text() == (
@@ -291,6 +300,7 @@ def test_combined_removals_play_one_actual_mix_and_preserve_practice(
     observed = amplitudes()
     assert observed[0] < .003
     assert observed[1:] == pytest.approx([.12, .12], abs=.02)
+    page.locator("#tabPractice").click()
     page.locator("#key").select_option("2")
     page.locator("#speed").fill("125")
     page.locator("#loopStart").select_option("2")
@@ -330,7 +340,7 @@ def test_legacy_individual_removals_offer_reexport_guidance_without_fabricating_
     page, combined_files,
 ):
     watch_decoding(page)
-    open_study(page, combined_files["legacy_individuals"])
+    open_audio_choices(page, combined_files["legacy_individuals"])
     assert page.evaluate("MagicPlayer.archive().manifest.version") == 4
     assert page.locator("#audioVariant option").evaluate_all(
         "options => options.map(option => option.value)"
@@ -355,7 +365,7 @@ def test_corrupt_combination_keeps_previous_individual_audio(page, combined_file
         manifest["audio"] = deepcopy(manifest["audio_variants"][0]["audio"])
 
     rewrite_bundle(source, target, choose_individual, (name, bytes(damaged)))
-    open_study(page, target)
+    open_audio_choices(page, target)
     page.evaluate("MagicPlayer.seek(5, false)")
     page.locator("#audioVariant").select_option("no_vocals_guitar")
     page.wait_for_function("!MagicPlayer.state().loading")
@@ -477,8 +487,7 @@ def test_combined_archive_reader_rejects_ambiguous_or_inconsistent_targets(
 def test_single_available_audio_and_options_preference_survive_reload_and_blocked_storage(
     page, variant_files,
 ):
-    open_study(page, variant_files["single_guitar"])
-    assert page.locator("#audioChoice").is_visible()
+    open_audio_choices(page, variant_files["single_guitar"])
     assert page.locator("#audioVariantCount").inner_text() == "파일에 저장된 음원 1개"
     assert page.locator("#audioVariant option").count() == 1
     assert page.locator("#audioVariant").input_value() == "guitar"
@@ -526,7 +535,7 @@ def test_single_available_audio_and_options_preference_survive_reload_and_blocke
     assert page.locator("#optionsSidebar").is_visible()
     assert page.locator("#optionsSidebar #audioVariant").input_value() == "guitar"
     assert page.locator("#audioVariant").is_disabled()
-    open_study(page, variant_files["single_original"])
+    open_audio_choices(page, variant_files["single_original"])
     assert page.locator("#audioVariant option").count() == 1
     assert page.locator("#audioVariant").input_value() == "original"
     assert page.locator("#audioVariant").is_disabled()
@@ -543,7 +552,7 @@ def test_audio_choices_follow_current_file_and_pending_selection(page, variant_f
     assert page.locator("#audioVariant").is_disabled()
     assert choices.count() == 0
     watch_decoding(page)
-    open_study(page, variant_files["pdf_wav"])
+    open_audio_choices(page, variant_files["pdf_wav"])
     assert choices.evaluate_all("items => items.map(item => item.value)") == [
         "no_vocals", "guitar",
     ]
@@ -583,14 +592,17 @@ def test_audio_choices_follow_current_file_and_pending_selection(page, variant_f
     assert not page.evaluate("MagicPlayer.state().playing")
     assert page.evaluate("window.decodeCalls") == 2
 
-    open_study(page, variant_files["single_guitar"])
+    page.locator("#tabFile").click()
+    open_audio_choices(page, variant_files["single_guitar"])
     assert choices.evaluate_all("items => items.map(item => item.value)") == ["guitar"]
     assert page.locator("#audioVariant").is_disabled()
     assert page.locator("#play").is_enabled()
     broken = tmp_path / "unavailable.magic"
     broken.write_bytes(b"not a practice archive")
+    page.locator("#tabFile").click()
     page.locator("#file").set_input_files(broken)
     page.wait_for_function("!MagicPlayer.state().loading")
+    page.locator("#tabAudio").click()
     assert page.locator("#audioChoice").is_hidden()
     assert page.locator("#audioVariant").is_disabled()
     assert choices.count() == 0
@@ -600,7 +612,8 @@ def test_audio_choices_follow_current_file_and_pending_selection(page, variant_f
     assert page.locator("#audioBundleSummary").inner_text() == ""
     assert page.locator("#audioOriginal").is_hidden()
     assert page.locator("#audioOriginalNotice").is_hidden()
-    open_study(page, variant_files["pdf_wav"])
+    page.locator("#tabFile").click()
+    open_audio_choices(page, variant_files["pdf_wav"])
     assert choices.count() == 2
     assert page.locator("#audioVariant").is_enabled()
 
@@ -610,7 +623,7 @@ def test_fifteen_options_keep_piano_keys_and_synth_distinct_and_decode_lazily(
 ):
     archive, frequencies = all_options_file
     watch_decoding(page)
-    open_study(page, archive)
+    open_audio_choices(page, archive)
     assert page.locator("#audioVariant option").count() == 15
     assert page.locator("#audioVariant optgroup").evaluate_all(
         "groups => groups.map(group => group.label)"
@@ -722,7 +735,7 @@ def test_recorded_common_gain_is_not_applied_to_embedded_samples_again(
 ):
     destination = tmp_path / "recorded-gain.magic"
     rewrite_bundle(variant_files["pdf_wav"], destination, lambda m: m.update(audio_gain=.4))
-    open_study(page, destination)
+    open_audio_choices(page, destination)
 
     def peak():
         return page.evaluate("""() => decodedAudio.getChannelData(0).reduce(
@@ -808,7 +821,7 @@ def test_corrupt_unselected_audio_is_lazy_and_keeps_working_version(
 
 
 def test_native_decode_failure_retains_previous_worklet_and_allows_retry(page, variant_files):
-    open_study(page, variant_files["pdf_mp3"])
+    open_audio_choices(page, variant_files["pdf_mp3"])
     attach_music_probe(page)
     page.locator("#play").click()
     page.wait_for_function("MagicPlayer.state().position > .3")
@@ -835,7 +848,7 @@ def test_native_decode_failure_retains_previous_worklet_and_allows_retry(page, v
 
 
 def test_late_audio_preparation_cannot_attach_previous_variant(page, variant_files):
-    open_study(page, variant_files["pdf_wav"])
+    open_audio_choices(page, variant_files["pdf_wav"])
     page.evaluate("""() => {
       const original = SignalsmithStretch;
       window.releasePreviousLatency = null;
@@ -883,7 +896,9 @@ def test_session_shared_variants_keep_identity_and_require_fresh_ready(
             participant.goto(web_url + "#ensemble")
             player_tests.dismiss_header_guide(participant)
             participant.locator("#relayURL").evaluate("(e,v) => e.value=v", relay_url)
+        leader.locator("#tabFile").click()
         open_study(leader, variant_files["gp_original"])
+        leader.locator("#tabSession").click()
         leader.locator("#leaderMode").click()
         leader.wait_for_function("MagicEnsemble.state().role === 'leader'")
         leader.locator("#shareFile").click()
@@ -897,11 +912,14 @@ def test_session_shared_variants_keep_identity_and_require_fresh_ready(
             member.locator("#getShared").click()
             diagnostic["waiting_for"] = "member file ready"
             member.wait_for_function("MagicPlayer.state().ready && !MagicPlayer.state().loading")
+        member.locator("#tabAudio").click()
         assert member.locator("#audioChoice").is_visible()
         assert member.locator("#playerControls").is_hidden()
+        assert member.locator("#transportControls").is_hidden()
         member.locator("#partSelect").select_option("1")
         member.wait_for_function("MagicPlayer.archive().activePart.track === 1 && "
                                  "!document.getElementById('partSelect').disabled")
+        member.locator("#tabFile").click()
         for participant in (leader, member):
             assert participant.locator("#sessionSong").is_visible()
             assert participant.locator("#soloFile").is_hidden()
@@ -969,7 +987,9 @@ def test_session_shares_combined_mix_and_requires_ready_after_switch(
             player_tests.dismiss_header_guide(participant)
             participant.locator("#relayURL").evaluate("(element, value) => element.value=value",
                                                      relay_url)
+        leader.locator("#tabFile").click()
         open_study(leader, combined_files["gp_mp3"])
+        leader.locator("#tabSession").click()
         leader.locator("#leaderMode").click()
         leader.wait_for_function("MagicEnsemble.state().role === 'leader'")
         assert not leader.locator("#shareFile").is_disabled()
@@ -984,6 +1004,7 @@ def test_session_shares_combined_mix_and_requires_ready_after_switch(
             member.locator("#getShared").click()
             diagnostic["waiting_for"] = "member file ready"
             member.wait_for_function("MagicPlayer.state().ready && !MagicPlayer.state().loading")
+        member.locator("#tabAudio").click()
         assert member.locator("#audioVariant").input_value() == "no_vocals_guitar"
         assert member.evaluate("MagicPlayer.archive().parts.length") == 2
         select_variant(member, "no_guitar")

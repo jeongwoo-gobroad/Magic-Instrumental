@@ -2,7 +2,8 @@
 
 ## 4.2.0 · Guitar techniques and per-song score reset
 
-- Choose **음원**, **분리**, **연습** or **저장** to display one group of tools. Each tab retains its settings and scroll position. When the tabs have focus, use the left and right arrow keys to switch.
+- On desktop, choose **음원**, **분리**, **연습** or **저장** to display one group of tools. Each tab retains its settings and scroll position. When the tabs have focus, use the left and right arrow keys to switch.
+- The web player groups controls under **파일** (open a practice file), **음원** (choose a mix), **연습** (speed, key, volume, count-in and loops) and **합주** (Session). The transport stays above the tabs. During a Session the leader controls playback.
 - Open the original GP3/4/5 file for slide direction, legato, hammer-ons, pull-offs, bends, grace notes, muted notes, ties and section names. Layout and complex effects can differ from a dedicated viewer. For an exact printed layout use a PDF exported by that viewer.
 - Review the timing and export a new **.magic** from the **저장** tab for the web player. Existing archives keep their original images. Handwriting stays with its original page layout.
 - **악보 초기화** in the desktop score tools disconnects the current song, clears the preview and starts a fresh analysis history for every part. It keeps the original score and audio, mixes, ink and old timing files. Reconnect explicitly with **PDF / GP 열기** or **다시 찾기**. Imported archives are unaffected.

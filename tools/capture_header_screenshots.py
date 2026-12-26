@@ -46,6 +46,7 @@ def capture():
                     page.locator("#file").set_input_files(bundle)
                     page.wait_for_function("MagicPlayer.state().ready")
                     page.evaluate("MagicPlayer.seek(14,false)")
+                    page.locator("#tabPractice").click()
                     page.locator("#speed").fill("75")
                     page.locator("#speed").dispatch_event("change")
                     page.evaluate("document.activeElement.blur(); window.scrollTo(0,0)")

@@ -225,7 +225,7 @@ def test_floating_buttons_work_in_both_views_and_keep_preferences(page, floating
     page.keyboard.press("Escape")
     assert bar.is_visible() and page.locator("#zoom").input_value() == "0.9"
     page.locator("#optionsToggle").click()
-    assert bar.is_hidden() and page.locator("#playerControls #play").is_visible()
+    assert bar.is_hidden() and page.locator("#transportControls #play").is_visible()
     assert page.locator("#home").is_visible()
     page.locator("#scoreExpand").click()
     page.locator("#play").click()

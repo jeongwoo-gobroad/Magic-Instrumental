@@ -203,8 +203,7 @@ class Ensemble {
       $('relayURL').value = sitesOrigin;
       try { localStorage.removeItem('magic-relay'); } catch (_) {}
     };
-    if (location.hash === '#ensemble') $('ensemblePanel').open = true;
-    if (query.has('join')) { $('inviteCode').value = query.get('join'); $('ensemblePanel').open = true; }
+    if (query.has('join')) $('inviteCode').value = query.get('join');
     $('leaderMode').onclick = () => this.role === 'leader' ? this.leave() : this.connect('leader').catch(e => this.error(e));
     $('memberMode').onclick = () => this.role === 'member' ? this.leave() : this.connect('member').catch(e => this.error(e));
     $('ensembleReady').onclick = () => this.prepare().catch(e => this.error(e));
@@ -226,10 +225,9 @@ class Ensemble {
     });
     $('sessionPrepare').onclick = () => this.prepare().catch(e => this.error(e));
     $('sessionRoom').onclick = () => {
-      const open = $('optionsSidebar').hidden || !document.body.classList.contains('room-open');
-      if (open) setOptionsVisible(true);
-      document.body.classList.toggle('room-open', open);
-      if (open) $('ensemblePanel').scrollIntoView({block: 'nearest'});
+      const open = $('optionsSidebar').hidden || $('ensemblePanel').hidden;
+      if ($('optionsSidebar').hidden) setOptionsVisible(true);
+      selectOption(open ? $('tabSession') : $('tabFile'), true);
     };
     $('sessionVolume').oninput = () => { $('volume').value = $('sessionVolume').value; $('volume').oninput(); };
     this.bindTransport(); this.update();
@@ -274,7 +272,7 @@ class Ensemble {
       const data = sites ? await sessionRequest({...body, type:role === 'leader' ? 'create' : 'join'}) :
         await this.api(role === 'leader' ? '/api/rooms' : '/api/join', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r=>r.json());
       if (generation !== this.generation) return;
-      document.body.classList.add('room-open');
+      selectOption($('tabFile'), !$('optionsSidebar').hidden && !scoreExpanded);
       this.role = role; this.code = data.code; this.auth = data.token; this.expectedMedia = data.media;
       this.status('');
       this.samples = []; this.probes.clear(); this.seq = 0; this.remoteState = null;
@@ -307,7 +305,7 @@ class Ensemble {
     this.role = ''; this.auth = ''; this.code = ''; this.prepared = false;
     this.pending = null; this.remoteState = null; this.peers = []; this.shared = false;
     this.busy = this.uploading = this.preparing = this.wantsReady = false; this.downloadTask = null;
-    document.body.classList.remove('room-open');
+    selectOption($('tabFile'));
     $('members').replaceChildren();
     $('inviteQR').removeAttribute('src'); $('inviteLink').removeAttribute('href');
     $('inviteCode').value = '';
@@ -363,7 +361,8 @@ class Ensemble {
       requireMagic(media.source === this.expectedMedia.source && Math.abs(media.duration - this.expectedMedia.duration) < .05, '리더와 같은 원곡 음원으로 만든 .magic 파일을 열어 주세요. 악보·파트는 달라도 됩니다.');
       this.wantsReady = true;
       setStatus(archive.timing.reviewed ? '반주 준비 완료 · 합주를 기다립니다.' : '반주 준비 완료 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
-      document.body.classList.remove('room-open'); window.scrollTo(0,0); $('linked').checked = true;
+      if (!$('ensemblePanel').hidden) selectOption($('tabFile'));
+      window.scrollTo(0,0); $('linked').checked = true;
       this.status(this.site ? '기기 간 시간을 맞추고 있습니다.' : ''); this.syncReady();
     } finally {
       if (generation === this.generation) { this.preparing = false; this.update(); }
@@ -560,7 +559,7 @@ class Ensemble {
     $('sessionOpenFile').hidden = !member;
     $('sessionFile').disabled = this.busy || !!this.downloadTask || this.preparing || loading;
     $('sessionVolumeLabel').hidden = !member;
-    if (active) $('ensemblePanel').open = true;
+    $('tabPractice').hidden = member;
     setText($('leaderMode'), leader ? '리더 켜짐 · 끄기' : '리더 모드 켜기');
     setText($('memberMode'), member ? '멤버 켜짐 · 끄기' : '멤버 모드 켜기');
     $('leaderMode').setAttribute('aria-pressed',String(leader)); $('memberMode').setAttribute('aria-pressed',String(member));

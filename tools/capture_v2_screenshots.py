@@ -215,6 +215,7 @@ def capture(*, desktop_only=False, qa_dir=None):
                 page.locator("#file").set_input_files(bundle)
                 page.wait_for_function("MagicPlayer.state().ready")
                 page.evaluate("MagicPlayer.seek(6,false)")
+                page.locator("#tabPractice").click()
                 page.locator("#speed").fill("75")
                 page.locator("#speed").dispatch_event("change")
                 page.locator("#key").select_option("2")

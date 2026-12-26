@@ -122,8 +122,22 @@ def test_wheel_and_resize_keep_document_bottom_reachable(page, follow_files):
         assert before["footer"] <= height + 1
 
 
-def test_empty_score_slider_is_disabled(page):
+@pytest.mark.parametrize("tab", ["#tabFile", "#tabPractice"])
+def test_empty_score_slider_is_disabled(page, tab):
+    page.locator(tab).click()
+    # 옵션을 접자마자 End를 눌러도 이전 탭의 스크롤 길이를 쓰면 안 된다.
+    page.locator("#optionsToggle").evaluate("""button => {
+      button.addEventListener('click', () => {
+        const root = document.scrollingElement;
+        window.rangeAfterToggle = {
+          maximum: Number(document.getElementById('pageScroll').max),
+          bottom: root.scrollHeight - root.clientHeight,
+        };
+      }, {once: true});
+    }""")
     page.locator("#optionsToggle").click()
+    limits = page.evaluate("window.rangeAfterToggle")
+    assert limits["maximum"] == limits["bottom"] > 0
     page.locator("#pageScroll").press("End")
     wait_at_bottom(page, "page")
     page.wait_for_function("document.getElementById('scoreScroll').disabled")

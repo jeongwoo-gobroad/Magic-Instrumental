@@ -146,6 +146,7 @@ def test_stopped_audio_clock_preserves_song_and_retries(page, study_files):
     open_study(page, study_files["gp"])
     page.locator("#partSelect").select_option("1")
     page.wait_for_function("MagicPlayer.archive().activePart.track === 1")
+    page.locator("#tabPractice").click()
     page.locator("#speed").evaluate("""input => {
       input.value = '75';
       input.dispatchEvent(new Event('input', {bubbles: true}));
@@ -169,6 +170,7 @@ def test_stopped_audio_clock_preserves_song_and_retries(page, study_files):
     page.locator("#play").click()
     page.wait_for_function("document.getElementById('status').classList.contains('file-error')",
                            timeout=10000)
+    assert page.locator("#status").is_visible()
     assert "소리 출력이 멈췄습니다" in page.locator("#status").inner_text()
     page.wait_for_function("MagicPlayer.context().state === 'suspended'")
     assert page.evaluate("MagicPlayer.state().ready && !MagicPlayer.state().loading")

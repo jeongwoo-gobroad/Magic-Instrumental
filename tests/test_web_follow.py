@@ -332,6 +332,7 @@ def test_playback_flows_across_rows_pages_and_snaps_navigation(page, follow_file
     row = next(i for i in range(1, len(cues)) if cues[i]["page"] == cues[i - 1]["page"]
                and cues[i]["box"]["top"] > cues[i - 1]["box"]["top"] + 0.05)
     boundary = next(i for i in range(1, len(cues)) if cues[i]["page"] == cues[i - 1]["page"] + 1)
+    page.locator("#tabPractice").click()
     page.locator("#speed").fill("50")
     for index in (row, boundary):
         page.evaluate("t => MagicPlayer.seek(t, false)", cues[index]["start"] - 0.3)

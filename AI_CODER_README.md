@@ -4,6 +4,8 @@ Source version: **4.2.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` 
 
 ## v4.2.0 GP engraving, reset and sidebar tabs
 
+Web tabs show one of 파일, 음원, 연습 or 합주. Keep the shared transport above the tabs and move the original controls when folding the sidebar. Enter on 파일 except for Session links. Return to 파일 on connection, keep 연습 out of member keyboard navigation, and preserve the active tab during periodic Session updates. Verify mobile and keyboard navigation in `tests/test_web_tabs.py`.
+
 `guitar/gp_engraving.py` works only in the GP preparation worker. Keep the original parsed song, alignment MusicXML, conversion signature and audio pipeline unchanged. Render version 7 makes a separate display pass with written pitches for guitar/bass, explicit accidentals, staff ties, beams, sections, dead notes, grace notes and technique labels. Assign different XML IDs to the TAB copy and use Verovio's note boxes before removing them. Connect adjacent beats in the same voice and string, draw stubs across systems and label uncertain links. The renderer approximates complex effects and layout. The web app displays the same rasterized pages from new exports. Keep the original source and old exports untouched.
 
 `recover_gp_timeline` can copy a verified reviewed v6 plan (or v5 when there is no v6 result) into the v7 display cache. Validate the original XML, metadata, source and performed route including edited skips. Recompute page numbers and camera for changed geometry, retaining times, offset and order. Do not transplant ambiguous manual page changes or ink. Validate generated PDF, XML and expected page files before reusing a display.

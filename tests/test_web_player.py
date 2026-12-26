@@ -643,6 +643,7 @@ def test_mp3_marker_stays_at_cue_through_count_and_loop(page, study_files):
     page.locator("#bpm").fill("240")
     page.locator("#bpm").dispatch_event("change")
     page.locator(".metronome summary").click()
+    page.locator("#tabPractice").click()
     page.locator("#loopStart").select_option("2")
     page.locator("#loopEnd").select_option("2")
     page.locator("#loop").check()
@@ -800,9 +801,12 @@ def test_phone_file_and_score_navigation(page, study_files):
     assert file_button.bounding_box()["y"] < score.bounding_box()["y"]
     open_study(page, study_files["gp"])
     page.locator("#scoreImage").wait_for(state="visible")
-    for target in ("#playerControls", "#scoreArea"):
-        page.locator(f'.practice-links a[href="{target}"]').click()
-        assert page.locator(target).bounding_box()["y"] < 5
+    page.locator('.practice-links a[href="#playerControls"]').click()
+    assert page.locator("#tabPractice").get_attribute("aria-selected") == "true"
+    assert page.locator("#playerControls").is_visible()
+    assert abs(page.locator("#optionsSidebar").bounding_box()["y"]) < 5
+    page.locator('.practice-links a[href="#scoreArea"]').click()
+    assert abs(score.bounding_box()["y"]) < 5
     assert page.get_by_label("마디 강조", exact=True).is_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -933,6 +937,8 @@ def test_gp_opens_plays_pitch_rate_seeks_and_follows(page, study_files):
     page.locator("#seek").fill("3")
     page.wait_for_timeout(600)
     assert float(page.locator("#seek").input_value()) > 3.2
+    page.locator("#tabPractice").click()
+    assert page.evaluate("MagicPlayer.state().playing")
     page.locator("#speed").fill("50")
     page.wait_for_timeout(400)
     before = page.evaluate("MagicPlayer.state().position")
@@ -970,6 +976,7 @@ def test_pdf_count_loop_and_offline_reload(page, web_url, study_files):
     page.locator("#bpm").fill("240")
     page.locator("#bpm").dispatch_event("change")
     page.locator(".metronome summary").click()
+    page.locator("#tabPractice").click()
     page.locator("#count").check()
     page.locator("#loopStart").select_option("1")
     page.locator("#loopEnd").select_option("1")

@@ -4,7 +4,7 @@
 
 ## 4.2.0 악보와 탭 검증
 
-`tests/test_gp_engraving.py`에서 합성 GP5의 양방향 슬라이드와 기호를 확인하고, `RUN_WEB_TESTS=1`에서 `tests/test_web_player.py -k slides`로 WAV·MP3 파일의 실제 브라우저 표시와 파트 전환을 검사하세요. `test_score_start_sync.py`는 기존 보정본과 새 페이지의 대응을 검증합니다. `test_score_reset.py`는 확인·취소, 캐시 분리, 재연결과 원본 보호를 확인합니다. `test_desktop_workspace.py`에서 각 탭의 표시와 스크롤을 따로 검사합니다. 기존 바로가기 테스트는 실제 탭을 선택한 뒤 기능을 조작하세요.
+`tests/test_gp_engraving.py`에서 합성 GP5의 양방향 슬라이드와 기호를 확인하고, `RUN_WEB_TESTS=1`에서 `tests/test_web_player.py -k slides`로 WAV·MP3 파일의 실제 브라우저 표시와 파트 전환을 검사하세요. `test_score_start_sync.py`는 기존 보정본과 새 페이지의 대응을 검증합니다. `test_score_reset.py`는 확인·취소, 캐시 분리, 재연결과 원본 보호를 확인합니다. `test_desktop_workspace.py`에서 각 탭의 표시와 스크롤을 따로 검사합니다. 기존 바로가기 테스트는 실제 탭을 선택한 뒤 기능을 조작하세요. 웹은 `tests/test_web_tabs.py`로 기능별 탭, 키보드 이동, 작은 화면에서 긴 메뉴를 전환한 뒤의 위치와 입력값 복원을 확인합니다. 합주 초대와 멤버 조작 제한은 `tests/test_session_player.py`에서 확인합니다.
 
 ## 4.1.0 필기와 합주 검증
 

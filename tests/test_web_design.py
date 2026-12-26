@@ -17,6 +17,7 @@ def test_controls_fit_their_columns_and_count_label_stays_separate(page, width, 
     player_tests.wait_for_player_install(page)
     page.set_viewport_size({"width": width, "height": 844})
     page.evaluate("px => document.documentElement.style.fontSize = px + 'px'", font)
+    page.locator("#tabPractice").click()
     page.locator("#count").check()
     bars = page.get_by_role("combobox", name="시작 전 드럼 카운트 마디 수")
     bars.select_option("4")
@@ -29,10 +30,12 @@ def test_controls_fit_their_columns_and_count_label_stays_separate(page, width, 
       return select.height >= 44 && (aligned && select.left - text.right >= 10 ||
         select.top - text.bottom >= 6);
     }""")
-    assert page.evaluate("""() => [...document.querySelectorAll(
-      'aside, .card, .count-in, .jump, .range-pair, .score-toolbar, .app-header, button, label'
-    )].filter(el => el.clientWidth && !el.closest('details:not([open]) .header-popover'))
-      .every(el => el.scrollWidth <= el.clientWidth + 1)""")
+    for tab in ("#tabFile", "#tabAudio", "#tabSession", "#tabPractice"):
+        page.locator(tab).click()
+        assert page.evaluate("""() => [...document.querySelectorAll(
+          'aside, .card, .count-in, .jump, .range-pair, .score-toolbar, .app-header, button, label'
+        )].filter(el => el.clientWidth && !el.closest('details:not([open]) .header-popover'))
+          .every(el => el.scrollWidth <= el.clientWidth + 1)"""), tab
     page.locator("#optionsToggle").click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.locator("#floatSettings summary").evaluate("""el => {
@@ -41,6 +44,7 @@ def test_controls_fit_their_columns_and_count_label_stays_separate(page, width, 
         el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
     }""")
     page.locator("#optionsToggle").click()
+    assert bars.is_visible()
     assert bars.input_value() == "4"
     assert page.locator("#count").is_checked()
 

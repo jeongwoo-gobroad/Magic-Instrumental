@@ -52,7 +52,7 @@ def capture():
                     page.locator("#file").set_input_files(bundle)
                     page.wait_for_function("MagicPlayer.state().ready")
                     page.evaluate("chooseTheme('light')")
-                    page.locator("#ensemblePanel").evaluate("e => e.open=true")
+                    page.locator("#tabSession").click()
                     page.locator("#relayURL").evaluate("(e,v) => e.value=v", origin)
                     page.locator("#memberName").fill(name)
                 leader.locator("#leaderMode").click()

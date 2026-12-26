@@ -1004,27 +1004,75 @@ function setOptionsVisible(visible, {persist = true} = {}) {
   if (persist) {
     try { localStorage.setItem('magic-options-visible', String(visible)); } catch (_) {}
   }
-  if (movedFocus) active.focus({preventScroll: true});
-  else if (hiddenFocus) $('optionsToggle').focus({preventScroll: true});
+  if (movedFocus && active.getClientRects().length) active.focus({preventScroll: true});
+  else if (movedFocus || hiddenFocus) $('optionsToggle').focus({preventScroll: true});
   // Fit before recentering, so observers cannot introduce a second layout jump.
   fitScoreViewport();
   resizePaper();
+  syncScrollControls();
 }
 function updateOptionsToggle(visible) {
   const action = visible ? '옵션 숨기기' : '옵션 펼치기';
   $('optionsToggle').setAttribute('aria-label', action);
   $('optionsToggle').title = action;
   $('optionsToggle').setAttribute('aria-expanded', String(visible));
+  $('sessionRoom').setAttribute('aria-expanded', String(visible && !$('ensemblePanel').hidden));
 }
 $('optionsToggle').onclick = () => {
   const open = scoreExpanded || $('optionsSidebar').hidden;
   if (scoreExpanded) expandScore(false);
   setOptionsVisible(open);
 };
-document.querySelector('.practice-links a[href="#playerControls"]').onclick = () => setOptionsVisible(true);
+const optionBar = document.querySelector('.option-tabs');
+const optionTabs = Array.from(optionBar.querySelectorAll('[role=tab]'));
+function selectOption(tab, reveal = false) {
+  if (tab.hidden) return;
+  for (const button of optionTabs) {
+    const selected = button === tab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    $(button.getAttribute('aria-controls')).hidden = !selected;
+  }
+  updateOptionsToggle(!scoreExpanded && !$('optionsSidebar').hidden);
+  if (reveal) {
+    // 긴 메뉴 끝에서도 새 메뉴의 첫 줄이 고정 탭 밑으로 가려지지 않게 한다.
+    const panel = $(tab.getAttribute('aria-controls'));
+    const top = panel.getBoundingClientRect().top;
+    const inset = parseFloat(getComputedStyle(optionBar).top) || 0;
+    const gap = parseFloat(getComputedStyle($('optionsSidebar')).rowGap);
+    const start = top - optionBar.offsetHeight - gap;
+    if (start < inset || top > innerHeight - 160) window.scrollBy(0, start - inset);
+  }
+}
+for (const tab of optionTabs) {
+  tab.onclick = () => selectOption(tab, true);
+  tab.onkeydown = event => {
+    const tabs = optionTabs.filter(button => !button.hidden);
+    const index = tabs.indexOf(tab);
+    const next = {ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectOption(tabs[next], true);
+    tabs[next].focus({preventScroll: true});
+  };
+}
+$('chooseFile').onclick = () => {
+  selectOption($('tabFile'), true);
+  $('tabFile').focus();
+};
+document.querySelector('.practice-links a[href="#playerControls"]').onclick = event => {
+  event.preventDefault();
+  setOptionsVisible(true);
+  selectOption($('tabPractice'));
+  $('optionsSidebar').scrollIntoView({block: 'start'});
+};
 let optionsVisible = true;
 try { optionsVisible = localStorage.getItem('magic-options-visible') !== 'false'; } catch (_) {}
-if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) optionsVisible = true;
+if (location.hash === '#ensemble' || new URLSearchParams(location.hash.slice(1)).has('join')) {
+  optionsVisible = true;
+  selectOption($('tabSession'));
+}
 setOptionsVisible(optionsVisible, {persist: false});
 const themeDefaults = {
   light: {foreground:'#192438',background:'#f3f5f9'},
