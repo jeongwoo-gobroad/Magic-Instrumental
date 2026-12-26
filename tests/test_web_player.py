@@ -1062,6 +1062,44 @@ def test_gp_lyrics_and_chords_load_the_verified_rendered_page(page, tmp_path, to
     assert actual == expected
 
 
+@pytest.mark.parametrize("audio_format", ["wav", "mp3"])
+def test_gp_slides_survive_part_switch_and_mobile_display(page, tmp_path, audio_format):
+    from tests.test_gp_engraving import slide_study
+
+    source, _, points = slide_study(tmp_path, audio_format)
+    open_study(page, source)
+    with zipfile.ZipFile(source) as archive:
+        parts = json.loads(archive.read("manifest.json"))["parts"]
+        hashes = {p["track"]: hashlib.sha256(archive.read(p["pages"][0]["path"])).hexdigest()
+                  for p in parts}
+    assert hashes[1] != hashes[2]
+    for track, width in [(2, 1200), (1, 820), (2, 390)]:
+        page.set_viewport_size({"width": width, "height": 844})
+        page.locator("#partSelect").select_option(str(track))
+        page.wait_for_function("""track => {
+          const img = document.querySelector('.score-page img');
+          return MagicPlayer.archive().activePart.track === track &&
+            img && !img.hidden && img.complete && img.naturalWidth > 0 &&
+            img.clientWidth > 0 && img.clientHeight > 0;
+        }""", arg=track)
+        img = page.locator(".score-page img").first
+        img.wait_for(state="visible")
+        actual, pixels = img.evaluate("""async (img, points) => {
+          await img.decode();
+          const bytes = await (await fetch(img.src)).arrayBuffer();
+          const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+          const context = canvas.getContext('2d');
+          context.drawImage(img, 0, 0);
+          return [Array.from(hash, n => n.toString(16).padStart(2, '0')).join(''),
+            points.map(([x, y]) => Math.min(...context.getImageData(x-2, y-2, 5, 5).data))];
+        }""", points)
+        assert actual == hashes[track]
+        if track == 2:
+            assert len(pixels) == 4 and max(pixels) < 160
+
+
 def test_corrupt_packages_rejected_without_executing_text(page, study_files, tmp_path):
     source = study_files["gp"]
     open_study(page, source)

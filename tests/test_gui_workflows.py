@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QFileDi
 from practice_player.config import Paths, Settings
 from practice_player.desktop.gui import Window
 from practice_player.separation.pipeline import process
-from tests.test_gui import wait_until
+from tests.test_gui import click_option, wait_until
 from tests.test_guitar_pro import gp_song
 from tests.test_magic_export_gui import schedule_magic_quality
 
@@ -36,14 +36,14 @@ def test_first_track_to_practice_bundle_and_reopen(tone, tmp_path, fake_engine, 
         assert not window.job_error, window.logs.toPlainText()
 
     try:
-        click(window.prepare_button)
+        click_option(window, "분리", window.prepare_button)
         assert "새로고침" in window.status.text()
         source = paths.targets / tone.name
         shutil.copyfile(tone, source)
         process(source, Settings(model="hyperace"), paths, runner=fake_engine)
-        click(window.refresh_button)
+        click_option(window, "음원", window.refresh_button)
         assert window.tracks.currentItem().text() == tone.name
-        click(window.prepare_button)
+        click_option(window, "분리", window.prepare_button)
         finish()
         wait_until(app, lambda: window.player.isSeekable())
         assert window.key_apply.isEnabled()
@@ -54,20 +54,20 @@ def test_first_track_to_practice_bundle_and_reopen(tone, tmp_path, fake_engine, 
         click(window.play_button)
         position = window.player.position()
         window.key.setValue(2)
-        click(window.key_apply)
+        click_option(window, "연습", window.key_apply)
         finish()
         wait_until(app, lambda: window.player.isSeekable() and window._pitch_pending is None)
         assert window.pitch_semitones == 2 and abs(window.player.position() - position) < 50
         assert window.player.playbackRate() == 0.75
 
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(source), "WAV"))
-        click(window.export_button)
+        click_option(window, "저장", window.export_button)
         assert window.worker is None and "원본 음원" in window.status.text()
         assert source.read_bytes() == tone.read_bytes()
 
         export = tmp_path / "연습 반주.flac"
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(export), "FLAC"))
-        click(window.export_button)
+        click_option(window, "저장", window.export_button)
         finish()
         assert abs(sf.info(export).duration - 4) < 0.15
 
@@ -97,19 +97,19 @@ def test_first_track_to_practice_bundle_and_reopen(tone, tmp_path, fake_engine, 
         click(panel.analyze)
         finish()
         assert panel.timeline and len(panel.timeline.cues) == 4
-        click(window.next_measure)
+        click_option(window, "연습", window.next_measure)
         assert window.player.position() >= 2000
-        click(window.previous_measure)
+        click_option(window, "연습", window.previous_measure)
         assert window.player.position() == 0
-        click(window.region.enabled)
+        click_option(window, "연습", window.region.enabled)
         assert window.region.bounds()
-        click(window.region.enabled)
+        click_option(window, "연습", window.region.enabled)
 
         bundle = tmp_path / "연습 세트.magic"
         window.metronome.origin.setValue(-0.25)
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(bundle), "Magic"))
         quality = schedule_magic_quality(app)
-        click(window.magic_button)
+        click_option(window, "저장", window.magic_button)
         assert not quality["errors"] and quality["initial"] == "mp3:256"
         assert not window.magic_button.isEnabled()
         finish()
@@ -139,7 +139,7 @@ def test_first_track_to_practice_bundle_and_reopen(tone, tmp_path, fake_engine, 
     reopened.show()
     try:
         assert reopened.theme.currentData() == "light"
-        click(reopened.prepare_button)
+        click_option(reopened, "분리", reopened.prepare_button)
         wait_until(app, lambda: reopened.worker is None and bool(reopened.score_panel.timeline))
         assert reopened.score_panel.gp_source.samefile(score)
         assert reopened.score_panel.current_index in (None, 0)
@@ -150,7 +150,7 @@ def test_first_track_to_practice_bundle_and_reopen(tone, tmp_path, fake_engine, 
             stream.write(b"fixture")
         process(other, Settings(model="hyperace"), paths, runner=fake_engine)
         (paths.score_targets / "두 번째.gp5").write_bytes(b"bad score")
-        click(reopened.refresh_button)
+        click_option(reopened, "음원", reopened.refresh_button)
         for row in range(reopened.tracks.count()):
             item = reopened.tracks.item(row)
             if Path(item.data(Qt.ItemDataRole.UserRole)).samefile(other):
@@ -158,7 +158,7 @@ def test_first_track_to_practice_bundle_and_reopen(tone, tmp_path, fake_engine, 
                 break
         else:
             raise AssertionError("Second recording missing from the library")
-        click(reopened.prepare_button)
+        click_option(reopened, "분리", reopened.prepare_button)
         wait_until(app, lambda: reopened.worker is None and bool(reopened.job_error))
         assert not reopened.score_panel.timeline and not reopened.score_panel.view.document
         assert not reopened.magic_button.isEnabled() and not reopened.next_measure.isEnabled()

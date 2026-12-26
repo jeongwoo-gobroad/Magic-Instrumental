@@ -234,6 +234,14 @@ class InkEditor(QWidget):
         if drawing:
             self.panel.follow.setChecked(False)
 
+    def clear(self):
+        self.finish()
+        self.path = None
+        self.data = empty_ink()
+        self.history, self.redo_history = [], []
+        self.notice.setText("필기 중 자동 넘김 해제")
+        self.update_buttons()
+
     def bind(self, pdf=None, bundle=None, track=1):
         self.finish()
         self.track = track

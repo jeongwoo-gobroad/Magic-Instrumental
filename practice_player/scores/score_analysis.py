@@ -33,6 +33,7 @@ from .score import (
     atomic_json,
     matching_musicxml,
     recover_notation_source,
+    score_folder,
 )
 from .score_geometry import LAYOUT_VERSION
 from .score_input import OMR_VERSION, prepare_omr_input
@@ -747,7 +748,7 @@ def analyze_score(
         )
     if musicxml is not None:
         musicxml = musicxml.resolve(strict=True)
-    folder = paths.score_cache / audio_hash / "scores" / pdf_hash
+    folder = score_folder(paths, audio_hash, pdf_hash)
     folder.mkdir(parents=True, exist_ok=True)
     with FileLock(str(folder / ".analysis.lock"), timeout=3600):
         pdf_options = dict(bpm=bpm, lead_in=lead_in, route_override=route_override,

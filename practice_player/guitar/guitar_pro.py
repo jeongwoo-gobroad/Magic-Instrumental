@@ -95,7 +95,7 @@ def note_shape(target, duration):
         node(modification, "normal-notes", duration.tuplet.times)
 
 
-def read_gp(path, track_number=1, encoding="auto", *, loaded=None):
+def read_gp(path, track_number=1, encoding="auto", *, loaded=None, engraving=None):
     loaded = loaded or read_source(path, encoding)
     song = loaded.song
     if not 1 <= track_number <= len(song.tracks):
@@ -137,6 +137,8 @@ def read_gp(path, track_number=1, encoding="auto", *, loaded=None):
             node(clef, "sign", "percussion" if track.isPercussionTrack else "G")
             node(clef, "line", 2)
             node(node(measure, "direction"), "sound", tempo=str(song.tempo))
+        if engraving:
+            engraving.measure(measure, source, index)
         if header.tripletFeel.name != "none":
             warnings.add("GP 셔플/스윙 미세 타이밍은 음원 정렬과 시간표에서 확인하세요.")
         navigation(measure, header, loaded.extra_directions.get(index, ()))
@@ -181,6 +183,9 @@ def read_gp(path, track_number=1, encoding="auto", *, loaded=None):
                 if beat.effect.chord:
                     write_harmony(measure, beat.effect.chord, onset, harmonies)
                 pitched = [n for n in beat.notes if n.type.name in {"normal", "tie"}]
+                if engraving:
+                    engraving.beat(measure, beat, voice_index)
+                    pitched = [n for n in beat.notes if n.type.name in {"normal", "tie", "dead"}]
                 attack = next((n for n in pitched if n.type.name == "normal"), None)
                 for chord_index, note in enumerate(pitched or [None]):
                     target = node(measure, "note")
@@ -208,6 +213,8 @@ def read_gp(path, track_number=1, encoding="auto", *, loaded=None):
                         node(pitch, "display-octave", octave)
                     else:
                         midi = note.realValue + track.offset
+                        if engraving:
+                            midi = engraving.written_pitch(midi)
                         if not 0 <= midi <= 127:
                             raise ValueError("Guitar Pro 음높이가 MIDI 범위를 벗어났습니다.")
                         names = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -231,6 +238,8 @@ def read_gp(path, track_number=1, encoding="auto", *, loaded=None):
                         technical = node(node(target, "notations"), "technical")
                         node(technical, "string", note.string)
                         node(technical, "fret", note.value)
+                    if engraving and note is not None:
+                        engraving.note(target, note, chord_index)
                 cursor = onset + duration
             if cursor < length:
                 rest = node(measure, "note")

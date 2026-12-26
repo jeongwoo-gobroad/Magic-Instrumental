@@ -24,7 +24,7 @@ from tests.test_guitar_pro import gp_song
 from tests.test_score_geometry import vector_pdf
 
 
-def portable_study(root, kind="gp", count=8):
+def portable_study(root, kind="gp", count=8, *, decorate=None):
     paths = Paths(root)
     paths.create()
     audio = paths.targets / "Practice Study.wav"
@@ -53,6 +53,8 @@ def portable_study(root, kind="gp", count=8):
         other = deepcopy(song.tracks[0])
         other.song, other.number, other.name = song, 2, "Lead Guitar"
         song.tracks.append(other)
+        if decorate:
+            decorate(song)
 
     source = gp_song(paths.score_targets / "Practice Study.gp5", count=count, configure=tracks)
     prepared = prepare_gp(source, paths, 2)

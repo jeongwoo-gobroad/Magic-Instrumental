@@ -76,6 +76,8 @@ def export_window(tmp_path, tone, monkeypatch):
     panel.load_timeline(timeline)
     window.resize(800, 600)
     window.show()
+    window.controller.jump_to(3)
+    assert window.magic_button.isVisible()
     wait_until(app, window.player.isSeekable)
     window.player.setPosition(750)
     QTest.qWait(120)

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """PDF display and review UI; playback only reads an already computed schedule."""
 
-import json
 import time
 from collections import OrderedDict
 from copy import deepcopy
@@ -52,6 +51,8 @@ from ..scores.score import (
     load_last_timeline,
     matching_score,
     recover_notation_source,
+    reset_score,
+    score_link,
     stale_fixed_route,
     stale_pdf_fallback,
 )
@@ -244,6 +245,7 @@ class PdfView(QScrollArea):
         self.labels.clear()
         self.page_sizes.clear()
         self._rendered.clear()
+        self.page = 0
         self.label = self.empty_label
         self.empty_label.clear()
         self.empty_label.setText("PDF 또는 Guitar Pro 악보를 열어 보세요.")
@@ -461,6 +463,7 @@ class ScorePanel(QFrame):
     analysis_requested = Signal(dict)
     seek_requested = Signal(int)
     timeline_changed = Signal()
+    score_reset = Signal(str)
     fixed_tempo_saved = Signal(dict)
 
     def __init__(self, paths, preferences=None):
@@ -472,6 +475,7 @@ class ScorePanel(QFrame):
         self.pdf = None
         self.gp_source = None
         self.gp_info = None
+        self._pending_link = False
         self.timeline = None
         self.timeline_path = None
         self.portable_bundle = None
@@ -508,7 +512,7 @@ class ScorePanel(QFrame):
         row.addWidget(self.choose)
         self.refresh = QPushButton("다시 찾기")
         set_icon(self.refresh, "refresh")
-        self.refresh.clicked.connect(self.find_pdf)
+        self.refresh.clicked.connect(lambda: self.find_pdf(rediscover=True))
         row.addWidget(self.refresh)
         self.folder = QPushButton("폴더")
         set_icon(self.folder, "folder")
@@ -517,6 +521,13 @@ class ScorePanel(QFrame):
             lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.score_targets)))
         )
         row.addWidget(self.folder)
+        self.reset = QPushButton("악보 초기화")
+        set_icon(self.reset, "trash")
+        self.reset.setToolTip("이 곡의 악보 연결·분석·미리보기를 초기화합니다.")
+        self.reset.clicked.connect(self.reset_score)
+        row.addWidget(self.reset)
+        for button in (self.refresh, self.folder, self.reset):
+            button.setObjectName("iconButton")
         self.analyze = QPushButton("악보 사전 분석")
         set_icon(self.analyze, "grid")
         self.analyze.setObjectName("primary")
@@ -713,7 +724,7 @@ class ScorePanel(QFrame):
         compact, narrow = width < 42 * em, width < 32 * em
         horizontal, vertical = QBoxLayout.Direction.LeftToRight, QBoxLayout.Direction.TopToBottom
         self.source_row.setDirection(
-            QBoxLayout.Direction.BottomToTop if width < 49 * em else horizontal
+            QBoxLayout.Direction.BottomToTop if width < 57 * em else horizontal
         )
         self.part_row.setDirection(vertical if narrow else horizontal)
         self.actions.setDirection(vertical if width < 54 * em else horizontal)
@@ -730,11 +741,15 @@ class ScorePanel(QFrame):
         self.tools.setMaximumHeight(42 if available < 65 else available)
         self.ink.fit_tools(width - self.ink_area.verticalScrollBar().sizeHint().width())
         self.view_status_area.setVisible(not filled and not (compact and editing))
+        source_compact, icons_only = width < 51 * em, width < 25 * em
+        open_label = "열기" if width < 39 * em else "PDF / GP 열기"
+        analyze_label = "분석" if narrow else "사전 분석"
         for button, full, short in (
-            (self.choose, "PDF / GP 열기", "열기" if narrow else "PDF / GP 열기"),
+            (self.choose, "PDF / GP 열기", "" if icons_only else open_label),
             (self.refresh, "다시 찾기", ""),
             (self.folder, "폴더", ""),
-            (self.analyze, "악보 사전 분석", "분석" if narrow else "사전 분석"),
+            (self.reset, "악보 초기화", "" if narrow else "초기화"),
+            (self.analyze, "악보 사전 분석", "" if icons_only else analyze_label),
             (self.tools_toggle, "준비 도구 펼치기" if folded else "준비 도구 접기", ""),
             (self.expand, "악보 화면 복원" if filled else "악보 화면 채우기", ""),
             (self.review, "시간표 · 보정", "보정" if narrow else "시간표 · 보정"),
@@ -744,7 +759,9 @@ class ScorePanel(QFrame):
             (self.follow, "자동 넘김 · 스크롤", "자동 넘김" if narrow else "자동 넘김 · 스크롤"),
             (self.highlight, "마디 강조", "강조" if narrow else "마디 강조"),
         ):
-            button.setText(short if compact else full)
+            source = button in (self.choose, self.refresh, self.folder, self.reset, self.analyze)
+            shortened = source_compact if source else compact
+            button.setText(short if shortened else full)
             button.setAccessibleName(full)
             if button in (self.tools_toggle, self.ink_edit, self.refresh,
                           self.choose, self.analyze):
@@ -774,8 +791,7 @@ class ScorePanel(QFrame):
         self.find_pdf()
 
     def clear_score(self):
-        self.ink.finish()
-        self.ink.path = None
+        self.ink.clear()
         if self.portable_bundle is not None:
             self.layout().removeWidget(self.parts)
             self.part_row.insertWidget(0, self.parts, 1)
@@ -785,7 +801,11 @@ class ScorePanel(QFrame):
         self.pdf = self.timeline = self.timeline_path = self.current_index = None
         self._follow_index = None
         self.gp_source = self.gp_info = None
+        self._pending_link = False
+        self.parts.clear()
         self.parts.setVisible(False)
+        self.gp_encoding.setCurrentIndex(0)
+        self.gp_encoding.setItemText(0, "문자 자동")
         self.gp_encoding.hide()
         self.parts.setToolTip("")
         self.view.clear()
@@ -794,18 +814,71 @@ class ScorePanel(QFrame):
         self.name.setToolTip("")
         self.name.setText("PDF / GP 열기로 이 곡에 사용할 악보를 선택하세요.")
         self.status.setText("같은 이름의 PDF·GP3/4/5를 score_targets에 넣어도 됩니다.")
+        self.status.setToolTip("")
         self.measure.setText("—")
+        self.update_view_status()
         self.set_busy(self.busy)
         self.timeline_changed.emit()
 
-    def find_pdf(self):
+    def reset_score(self):
+        if not self.reset.isEnabled() or self.busy or not self.audio or self.portable_bundle:
+            return
+        current = self.source_hash, self.pdf
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("악보 초기화")
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        name = dialog.fontMetrics().elidedText(self.audio.name, Qt.TextElideMode.ElideMiddle, 400)
+        dialog.setText(f"{name}\n이 곡의 악보를 초기화할까요?")
+        dialog.setInformativeText(
+            "악보 연결과 미리보기를 닫고 모든 파트의 기존 분석을 사용하지 않습니다. "
+            "다시 열면 새로 분석해야 합니다.\n\n"
+            "원본 음원·악보, 반주, 필기와 보정한 시간표 파일은 보존합니다."
+        )
+        confirm = dialog.addButton("악보 초기화", QMessageBox.ButtonRole.DestructiveRole)
+        cancel = dialog.addButton("취소", QMessageBox.ButtonRole.RejectRole)
+        dialog.setDefaultButton(cancel)
+        dialog.setEscapeButton(cancel)
+        dialog.exec()
+        accepted = dialog.clickedButton() is confirm
+        dialog.deleteLater()
+        if not accepted or self.busy or current != (self.source_hash, self.pdf):
+            return
+        try:
+            reset_score(self.paths, self.source_hash)
+        except (OSError, ValueError) as error:
+            self.status.setText(f"악보 초기화 실패 · 기존 연결을 유지합니다. {error}")
+            return
+        self.ink_edit.setChecked(False)
+        self.clear_score()
+        self.status.setText("악보 초기화 완료 · PDF / GP 열기 또는 다시 찾기로 연결하세요.")
+        self.score_reset.emit(self.status.text())
+
+    def find_pdf(self, *, rediscover=False):
         if not self.audio:
             return
-        pdf = matching_score(self.audio, self.paths, self.source_hash)
+        try:
+            pdf = matching_score(
+                self.audio, self.paths, self.source_hash, rediscover=rediscover,
+            )
+            info = score_link(self.paths, self.source_hash) if not pdf else {}
+        except (OSError, ValueError) as error:
+            self.clear_score()
+            self._pending_link = True
+            self.set_busy(self.busy)
+            self.status.setText(f"{error} 악보 초기화 후 다시 열어 보세요.")
+            return
         if pdf:
+            # GP 준비가 실패한 경우에도 잘못 연결된 악보를 해제할 수 있다.
+            self._pending_link = True
             self.open_pdf(pdf)
         else:
             self.clear_score()
+            if "pdf" in info:
+                self._pending_link = True
+                self.set_busy(self.busy)
+                self.status.setText("연결한 악보를 찾지 못했습니다. 다시 열거나 초기화하세요.")
+            elif "reset_id" in info:
+                self.status.setText("자동 연결 해제됨 · PDF / GP 열기 또는 다시 찾기를 누르세요.")
 
     def choose_pdf(self):
         filename, _ = QFileDialog.getOpenFileName(
@@ -821,10 +894,7 @@ class ScorePanel(QFrame):
         if pdf.suffix.lower() in GP_EXTENSIONS:
             track, encoding = 1, "auto"
             try:
-                link = json.loads(
-                    (self.paths.processed / self.source_hash / "score-link.json")
-                    .read_text(encoding="utf-8")
-                )
+                link = score_link(self.paths, self.source_hash)
                 if (self.paths.root / link["pdf"]).resolve() == pdf.resolve():
                     track = int(link.get("track", 1))
                     if not reset_encoding and link.get("gp_encoding") in GP_ENCODINGS:
@@ -891,13 +961,14 @@ class ScorePanel(QFrame):
                         else "악보 화면을 유지합니다.")
                 self.status.setText(
                     f"{kept} 캐시 저장 위치를 확인해 주세요.\n"
-                    f"{error} 상세 옵션에서 저장 위치를 확인한 뒤 다시 찾기를 누르세요."
+                    f"{error} 음원 → 상세 옵션에서 저장 위치를 확인한 뒤 다시 찾기를 누르세요."
                 )
             else:
                 if cached:
                     self.load_timeline(cached[0])
         except Exception as error:
             self.clear_score()
+            self._pending_link = True
             self.status.setText(f"악보 읽기 실패: {error}")
         self.set_busy(self.busy)
         self.timeline_changed.emit()
@@ -1069,6 +1140,10 @@ class ScorePanel(QFrame):
         editable = self.portable_bundle is None
         self.choose.setEnabled(not busy and editable and self.audio is not None)
         self.refresh.setEnabled(not busy and editable and self.audio is not None)
+        self.reset.setEnabled(
+            not busy and editable and self.audio is not None
+            and (self.pdf is not None or self._pending_link)
+        )
         self.analyze.setEnabled(not busy and editable and self.pdf is not None)
         self.review.setEnabled(not busy and self.timeline is not None)
         self.fixed_bpm.setVisible(not editable and self.timeline is not None)
@@ -1263,7 +1338,7 @@ class ScorePanel(QFrame):
         except ValueError as error:
             self.status.setText(
                 f"악보는 그대로 유지합니다. {error}\n"
-                "상세 옵션에서 저장 위치를 확인한 뒤 악보 사전 분석을 다시 누르세요."
+                "음원 → 상세 옵션에서 저장 위치를 확인한 뒤 악보 사전 분석을 다시 누르세요."
             )
             dialog.deleteLater()
             return

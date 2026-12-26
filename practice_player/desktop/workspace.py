@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Section cards and persistent shortcuts in the scrollable practice sidebar."""
+"""Section cards and independently scrollable menus in the practice sidebar."""
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from html import escape
+
+from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -10,7 +12,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QStyle,
+    QStyleOptionButton,
+    QStylePainter,
     QVBoxLayout,
+    QWidget,
 )
 
 from .icons import label_icon, set_icon
@@ -44,6 +52,39 @@ class WrappedLabel(QLabel):
         painter.end()
 
 
+class StatusLabel(WrappedLabel):
+    def setText(self, text):
+        # 긴 오류 메시지가 메뉴를 밀어내지 않게 하고 전문은 툴팁으로 남긴다.
+        self.setMaximumHeight(self.fontMetrics().height() * 7)
+        self.setToolTip("<qt>" + escape(text).replace("\n", "<br>") + "</qt>")
+        super().setText(text)
+
+
+class CompactButton(QPushButton):
+    def __init__(self, title, short_title):
+        super().__init__(title)
+        self.short_title = short_title
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setToolTip(title)
+
+    def minimumSizeHint(self):
+        size = self.sizeHint()
+        measure = self.fontMetrics().horizontalAdvance
+        size.setWidth(size.width() - measure(self.text()) + measure(self.short_title))
+        return size
+
+    def paintEvent(self, event):
+        if self.width() >= self.sizeHint().width():
+            return super().paintEvent(event)
+        # 좁을 때만 표시 문구를 줄인다. 접근성 이름과 실제 버튼 크기 계산은 그대로 둔다.
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = self.short_title
+        painter = QStylePainter(self)
+        painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+        painter.end()
+
+
 def card(title, glyph):
     frame = QFrame()
     frame.setObjectName("card")
@@ -65,56 +106,70 @@ def card(title, glyph):
     return frame, layout, heading
 
 
-class OptionsPanel(QScrollArea):
-    def __init__(self, content, sections):
+class SectionButton(QPushButton):
+    def keyPressEvent(self, event):
+        if event.key() not in (Qt.Key.Key_Left, Qt.Key.Key_Right):
+            return super().keyPressEvent(event)
+        group = self.group()
+        step = 1 if event.key() == Qt.Key.Key_Right else -1
+        target = group.button((group.id(self) + step) % len(group.buttons()))
+        target.setFocus(Qt.FocusReason.TabFocusReason)
+        target.click()
+
+
+class OptionsPanel(QWidget):
+    def __init__(self):
         super().__init__()
-        self.setObjectName("optionsPanel")
-        self.setWidgetResizable(True)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setWidget(content)
-        self.sections = []
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
         self.shortcuts = QButtonGroup(self)
-        self.navigator = QFrame(self)
+        self.navigator = QFrame()
         self.navigator.setObjectName("navigator")
-        self.navigator.setAccessibleName("옵션 바로가기")
+        self.navigator.setAccessibleName("기능 선택")
         row = QHBoxLayout(self.navigator)
         row.setContentsMargins(4, 4, 4, 4)
         row.setSpacing(3)
-        for index, (title, glyph, section) in enumerate(sections):
-            button = QPushButton(title)
-            button.setObjectName("jump")
-            button.setCheckable(True)
-            button.setToolTip(section.accessibleName() + " 바로가기")
-            set_icon(button, glyph, 16)
-            self.shortcuts.addButton(button, index)
-            row.addWidget(button, 1)
-            self.sections.append(section)
-        self.shortcuts.idClicked.connect(self.jump_to)
-        self.shortcuts.button(0).setChecked(True)
-        self.verticalScrollBar().valueChanged.connect(self.sync_section)
-        self.verticalScrollBar().rangeChanged.connect(self.sync_section)
+        layout.addWidget(self.navigator)
+        self.pages = QStackedWidget()
+        layout.addWidget(self.pages, 1)
+        self.shortcuts.idToggled.connect(self.section_toggled)
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        height = self.navigator.sizeHint().height()
-        if self.viewportMargins().top() != height + 10:
-            self.setViewportMargins(0, height + 10, 0, 0)
-        self.navigator.setGeometry(0, 0, self.viewport().width(), height)
-        self.sync_section()
+    def add_section(self, title, glyph, description, *widgets, expand=False):
+        # 탭마다 스크롤 영역을 따로 두면 돌아왔을 때 보던 위치와 입력값이 유지된다.
+        page = QScrollArea()
+        page.setObjectName("optionsPanel")
+        page.setAccessibleName(title + " 메뉴")
+        page.verticalScrollBar().setAccessibleName(title + " 메뉴 스크롤")
+        page.setWidgetResizable(True)
+        page.setFrameShape(QFrame.Shape.NoFrame)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        for widget in widgets:
+            layout.addWidget(widget)
+        if expand:
+            layout.setStretch(0, 1)
+        else:
+            layout.addStretch()
+        page.setWidget(content)
+        index = self.pages.addWidget(page)
+
+        button = SectionButton(title)
+        button.setObjectName("jump")
+        button.setCheckable(True)
+        button.setToolTip(description)
+        button.setAccessibleName(title)
+        button.setAccessibleDescription(description)
+        set_icon(button, glyph, 16)
+        self.shortcuts.addButton(button, index)
+        self.navigator.layout().addWidget(button, 1)
+        button.setChecked(index == 0)
+
+    def section_toggled(self, index, checked):
+        if checked:
+            self.pages.setCurrentIndex(index)
 
     def jump_to(self, index):
-        top = self.sections[index].mapTo(self.widget(), QPoint()).y()
-        self.verticalScrollBar().setValue(top)
-        self.sync_section()
-
-    def sync_section(self, *_):
-        scroll = self.verticalScrollBar()
-        # 마지막 카드는 화면 위까지 올라오지 않아도 끝에 닿으면 선택한다.
-        if scroll.value() and scroll.value() == scroll.maximum():
-            active = len(self.sections) - 1
-        else:
-            active = 0
-            for index, section in enumerate(self.sections):
-                if section.mapTo(self.viewport(), QPoint()).y() <= 10:
-                    active = index
-        self.shortcuts.button(active).setChecked(True)
+        self.shortcuts.button(index).setChecked(True)

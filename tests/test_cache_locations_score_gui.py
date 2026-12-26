@@ -157,7 +157,8 @@ def test_score_tools_keep_readable_rows_and_scroll_into_reach(
             window.move(available.topLeft())
         QTest.qWait(120)
         assert window.size().toTuple() == actual_size
-        for control in (panel.choose, panel.refresh, panel.parts, panel.analyze, panel.review):
+        for control in (panel.choose, panel.refresh, panel.reset, panel.parts, panel.analyze,
+                        panel.review):
             assert control.height() >= control.sizeHint().height()
             if control is not panel.review:
                 panel.tools.ensureWidgetVisible(control, 0, 0)

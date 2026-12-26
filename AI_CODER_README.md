@@ -1,6 +1,18 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **4.1.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **4.2.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v4.2.0 GP engraving, reset and sidebar tabs
+
+`guitar/gp_engraving.py` works only in the GP preparation worker. Keep the original parsed song, alignment MusicXML, conversion signature and audio pipeline unchanged. Render version 7 makes a separate display pass with written pitches for guitar/bass, explicit accidentals, staff ties, beams, sections, dead notes, grace notes and technique labels. Assign different XML IDs to the TAB copy and use Verovio's note boxes before removing them. Connect adjacent beats in the same voice and string, draw stubs across systems and label uncertain links. The renderer approximates complex effects and layout. The web app displays the same rasterized pages from new exports. Keep the original source and old exports untouched.
+
+`recover_gp_timeline` can copy a verified reviewed v6 plan (or v5 when there is no v6 result) into the v7 display cache. Validate the original XML, metadata, source and performed route including edited skips. Recompute page numbers and camera for changed geometry, retaining times, offset and order. Do not transplant ambiguous manual page changes or ink. Validate generated PDF, XML and expected page files before reusing a display.
+
+Desktop reset writes an atomic `processed/<audio SHA>/score-link.json` containing a 16-hex `reset_id` and no link. Suppress same-name search until explicit rediscovery or manual opening. Retain the ID across relinking. Use `scores.score.score_folder` for analysis, recognition, timing lookup and scroll. A reset starts `<score cache>/<audio SHA>/scores-<reset_id>/<PDF SHA>` and excludes old GP recovery. Never delete a shared display, annotation draft, prior reviewed file, user source or audio cache. Clear the preview, ink session, timeline, loops and measure state only after confirmation and a successful write. Disable reset for busy workers and portable imports.
+
+`desktop/workspace.py` now hosts an exclusive group over a QStackedWidget with one scroll area per tab. Begin on 음원 and keep the top transport and common status reachable. Use the tab buttons in UI tests, including keyboard navigation and return from score fill. This replaces the earlier scroll-to-section shortcut behavior.
+
+Check tests/test_gp_engraving.py, test_gp_render.py, test_score_start_sync.py, test_score_reset.py, test_desktop_workspace.py and the browser GP part-switch pixel test in test_web_player.py. See docs/MAGIC_FORMAT.md and docs/DEPLOYMENT_BRANCHES.md.
 
 ## v4.1.0 Pen input and Session
 

@@ -32,7 +32,7 @@ from practice_player.separation.pipeline import process
 from practice_player.separation.variants import SUPPORTED_VARIANTS, canonical_combination
 from tests.test_audio_combinations import SequentialTestEngine
 from tests.test_audio_variants import KeysSynthEngine, SixStemEngine
-from tests.test_gui import wait_until
+from tests.test_gui import click_option, wait_until
 from tests.test_magic_bundle import portable_study
 from tests.test_magic_export_gui import schedule_magic_quality
 from tests.test_magic_variants import variant_study
@@ -79,7 +79,7 @@ def prepare_variant(window, app, identifier):
     window.models.setCurrentIndex(window.models.findData("auto"))
     window.select_preparation_variants(False)
     window.variant_checks[identifier].setChecked(True)
-    QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+    click_option(window, "분리", window.prepare_button)
     finish(window, app)
     assert window.selected_variant == identifier
 
@@ -100,7 +100,7 @@ def practice_state(window, app, *, key=2):
     window.speed.setValue(75)
     if window.pitch_semitones != key:
         window.key.setValue(key)
-        QTest.mouseClick(window.key_apply, Qt.MouseButton.LeftButton)
+        click_option(window, "연습", window.key_apply)
         finish(window, app)
     window.region.first.setCurrentIndex(window.region.first.findData(1))
     window.region.last.setCurrentIndex(window.region.last.findData(2))
@@ -137,7 +137,7 @@ def native_window(app, tmp_path, fake_engine):
     window.models.setCurrentIndex(window.models.findData("hyperace"))
     window.devices.setCurrentIndex(window.devices.findData("cpu"))
     try:
-        QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+        click_option(window, "분리", window.prepare_button)
         finish(window, app)
         window.score_panel.open_pdf(Path(request["pdf"]))
         timeline = Path(request["timeline"])
@@ -172,8 +172,8 @@ def test_preparing_new_same_song_variant_keeps_key_speed_position_and_loop(
     if all_variants:
         seed_combination(window, expected)
         window.models.setCurrentIndex(window.models.findData("auto"))
-        QTest.mouseClick(window.select_all_variants, Qt.MouseButton.LeftButton)
-        QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+        click_option(window, "분리", window.select_all_variants)
+        click_option(window, "분리", window.prepare_button)
         finish(window, app)
         assert set(window.prepared_variants) == {*SUPPORTED_VARIANTS, expected}
         start, end = jobs[0].index("--variants") + 1, jobs[0].index("--device")
@@ -231,7 +231,7 @@ def test_failed_option_preparation_retains_the_loaded_song_and_practice_range(
         window.models.setCurrentIndex(window.models.findData("hyperace"))
         window.select_preparation_variants(False)
         window.variant_checks["guitar"].setChecked(True)
-        QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+        click_option(window, "분리", window.prepare_button)
     finish(window, app, error=True)
     assert (window.output_path, window.base_instrumental, window.selected_variant,
             window.player.source(), window.score_panel.timeline) == before
@@ -249,11 +249,12 @@ def test_renamed_original_reuses_same_song_state_and_exports_from_current_path(
     source_hash, timeline_bytes = hash_file(source), window.score_panel.timeline_path.read_bytes()
     renamed = source.with_name("renamed-study.wav")
     source.rename(renamed)
-    QTest.mouseClick(window.refresh_button, Qt.MouseButton.LeftButton)
+    click_option(window, "음원", window.refresh_button)
     assert window.tracks.currentItem().data(Qt.ItemDataRole.UserRole) == str(renamed)
     prepare_variant(window, app, "no_guitar")
     assert window.source_path == window.score_panel.audio == renamed
     assert window.source_name == window.current_track.text() == renamed.name
+    assert window.export_track.text() == renamed.name
     assert window.loaded_source_hash == source_hash and hash_file(renamed) == source_hash
     assert window.score_panel.timeline is timeline
     assert window.score_panel.timeline_path.read_bytes() == timeline_bytes
@@ -262,7 +263,7 @@ def test_renamed_original_reuses_same_song_state_and_exports_from_current_path(
     output = tmp_path / "renamed-song.magic"
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(output), "Magic"))
     quality = schedule_magic_quality(app, "wav")
-    QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+    click_option(window, "저장", window.magic_button)
     assert not quality["errors"]
     finish(window, app)
     with zipfile.ZipFile(output) as archive:
@@ -325,7 +326,7 @@ def test_export_dialog_keeps_original_and_sends_selected_splits_and_default(
             dialog.reject()
 
     QTimer.singleShot(0, choose)
-    QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+    click_option(window, "저장", window.magic_button)
     assert not errors and not messages
     request_path = window.paths.processed / "magic-export-request.json"
     request = json.loads(request_path.read_text(encoding="utf-8"))
@@ -400,7 +401,7 @@ def test_clearing_splits_exports_original_even_when_not_in_loaded_catalog(
             dialog.reject()
 
     QTimer.singleShot(0, choose)
-    QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+    click_option(window, "저장", window.magic_button)
     assert not errors
     finish(window, app)
     with zipfile.ZipFile(output) as archive:
@@ -429,7 +430,7 @@ def test_stale_cached_variant_export_fails_without_replacing_an_existing_bundle(
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(output), "Magic"))
     monkeypatch.setattr(QMessageBox, "question", lambda *_: QMessageBox.StandardButton.Yes)
     quality = schedule_magic_quality(app, "wav")
-    QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+    click_option(window, "저장", window.magic_button)
     assert not quality["errors"]
     finish(window, app, error=True)
     assert window.job_result is None
@@ -502,10 +503,10 @@ def test_imported_gp_uses_saved_pages_and_preserves_loop_across_part_and_audio_c
         panel.ink.data = ink(1)
         output = tmp_path / "marked.magic"
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: ("", ""))
-        QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+        click_option(window, "저장", window.magic_button)
         assert [job[0] for job in jobs] == ["magic-import", "pitch"]
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(output), "Magic"))
-        QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+        click_option(window, "저장", window.magic_button)
         finish(window, app)
         assert jobs[-1][0] == "magic-export"
         with zipfile.ZipFile(archive) as original, zipfile.ZipFile(output) as saved:
@@ -529,7 +530,7 @@ def test_checkbox_subset_and_empty_selection_have_one_prepare_action(
         start_job(args)
 
     monkeypatch.setattr(window, "start_job", record)
-    QTest.mouseClick(window.clear_variants, Qt.MouseButton.LeftButton)
+    click_option(window, "분리", window.clear_variants)
     assert not window.prepare_button.isEnabled()
     assert "하나 이상" in window.selection_summary.text()
     window.prepare()
@@ -537,13 +538,12 @@ def test_checkbox_subset_and_empty_selection_have_one_prepare_action(
     window.models.setCurrentIndex(window.models.findData("auto"))
     for identifier in ("no_guitar", "no_drums", "keys"):
         checkbox = window.variant_checks[identifier]
-        window.controller.ensureWidgetVisible(checkbox)
-        QTest.mouseClick(checkbox, Qt.MouseButton.LeftButton)
+        click_option(window, "분리", checkbox)
     assert window.checked_variants() == ["no_guitar", "no_drums", "keys"]
     assert "3개" in window.selection_summary.text()
     assert "(기타 + 드럼) 없는 반주" in window.selection_summary.text()
     assert "키보드" in window.separation_hint.text()
-    QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+    click_option(window, "분리", window.prepare_button)
     finish(window, app)
     assert window.selected_variant == "no_guitar_drums"
     start, end = jobs[0].index("--variants") + 1, jobs[0].index("--device")
@@ -565,13 +565,13 @@ def test_combined_checkboxes_export_and_reopen_as_one_real_audio_choice(
     window.variant_checks["no_vocals"].setChecked(True)
     window.variant_checks["no_guitar"].setChecked(True)
     assert "(보컬 + 기타) 없는 반주" in window.selection_summary.text()
-    QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+    click_option(window, "분리", window.prepare_button)
     finish(window, app)
     assert window.selected_variant == identifier
     assert window.playback_variants.currentText() == "(보컬 + 기타) 없는 반주"
     assert window.active_variant["targets"] == ["vocals", "guitar"]
     assert_practice_state(window, position)
-    QTest.mouseClick(window.cached_audio_button, Qt.MouseButton.LeftButton)
+    click_option(window, "음원", window.cached_audio_button)
     finish(window, app)
     assert window.selected_variant == identifier
     assert_practice_state(window, position)
@@ -607,7 +607,7 @@ def test_combined_checkboxes_export_and_reopen_as_one_real_audio_choice(
             dialog.reject()
 
     QTimer.singleShot(0, choose)
-    QTest.mouseClick(window.magic_button, Qt.MouseButton.LeftButton)
+    click_option(window, "저장", window.magic_button)
     assert not errors
     finish(window, app)
     assert source_hash == hash_file(window.source_path)
@@ -668,7 +668,7 @@ def test_saved_audio_loads_only_actual_cache_and_empty_lookup_keeps_current_song
     try:
         assert window.checked_variants() == ["no_vocals"]
         assert "no_vocals" not in result.variants
-        QTest.mouseClick(window.cached_audio_button, Qt.MouseButton.LeftButton)
+        click_option(window, "음원", window.cached_audio_button)
         finish(window, app)
         assert [job[0] for job in jobs] == ["cached-audio"]
         assert set(window.prepared_variants) == set(result.variants)
@@ -684,7 +684,7 @@ def test_saved_audio_loads_only_actual_cache_and_empty_lookup_keeps_current_song
         uncached.write_bytes(source.read_bytes() + b"different source identity")
         window.refresh_tracks()
         window.tracks.setCurrentRow(1)
-        QTest.mouseClick(window.cached_audio_button, Qt.MouseButton.LeftButton)
+        click_option(window, "음원", window.cached_audio_button)
         finish(window, app)
         assert "저장된 음원이 없습니다" in window.status.text()
         assert (window.player.source(), window.source_path, window.selected_variant,
@@ -697,12 +697,12 @@ def test_saved_audio_loads_only_actual_cache_and_empty_lookup_keeps_current_song
         current_audio = Path(active["path"])
         current_audio.write_bytes(current_audio.read_bytes() + b"changed cached audio")
         window.tracks.setCurrentRow(0)
-        QTest.mouseClick(window.cached_audio_button, Qt.MouseButton.LeftButton)
+        click_option(window, "음원", window.cached_audio_button)
         finish(window, app)
         assert not window.prepared_variants and window.playback_variants.count() == 0
         assert window.active_variant == active and not window.magic_button.isEnabled()
         window.key.setValue(1)
-        QTest.mouseClick(window.key_apply, Qt.MouseButton.LeftButton)
+        click_option(window, "연습", window.key_apply)
         finish(window, app, error=True)
         assert "변경" in window.job_error
         assert window.pitch_semitones == 0 and window.player.source() == before[0]
@@ -803,9 +803,9 @@ def test_play_seek_and_clock_remain_reachable_with_options_scrolled_or_hidden(
             window.move(available.topLeft())
         window.available_variants.setText(".magic 15개")
         window.playback_variants.addItem("보컬·기타·드럼 없는 반주 — 저장된 연습 음원")
-        window.controller.verticalScrollBar().setValue(
-            window.controller.verticalScrollBar().maximum()
-        )
+        window.controller.jump_to(2)
+        sidebar = window.controller.pages.currentWidget().verticalScrollBar()
+        sidebar.setValue(sidebar.maximum())
         for expanded in (True, False, True):
             window.options_toggle.setChecked(expanded)
             QTest.qWait(50)
@@ -871,7 +871,7 @@ def test_cache_model_switch_commits_catalog_only_after_success(
     window.audio_output.setVolume(0)
     window.models.setCurrentIndex(window.models.findData("hyperace"))
     try:
-        QTest.mouseClick(window.prepare_button, Qt.MouseButton.LeftButton)
+        click_option(window, "분리", window.prepare_button)
         finish(window, app)
         window.player.setPosition(1000)
         before = (window.output_path, window.base_instrumental, window.player.source(),
@@ -895,7 +895,7 @@ def test_cache_model_switch_commits_catalog_only_after_success(
                 start_job(args)
 
         monkeypatch.setattr(window, "start_job", interrupt_switch)
-        QTest.mouseClick(window.cached_audio_button, Qt.MouseButton.LeftButton)
+        click_option(window, "음원", window.cached_audio_button)
         QTest.mouseClick(window.options_toggle, Qt.MouseButton.LeftButton)
         finish(window, app, error=outcome == "failed")
         assert len(interrupted) == 1
@@ -912,7 +912,7 @@ def test_cache_model_switch_commits_catalog_only_after_success(
         monkeypatch.setattr(window, "start_job", start_job)
         QTest.mouseClick(window.options_toggle, Qt.MouseButton.LeftButton)
         window.key.setValue(1)
-        QTest.mouseClick(window.key_apply, Qt.MouseButton.LeftButton)
+        click_option(window, "연습", window.key_apply)
         finish(window, app)
         assert window.pitch_semitones == 1 and window.base_instrumental == before[1]
         assert window.active_variant == before[4]

@@ -60,7 +60,7 @@ def test_empty_window_keeps_cache_details_reachable_without_enabling_audio(app, 
         assert not window.playback_variants.isEnabled()
         assert "준비" in window.variant_hint.text()
         QTest.qWait(50)
-        window.controller.ensureWidgetVisible(window.details_button)
+        window.controller.pages.currentWidget().ensureWidgetVisible(window.details_button)
         QTest.qWait(50)
         logs = QRect(window.logs_toggle.mapTo(window, QPoint()), window.logs_toggle.size())
         details = QRect(window.details_button.mapTo(window, QPoint()), window.details_button.size())
@@ -215,7 +215,7 @@ def test_details_button_shows_actual_paths_and_copy_open_preserve_practice(
             if dialog:
                 dialog.reject()
 
-    window.controller.ensureWidgetVisible(window.details_button)
+    window.controller.pages.currentWidget().ensureWidgetVisible(window.details_button)
     QTimer.singleShot(80, inspect)
     QTest.mouseClick(window.details_button, Qt.MouseButton.LeftButton)
     assert not errors, errors

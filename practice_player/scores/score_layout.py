@@ -13,7 +13,13 @@ from filelock import FileLock
 
 from ..runtime.cache_locations import ensure_cache_directory
 from ..separation.cache import hash_file
-from .score import ScoreTimeline, atomic_json, matching_musicxml, recover_notation_source
+from .score import (
+    ScoreTimeline,
+    atomic_json,
+    matching_musicxml,
+    recover_notation_source,
+    score_folder,
+)
 from .score_geometry import LAYOUT_VERSION, detect_pdf_layout
 from .score_view import MEASURE_BOX_VERSION, SCROLL_VERSION, rendered_size, view_profile
 
@@ -271,7 +277,7 @@ def analyze_scroll(
     audio_hash, pdf_hash = hash_file(audio), hash_file(pdf)
     if base.data["audio_sha256"] != audio_hash or base.data["pdf_sha256"] != pdf_hash:
         raise ValueError("음원·PDF와 기존 시간표가 다릅니다. 악보 전체 분석을 먼저 실행하세요.")
-    folder = paths.score_cache / audio_hash / "scores" / pdf_hash
+    folder = score_folder(paths, audio_hash, pdf_hash)
     pdf_only = base.data.get("notation_source", {}).get("method") == "pdf-geometry"
     xml = None
     if not pdf_only:

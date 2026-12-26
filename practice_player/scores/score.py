@@ -4,6 +4,7 @@
 import json
 import math
 import os
+import re
 import unicodedata
 import uuid
 from bisect import bisect_left, bisect_right
@@ -14,6 +15,7 @@ from filelock import FileLock, Timeout
 
 from ..config import Paths
 from ..guitar.gp_encoding import GP_EXTENSIONS
+from ..runtime.cache_locations import linked_directory
 from ..separation.cache import hash_file
 from .score_view import camera_at, validate_scroll
 
@@ -71,11 +73,56 @@ def name_key(path: Path) -> str:
     return unicodedata.normalize("NFC", path.stem).casefold()
 
 
-def matching_score(audio: Path, paths: Paths, source_hash: str = "") -> Path | None:
+def _score_link_path(paths: Paths, source_hash: str) -> Path:
+    if not re.fullmatch("[0-9a-f]{64}", source_hash):
+        raise ValueError("현재 음원의 식별 정보를 확인할 수 없습니다.")
+    folder = paths.processed / source_hash
+    path = folder / "score-link.json"
+    if linked_directory(paths.processed) or linked_directory(folder) or path.is_symlink():
+        raise ValueError("악보 연결 정보에 바로가기를 사용할 수 없습니다.")
+    return path
+
+
+def score_link(paths: Paths, source_hash: str) -> dict:
+    path = _score_link_path(paths, source_hash)
+    try:
+        info = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError) as error:
+        raise ValueError("악보 연결 정보를 읽을 수 없습니다.") from error
+    if not isinstance(info, dict) or (
+        "reset_id" in info and (not isinstance(info["reset_id"], str)
+                                or not re.fullmatch("[0-9a-f]{16}", info["reset_id"]))
+    ):
+        raise ValueError("악보 연결 정보가 올바르지 않습니다.")
+    return info
+
+
+def score_reset_id(paths: Paths, source_hash: str) -> str:
+    return score_link(paths, source_hash).get("reset_id", "")
+
+
+def score_folder(paths: Paths, source_hash: str, pdf_hash: str) -> Path:
+    # 다른 곡이 쓰는 GP 화면과 직접 보정한 파일은 두고 새 분석만 분리한다.
+    reset_id = score_reset_id(paths, source_hash)
+    name = f"scores-{reset_id}" if reset_id else "scores"
+    return paths.score_cache / source_hash / name / pdf_hash
+
+
+def reset_score(paths: Paths, source_hash: str) -> None:
+    # 연결을 지우기만 하면 다음에 곡을 열 때 동명 악보를 다시 찾게 된다.
+    atomic_json(_score_link_path(paths, source_hash), {"reset_id": uuid.uuid4().hex[:16]})
+
+
+def matching_score(
+    audio: Path, paths: Paths, source_hash: str = "", *, rediscover=False,
+) -> Path | None:
     if source_hash:
+        info = score_link(paths, source_hash)
+        if "reset_id" in info and "pdf" not in info and not rediscover:
+            return None
         try:
-            link = paths.processed / source_hash / "score-link.json"
-            info = json.loads(link.read_text(encoding="utf-8"))
             candidate = paths.root / info["pdf"]
             if candidate.is_file():
                 return candidate.resolve()
@@ -96,9 +143,11 @@ def associate_score(pdf: Path, paths: Paths, source_hash: str, track=1, encoding
     except ValueError:
         location = str(pdf)
     link = {"pdf": location, "track": track}
+    if reset_id := score_reset_id(paths, source_hash):
+        link["reset_id"] = reset_id
     if encoding != "auto":
         link["gp_encoding"] = encoding
-    atomic_json(paths.processed / source_hash / "score-link.json", link)
+    atomic_json(_score_link_path(paths, source_hash), link)
 
 
 def matching_musicxml(pdf: Path) -> Path | None:
@@ -262,7 +311,7 @@ def load_last_timeline(
 ) -> tuple[Path, ScoreTimeline] | None:
     paths.require_cache_locations()
     try:
-        folder = paths.score_cache / source_hash / "scores" / hash_file(pdf)
+        folder = score_folder(paths, source_hash, hash_file(pdf))
         pointer_path = folder / "latest.json"
         pointer_bytes = pointer_path.read_bytes()
         name = json.loads(pointer_bytes)["analysis"]

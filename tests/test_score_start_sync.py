@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import json
 import zipfile
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,8 @@ from practice_player.guitar import gp_render
 from practice_player.guitar.gp_collection import recover_gp_timeline
 from practice_player.portable.magic_bundle import export_magic
 from practice_player.portable.magic_import import import_magic, load_imported
-from practice_player.scores.score import ScoreTimeline, load_last_timeline
+from practice_player.scores.score import ScoreTimeline, load_last_timeline, reset_score
+from practice_player.scores.score_analysis import analyze_score
 from practice_player.scores.score_layout import analyze_scroll
 from practice_player.scores.score_view import view_profile
 from practice_player.scores.timeline_edit import corrected
@@ -81,6 +83,119 @@ def test_reviewed_gp_display_upgrade_keeps_timing_and_all_part_export(tmp_path, 
             assert [cue["start"] for cue in timing["cues"]] == copy.starts
             assert timing["end"] == copy.end and timing["offset"] == -0.275
     assert original.read_bytes() == before
+
+
+@pytest.mark.parametrize("previous_version", [5, 6])
+def test_gp_reflow_preserves_reviewed_visits_and_replans_camera(
+    tmp_path, monkeypatch, previous_version,
+):
+    import verovio
+
+    def small_page(renderer, options):
+        return set_options(renderer, {**options, "pageWidth": 1300, "pageHeight": 1150})
+
+    # 두 버전의 줄바꿈이 같아도 실제 여러 페이지에서 한 페이지로 옮겨 본다.
+    set_options = verovio.toolkit.setOptions
+    with monkeypatch.context() as old:
+        old.setattr(gp_render, "RENDER_VERSION", previous_version)
+        old.setattr(verovio.toolkit, "setOptions", small_page)
+        request, previous, paths = portable_study(tmp_path)
+    audio, pdf = Path(request["audio"]), Path(request["pdf"])
+    digest = hash_file(audio)
+    source = Path(previous["source"])
+    display = {k: previous[k] for k in ("source", "pdf", "layout", "signature")}
+    timing = analyze_score(
+        audio, pdf, paths, musicxml=source, gp_track=2, gp_display=display, mode="tempo",
+        route_override="1-3,1-8", bpm=160,
+    )
+    profile = view_profile("width", 860, 650)
+    original = analyze_scroll(audio, pdf, paths, timing, profile)
+    reviewed = corrected(ScoreTimeline.load(original).data, 1, 1, skip=True)
+    reviewed = corrected(reviewed, 3, 5, shift=0.125)
+    reviewed["offset"] = -0.2
+    monkeypatch.setattr(gp_render, "RENDER_VERSION", 7)
+    current = gp_render.prepare_gp(source, paths, 2)
+    assert len(previous["page_sizes"]) > len(current["page_sizes"])
+    new_pdf = Path(current["pdf"])
+
+    changed_page = deepcopy(reviewed)
+    changed_page["cues"][0]["page"] = 1
+    changed_page.pop("scroll")
+    ScoreTimeline(changed_page).save(original)
+    assert recover_gp_timeline(current, paths, digest) is None
+    wrong_visit = deepcopy(reviewed)
+    wrong_visit["cues"][0]["visit"] = 2
+    ScoreTimeline(wrong_visit).save(original)
+    assert recover_gp_timeline(current, paths, digest) is None
+    assert load_last_timeline(new_pdf, paths, digest) is None
+
+    ScoreTimeline(reviewed).save(original)
+    before = original.read_bytes()
+    restored = recover_gp_timeline(current, paths, digest)
+    path, plan = load_last_timeline(new_pdf, paths, digest)
+    assert path.resolve() == restored.resolve()
+    assert plan.data["page_count"] == len(current["page_sizes"])
+    assert plan.data["scroll"]["page_sizes"] == current["page_sizes"]
+    assert plan.data["scroll"]["profile"] == profile
+    assert plan.data["signature"]["route"] == "1-3,1-8"
+    for key in ("offset", "end", "reviewed", "reviewed_source_route"):
+        assert plan.data[key] == reviewed[key]
+    for cue, old, frame in zip(
+        plan.cues, reviewed["cues"], plan.data["scroll"]["frames"], strict=True,
+    ):
+        box = current["bars"][cue["source_index"]]
+        assert cue == {**old, "page": box["page"]}
+        assert plan.data["originals"][cue["source_index"]]["page"] == box["page"]
+        assert frame["box"] == {k: box[k] for k in ("left", "top", "right", "bottom")}
+    output = export_magic({**request, "pdf": str(new_pdf), "timeline": str(path)})
+    with zipfile.ZipFile(output) as archive:
+        for part in json.loads(archive.read("manifest.json"))["parts"]:
+            timing = json.loads(archive.read(part["timeline"]))
+            assert [cue["start"] for cue in timing["cues"]] == plan.starts
+            assert timing["offset"] == -0.2
+    assert original.read_bytes() == before
+
+
+def test_gp_upgrade_after_score_reset_never_restores_old_review(tmp_path, monkeypatch):
+    with monkeypatch.context() as old:
+        old.setattr(gp_render, "RENDER_VERSION", 6)
+        request, previous, paths = portable_study(tmp_path)
+    timeline = Path(request["timeline"])
+    plan = ScoreTimeline.load(timeline)
+    plan.data.update(reviewed=True, offset=0.75)
+    plan.save(timeline)
+    before = timeline.read_bytes()
+    digest = hash_file(Path(request["audio"]))
+    reset_score(paths, digest)
+    monkeypatch.setattr(gp_render, "RENDER_VERSION", 7)
+    current = gp_render.prepare_gp(previous["source"], paths, 2)
+    assert recover_gp_timeline(current, paths, digest) is None
+    assert load_last_timeline(Path(current["pdf"]), paths, digest) is None
+    assert timeline.read_bytes() == before
+
+
+def test_gp_upgrade_respects_latest_review_after_two_upgrades(tmp_path, monkeypatch):
+    monkeypatch.setattr(gp_render, "RENDER_VERSION", 5)
+    request, first, paths = portable_study(tmp_path)
+    digest = hash_file(Path(request["audio"]))
+    initial = Path(request["timeline"])
+    plan = ScoreTimeline.load(initial)
+    plan.data.update(reviewed=True, offset=0.5)
+    plan.save(initial)
+    monkeypatch.setattr(gp_render, "RENDER_VERSION", 6)
+    second = gp_render.prepare_gp(first["source"], paths, 2)
+    restored = recover_gp_timeline(second, paths, digest)
+    latest = ScoreTimeline.load(restored)
+    latest.data.update(reviewed=False, offset=-0.15)
+    latest.save(restored)
+    monkeypatch.setattr(gp_render, "RENDER_VERSION", 7)
+    current = gp_render.prepare_gp(first["source"], paths, 2)
+    assert recover_gp_timeline(current, paths, digest) is None
+    latest.data["reviewed"] = True
+    latest.save(restored)
+    migrated = recover_gp_timeline(current, paths, digest)
+    assert ScoreTimeline.load(migrated).data["offset"] == -0.15
+    assert recover_gp_timeline(current, paths, digest) is None
 
 
 @pytest.mark.parametrize("offset", [2.125, -0.375])

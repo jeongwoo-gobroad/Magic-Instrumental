@@ -2,6 +2,10 @@
 
 버그 수정, 문서 개선, Windows 실기기 검증을 환영합니다. 큰 동작 변경은 이슈에서 사용 사례를 먼저 설명해 주세요. 기여하는 자체 코드와 문서는 프로젝트와 동일한 **GPL-3.0-only**로 제공되어야 합니다. 제3자 코드·모델의 라이선스와 출처를 보존하세요.
 
+## 4.2.0 악보와 탭 검증
+
+`tests/test_gp_engraving.py`에서 합성 GP5의 양방향 슬라이드와 기호를 확인하고, `RUN_WEB_TESTS=1`에서 `tests/test_web_player.py -k slides`로 WAV·MP3 파일의 실제 브라우저 표시와 파트 전환을 검사하세요. `test_score_start_sync.py`는 기존 보정본과 새 페이지의 대응을 검증합니다. `test_score_reset.py`는 확인·취소, 캐시 분리, 재연결과 원본 보호를 확인합니다. `test_desktop_workspace.py`에서 각 탭의 표시와 스크롤을 따로 검사합니다. 기존 바로가기 테스트는 실제 탭을 선택한 뒤 기능을 조작하세요.
+
 ## 4.1.0 필기와 합주 검증
 
 `tests/test_annotations_input.py`에서 펜·터치·마우스를 검사합니다. `RUN_WEB_TESTS=1`로 `tests/test_web_annotations_palm.py`와 `tests/test_web_sites.py`를 실행해 펜 전용 설정, 손바닥 접촉 취소, 시계 보정, 예약 확정과 취소, 이전 서버 주소 차단을 확인합니다. `tools/build_web.py`는 루트의 `THIRD_PARTY_NOTICES.md`에서 고지를 가져오므로 모바일 브랜치에도 두 파일을 함께 반영하세요.

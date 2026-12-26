@@ -35,6 +35,24 @@ def pump(app, seconds=0.2):
         time.sleep(0.01)
 
 
+def practice_marks(song):
+    from guitarpro import models as gp
+
+    song.measureHeaders[0].marker = gp.Marker("Warm-up")
+    for index, measure in enumerate(song.tracks[1].measures):
+        notes = [beat.notes[0] for beat in measure.voices[0].beats]
+        for note in notes:
+            note.string = 2 + index % 3
+        if index % 4 == 0:
+            notes[0].effect.slides = [gp.SlideType.legatoSlideTo]
+        elif index % 4 == 1:
+            notes[2].effect.hammer = True
+        elif index % 4 == 2:
+            notes[1].effect.vibrato = True
+        else:
+            notes[-1].effect.slides = [gp.SlideType.outDownwards]
+
+
 def capture(*, desktop_only=False, qa_dir=None):
     from functools import partial
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -43,7 +61,9 @@ def capture(*, desktop_only=False, qa_dir=None):
     dest = ROOT / "docs/images"
     dest.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="magic-public-demo-") as temporary:
-        request, prepared, paths = portable_study(Path(temporary), count=32)
+        request, prepared, paths = portable_study(
+            Path(temporary), count=32, decorate=practice_marks,
+        )
         selected = ("no_vocals", "no_guitar", "bass")
         processor = partial(process, stem_runner=SixStemEngine())
         separate = processor(
@@ -94,6 +114,7 @@ def capture(*, desktop_only=False, qa_dir=None):
         window.metronome.linked.setChecked(True)
         window.audio_output.setVolume(0)
         window.player.setPosition(4000)
+        window.controller.jump_to(2)
         window.theme.setCurrentIndex(window.theme.findData("light"))
         pump(app)
         window.grab().save(str(dest / "desktop-light.png"))

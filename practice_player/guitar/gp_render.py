@@ -18,9 +18,10 @@ from ..runtime.cache_locations import ensure_cache_directory
 from ..scores.score import atomic_json
 from ..separation.cache import hash_file
 from .gp_encoding import read_source
+from .gp_engraving import Engraving
 from .guitar_pro import conversion_version, list_tracks, node, read_gp
 
-RENDER_VERSION = 6
+RENDER_VERSION = 7
 VEROVIO_VERSION = "6.4.1"
 SVG = "{http://www.w3.org/2000/svg}"
 _ACCIDENTALS = str.maketrans("\uea64\uea65\uea66", "♭♮♯")
@@ -132,11 +133,18 @@ def display_xml(data, metadata):
         copies = [deepcopy(n) for n in measure if n.tag in {"note", "backup", "forward"}]
         for note in measure.findall("note"):
             _assign_staff(note, 1)
+            for tie in note.findall("tie"):
+                node(note.find("notations"), "tied", type=tie.get("type"))
         node(node(measure, "backup"), "duration", length)
         for child in copies:
             if child.tag == "note":
+                if child.get("id"):
+                    child.set("id", "tab-" + child.get("id"))
                 for lyric in child.findall("lyric"):
                     child.remove(lyric)
+                for e in list(child):
+                    if e.tag in {"beam", "accidental", "notehead"}:
+                        child.remove(e)
                 _assign_staff(child, 2)
             measure.append(child)
     return XML.tostring(root, encoding="unicode")
@@ -248,7 +256,7 @@ def outline_svg_text(root):
     visit(root, {})
 
 
-def flatten_svg(svg):
+def flatten_svg(svg, engraving=None):
     """Flatten Verovio's nested viewport and debug boxes for Qt SVG Tiny."""
     root = SafeXML.fromstring(svg)
     inner = root.find(SVG + "svg")
@@ -264,6 +272,8 @@ def flatten_svg(svg):
     for system_index, system in enumerate(root.iter(SVG + "g")):
         if system.get("class") != "system":
             continue
+        if engraving:
+            engraving.draw_tab(system)
         row = []
         for measure in system.iter(SVG + "g"):
             if measure.get("class") != "measure":
@@ -328,11 +338,18 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None, *, encoding="auto
     with FileLock(str(folder / ".render.lock"), timeout=120):
         manifest = folder / "display.json"
         if manifest.is_file():
-            info = json.loads(manifest.read_text(encoding="utf-8"))
-            if info.get("signature") == settings and all(
-                (folder / name).is_file() and hash_file(folder / name) == value
-                for name, value in info["files"].items()
-            ):
+            try:
+                info = json.loads(manifest.read_text(encoding="utf-8"))
+                expected = {"score.pdf", "score.musicxml"} | {
+                    f"page-{i + 1}.svg" for i in range(len(info["page_sizes"]))
+                }
+                valid = (info["signature"] == settings and set(info["files"]) == expected
+                         and all((folder / name).is_file()
+                                 and hash_file(folder / name) == info["files"][name]
+                                 for name in expected))
+            except (OSError, ValueError, TypeError, KeyError):
+                valid = False
+            if valid:
                 return {
                     **info,
                     "pdf": str(folder / "score.pdf"),
@@ -365,7 +382,10 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None, *, encoding="auto
                 "pageMarginBottom": 50,
             }
         )
-        if not renderer.loadData(display_xml(data, metadata)):
+        # 정렬에는 실음과 기존 XML을 쓰고 주법과 기보 음역은 화면에만 반영한다.
+        engraving = Engraving(loaded.song, track)
+        visible, _ = read_gp(source, track, loaded=loaded, engraving=engraving)
+        if not renderer.loadData(display_xml(visible, metadata)):
             raise ValueError("GP 악보를 그리지 못했습니다. 다른 파트를 선택해 보세요.")
         count = renderer.getPageCount()
         if not 1 <= count <= 200:
@@ -387,7 +407,7 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None, *, encoding="auto
         try:
             for number in range(1, count + 1):
                 report(f"{metadata['track_name']} · {number}/{count}페이지 준비", number / count)
-                svg, page_bars = flatten_svg(renderer.renderToSVG(number))
+                svg, page_bars = flatten_svg(renderer.renderToSVG(number), engraving)
                 if number > 1:
                     writer.newPage()
                 graphic = QSvgRenderer(svg)
@@ -420,11 +440,8 @@ def prepare_gp(source, paths, track=1, report=lambda *_: None, *, encoding="auto
         (folder / "score.musicxml").write_bytes(data)
         if hash_file(source) != digest:
             raise ValueError("준비 중 GP 원본이 바뀌었습니다. 다시 열어 주세요.")
-        files = {
-            p.name: hash_file(p)
-            for p in folder.iterdir()
-            if p.suffix in {".svg", ".pdf", ".musicxml"} and not p.name.startswith(".")
-        }
+        names = ["score.pdf", "score.musicxml", *(f"page-{i + 1}.svg" for i in range(count))]
+        files = {name: hash_file(folder / name) for name in names}
         info = {
             "signature": settings,
             "metadata": metadata,

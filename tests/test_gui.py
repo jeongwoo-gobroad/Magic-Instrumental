@@ -7,6 +7,7 @@ from collections import deque
 
 from PySide6.QtCore import QEventLoop, Qt, QTimer
 from PySide6.QtMultimedia import QMediaPlayer
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from app_guard import app_guard
@@ -21,6 +22,16 @@ def wait_until(app, condition, timeout=20):
         app.processEvents()
         time.sleep(0.01)
     assert condition()
+
+
+def click_option(window, section, widget):
+    options = window.controller
+    tab = next(button for button in options.shortcuts.buttons() if button.text() == section)
+    if not tab.isChecked():
+        QTest.mouseClick(tab, Qt.MouseButton.LeftButton)
+    assert widget.isVisible() and widget.isEnabled(), widget.text()
+    options.pages.currentWidget().ensureWidgetVisible(widget)
+    QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
 
 
 def test_gui_cache_worker_playback_controls_and_export(tone, tmp_path, fake_engine):

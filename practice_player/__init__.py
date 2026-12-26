@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Magic-Instrumental: local instrumental practice player (GPL-3.0-only)."""
 
-__version__ = "4.1.0"
+__version__ = "4.2.0"

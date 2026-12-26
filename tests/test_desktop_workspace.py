@@ -64,7 +64,7 @@ def test_platform_changes_keep_system_choice_and_both_palettes(workspace):
     assert window.active_theme == initial
 
 
-def test_section_shortcuts_and_count_controls_at_minimum_size(workspace):
+def test_section_tabs_and_count_controls_at_minimum_size(workspace):
     window = workspace
     options = window.controller
     window.select_preparation_variants(True)
@@ -75,19 +75,39 @@ def test_section_shortcuts_and_count_controls_at_minimum_size(workspace):
     window.key.setValue(-12)
     window.count_in.enabled.setChecked(True)
     window.count_in.bars.setValue(4)
+    controls = (
+        (window.tracks, window.open_magic_button, window.logs_toggle, window.details_button),
+        (window.variant_checks["guitar"], window.prepare_button, window.models),
+        (window.count_in, window.region, window.speed, window.key_apply),
+        (window.export_button, window.magic_button, window.ensemble_button),
+    )
+    assert options.shortcuts.checkedId() == options.pages.currentIndex() == 0
     for width, height in ((800, 560), (1366, 768), (800, 600)):
         window.resize(width, height)
         QTest.qWait(80)
-        assert options.horizontalScrollBar().maximum() == 0
         assert window.tracks.geometry().bottom() < window.refresh_button.y()
         for index in (1, 2, 3, 0):
             button = options.shortcuts.button(index)
             assert button.width() >= button.sizeHint().width()
+            assert button.accessibleName() == button.text() and button.accessibleDescription()
+            assert window.childAt(button.mapTo(window, button.rect().center())) is button
             QTest.mouseClick(button, Qt.MouseButton.LeftButton)
             QTest.qWait(25)
-            assert options.shortcuts.checkedId() == index
-            top = options.sections[index].mapTo(options.viewport(), QPoint()).y()
-            assert 0 <= top < options.viewport().height()
+            assert options.shortcuts.checkedId() == options.pages.currentIndex() == index
+            page = options.pages.currentWidget()
+            assert page.horizontalScrollBar().maximum() == 0
+            assert window.status.isVisible() and window.play_button.isVisible()
+            for other, group in enumerate(controls):
+                for widget in group:
+                    assert widget.isVisible() == (index == other)
+            for field in (window.count_in.enabled, window.count_in.bars, window.details_button):
+                if field.isVisible():
+                    page.ensureWidgetVisible(field)
+                    target = QRect(field.mapTo(page.viewport(), QPoint()), field.size())
+                    assert page.viewport().rect().contains(target)
+            for label in (window.current_track, window.status, window.selection_summary):
+                if label.isVisible():
+                    assert label.height() >= label.heightForWidth(label.width())
         count = window.count_in
         for group in ((count.enabled, count.bars, count.label),
                       (window.previous_measure, window.measure_step, window.next_measure)):
@@ -95,11 +115,48 @@ def test_section_shortcuts_and_count_controls_at_minimum_size(workspace):
                 assert right.x() - left.geometry().right() >= 8
         for field in (count.bars, window.measure_step, window.key):
             assert field.lineEdit().width() >= field.fontMetrics().horizontalAdvance(field.text())
-        for label in (window.current_track, window.status, window.selection_summary):
-            assert label.height() >= label.heightForWidth(label.width())
-        for field in (count.enabled, count.bars, window.details_button):
-            options.ensureWidgetVisible(field)
-            target = QRect(field.mapTo(options.viewport(), QPoint()), field.size())
-            assert options.viewport().rect().contains(target)
     assert window.count_in.bars.value() == 4
     assert window.measure_step.value() == 10000
+
+
+def test_tabs_keep_scroll_selection_and_keyboard_focus_across_score_modes(workspace):
+    window = workspace
+    options = window.controller
+    for filename in ("a.wav", "b.mp3"):
+        (window.paths.targets / filename).touch()
+    window.refresh_tracks()
+    window.tracks.setCurrentRow(1)
+    window.logs_toggle.setChecked(True)
+    options.shortcuts.button(0).setFocus()
+    QTest.keyClick(options.shortcuts.button(0), Qt.Key.Key_Right)
+    assert options.pages.currentIndex() == 1
+    assert window.focusWidget() is options.shortcuts.button(1)
+    assert "b.mp3" in window.preparation_source.text()
+    window.advanced_button.setChecked(True)
+    window.variant_checks["guitar"].setChecked(True)
+    QTest.qWait(40)
+    separation = options.pages.currentWidget().verticalScrollBar()
+    assert separation.maximum() > 0
+    separation.setValue(separation.maximum())
+    previous = separation.value()
+    assert options.shortcuts.checkedId() == 1
+    QTest.keyClick(options.shortcuts.button(1), Qt.Key.Key_Right)
+    QTest.qWait(40)
+    practice = options.pages.currentWidget().verticalScrollBar()
+    assert practice.value() == 0 and practice.maximum() > 0
+    practice.setValue(90)
+    assert options.shortcuts.checkedId() == 2
+    window.score_panel.expand.setChecked(True)
+    assert not options.isVisible()
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    window.options_toggle.setChecked(False)
+    window.options_toggle.setChecked(True)
+    QTest.qWait(40)
+    assert options.isVisible() and options.pages.currentIndex() == 2
+    assert practice.value() == 90
+    QTest.keyClick(options.shortcuts.button(2), Qt.Key.Key_Left)
+    QTest.qWait(40)
+    assert options.pages.currentIndex() == 1 and separation.value() == previous
+    assert window.models.isVisible() and window.variant_checks["guitar"].isChecked()
+    QTest.mouseClick(options.shortcuts.button(0), Qt.MouseButton.LeftButton)
+    assert window.tracks.currentItem().text() == "b.mp3" and window.logs.isVisible()

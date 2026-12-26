@@ -72,7 +72,7 @@ from .floating_transport import FloatingTransport
 from .icons import header_icon, label_icon, set_icon
 from .score_gui import ScorePanel
 from .theme import STYLE, saved_colors, stylesheet
-from .workspace import OptionsPanel, WrappedLabel, card
+from .workspace import CompactButton, OptionsPanel, StatusLabel, WrappedLabel, card
 
 SUPPORT_EMAIL = "jeongwoo.gobroad@gmail.com"
 
@@ -409,15 +409,11 @@ class Window(QMainWindow):
         self.set_busy(False)
         if self.paths.cache_location_error:
             self.status.setText(
-                "캐시 저장 위치 설정을 읽지 못했습니다. 아래 상세 옵션에서 저장 위치를 확인하세요."
+                "캐시 저장 위치 설정을 읽지 못했습니다. 음원 → 상세 옵션에서 확인하세요."
             )
 
     def build_ui(self):
         self.metronome = MetronomeBar(self.player, preferences=self.preferences)
-        root = QWidget()
-        layout = QVBoxLayout(root)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
         title = QLabel("Magic-Instrumental")
         title.setObjectName("title")
         title.setMinimumWidth(180)
@@ -439,10 +435,6 @@ class Window(QMainWindow):
         self.theme_colors.setAccessibleName("화면 색상 설정")
         self.theme_colors.setToolTip("화면 색상 설정")
         self.theme_colors.clicked.connect(self.edit_theme_colors)
-        splitter = QSplitter(Qt.Orientation.Vertical)
-        splitter.setChildrenCollapsible(False)
-        splitter.setHandleWidth(12)
-        layout.addWidget(splitter)
         library, left, heading_library = card("음원 목록", "music")
         self.track_count = QLabel()
         self.track_count.setObjectName("muted")
@@ -452,7 +444,6 @@ class Window(QMainWindow):
         self.tracks.setWordWrap(True)
         self.tracks.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.tracks.setMinimumHeight(80)
-        self.tracks.setMaximumHeight(160)
         empty = QVBoxLayout(self.tracks.viewport())
         self.library_hint = QLabel("음원 폴더에 파일을 넣고 새로고침하세요.")
         self.library_hint.setObjectName("muted")
@@ -473,13 +464,13 @@ class Window(QMainWindow):
         )
         buttons.addWidget(folder)
         left.addLayout(buttons)
-        self.open_magic_button = QPushButton(".magic 연습 파일 열기")
+        self.open_magic_button = CompactButton(".magic 연습 파일 열기", ".magic 열기")
         self.open_magic_button.setObjectName("openMagicFile")
         self.open_magic_button.clicked.connect(self.choose_magic)
         set_icon(self.open_magic_button, "file")
         load_actions = QHBoxLayout()
         load_actions.addWidget(self.open_magic_button)
-        self.cached_audio_button = QPushButton("저장된 음원 불러오기")
+        self.cached_audio_button = CompactButton("저장된 음원 불러오기", "캐시 불러오기")
         self.cached_audio_button.setObjectName("loadCachedAudio")
         self.cached_audio_button.setToolTip(
             "선택한 곡의 저장된 결과를 확인합니다. "
@@ -489,9 +480,11 @@ class Window(QMainWindow):
         set_icon(self.cached_audio_button, "layers")
         load_actions.addWidget(self.cached_audio_button)
         left.addLayout(load_actions)
-        splitter.addWidget(library)
         prepare, right, selection_actions = card("준비할 음원", "wave")
-        splitter.addWidget(prepare)
+        self.preparation_source = WrappedLabel("음원 탭에서 곡을 선택하세요.")
+        self.preparation_source.setObjectName("muted")
+        self.tracks.currentTextChanged.connect(self.show_preparation_source)
+        right.addWidget(self.preparation_source)
         self.select_all_variants = QPushButton("전체 선택")
         self.select_all_variants.setObjectName("selectAllVariants")
         self.select_all_variants.clicked.connect(lambda: self.select_preparation_variants(True))
@@ -582,6 +575,7 @@ class Window(QMainWindow):
         model_terms.setOpenExternalLinks(True)
         advanced_layout.addWidget(model_terms)
         options = QHBoxLayout()
+        options.setSpacing(5)
         self.devices = QComboBox()
         for label, value in [
             ("GPU 자동 선택", "auto"),
@@ -598,13 +592,10 @@ class Window(QMainWindow):
         options.addWidget(self.low_memory)
         advanced_layout.addLayout(options)
         self.update_preparation_selection()
-        self.status = WrappedLabel(
-            "필요한 음원을 체크해 함께 준비하세요. 이전 결과는 ‘저장된 음원 불러오기’로 엽니다."
-        )
+        self.status = StatusLabel("곡을 선택한 뒤 분리 탭에서 필요한 반주를 준비하세요.")
         self.status.setObjectName("muted")
         self.status_slot = QVBoxLayout()
         self.status_slot.addWidget(self.status)
-        right.addLayout(self.status_slot)
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
@@ -612,7 +603,6 @@ class Window(QMainWindow):
         self.current_track = WrappedLabel("재생할 음원을 준비하거나 .magic 파일을 여세요")
         self.current_track.setObjectName("track")
         practice, right, practice_heading = card("재생과 마디 이동", "play")
-        layout.addWidget(practice)
         right.addWidget(self.current_track)
         self.playback_variants = PlaybackVariantCombo()
         self.playback_variants.setObjectName("playbackVariant")
@@ -693,9 +683,7 @@ class Window(QMainWindow):
         )
         repeat, repeat_layout, _ = card("구간 반복", "repeat")
         repeat_layout.addWidget(self.region)
-        layout.addWidget(repeat)
         audio, right, speed_row = card("속도와 음정", "speed")
-        layout.addWidget(audio)
         self.speed_label = QLabel("1.00×")
         self.speed_label.setObjectName("speed")
         speed_row.addWidget(self.speed_label)
@@ -746,10 +734,12 @@ class Window(QMainWindow):
         self.export_button.setEnabled(False)
         self.export_button.clicked.connect(self.export_audio)
         export, right, _ = card("저장과 합주", "export")
-        layout.addWidget(export)
+        self.export_track = WrappedLabel(self.current_track.text())
+        self.export_track.setObjectName("track")
+        right.addWidget(self.export_track)
         set_icon(self.export_button, "wave")
         right.addWidget(self.export_button)
-        self.magic_button = QPushButton("PC·태블릿으로 가져가기 · .magic 저장")
+        self.magic_button = CompactButton("PC·태블릿으로 가져가기 · .magic 저장", ".magic 저장")
         self.magic_button.setToolTip(
             "현재 반주 키, GP 전체 파트(또는 PDF)와 분석 결과를 한 파일로 저장합니다."
         )
@@ -765,9 +755,6 @@ class Window(QMainWindow):
         self.ensemble_button.clicked.connect(self.open_ensemble)
         set_icon(self.ensemble_button, "group")
         right.addWidget(self.ensemble_button)
-        splitter.setSizes([290, 500])
-        splitter.setStretchFactor(0, 1)
-        splitter.setStretchFactor(1, 0)
         self.logs = QPlainTextEdit()
         self.logs.setReadOnly(True)
         self.logs.setMaximumBlockCount(300)
@@ -779,19 +766,22 @@ class Window(QMainWindow):
         self.logs_toggle.setCheckable(True)
         self.logs_toggle.toggled.connect(self.logs.setVisible)
         set_icon(self.logs_toggle, "clock")
-        layout.addWidget(self.logs_toggle)
-        layout.addWidget(self.logs)
         self.details_button = QPushButton("상세 옵션")
         self.details_button.setObjectName("cacheDetails")
         self.details_button.setToolTip("음원과 악보 분석 캐시의 저장 폴더를 확인하고 변경합니다.")
         self.details_button.clicked.connect(self.show_cache_locations)
         set_icon(self.details_button, "settings")
-        layout.addWidget(self.details_button)
-        layout.addStretch()
-        self.controller = OptionsPanel(root, (
-            ("음원", "music", library), ("분리", "wave", prepare),
-            ("연습", "play", practice), ("저장", "export", export),
-        ))
+        self.controller = OptionsPanel()
+        self.controller.add_section(
+            "음원", "music", "곡과 .magic 열기 · 처리 내역 · 캐시 저장 위치",
+            library, self.logs_toggle, self.logs, self.details_button, expand=True,
+        )
+        self.controller.add_section("분리", "wave", "파트 선택과 반주 만들기 설정", prepare)
+        self.controller.add_section(
+            "연습", "play", "마디 이동 · 카운트 · 반복 · 속도와 음정", practice, repeat, audio,
+        )
+        self.controller.add_section("저장", "export", "오디오와 .magic 저장 · 합주", export)
+        self.controller.layout().addLayout(self.status_slot)
         self.controller.setMinimumWidth(410)
         self.score_panel = ScorePanel(self.paths, preferences=self.preferences)
         self.score_panel.attach_player(self.player)
@@ -802,6 +792,7 @@ class Window(QMainWindow):
         self.score_panel.timeline_changed.connect(self.update_measure_controls)
         self.score_panel.timeline_changed.connect(self.refresh_region)
         self.score_panel.timeline_changed.connect(self.update_export_controls)
+        self.score_panel.score_reset.connect(self.status.setText)
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.main_splitter.setChildrenCollapsible(False)
         self.main_splitter.addWidget(self.controller)
@@ -1158,6 +1149,16 @@ class Window(QMainWindow):
         self.track_count.setText(f"{len(files)}곡")
         self.library_hint.setVisible(not files)
 
+    def show_preparation_source(self, name):
+        self.preparation_source.setText(
+            f"선택한 곡 · {name}" if name else "음원 탭에서 곡을 선택하세요."
+        )
+
+    def show_active_source(self):
+        # 목록에서 다른 곡을 골라도 연습과 저장은 지금 불러온 곡을 쓴다.
+        self.current_track.setText(self.source_name)
+        self.export_track.setText(self.source_name)
+
     def checked_variants(self):
         return [identifier for identifier in SUPPORTED_VARIANTS
                 if self.variant_checks[identifier].isChecked()]
@@ -1201,7 +1202,7 @@ class Window(QMainWindow):
             return
         selected = self.tracks.currentItem()
         if not selected:
-            self.status.setText("음원 폴더에 파일을 넣고, 새로고침 후 곡을 선택하세요.")
+            self.status.setText("음원 폴더에 파일을 넣고 음원 탭에서 새로고침 후 곡을 선택하세요.")
             return
         source = selected.data(Qt.ItemDataRole.UserRole)
         if Path(source).suffix.lower() == ".magic":
@@ -1209,7 +1210,7 @@ class Window(QMainWindow):
             return
         variants = self.checked_variants()
         if not variants:
-            self.status.setText("준비할 음원을 하나 이상 체크하세요.")
+            self.status.setText("분리 탭에서 준비할 음원을 하나 이상 체크하세요.")
             return
         self.pending_source = Path(source)
         combination = canonical_combination(variants)
@@ -1284,7 +1285,7 @@ class Window(QMainWindow):
         try:
             self.paths.require_cache_locations()
         except ValueError as error:
-            self.status.setText(f"{error} 아래 상세 옵션에서 저장 위치를 확인하세요.")
+            self.status.setText(f"{error} 음원 → 상세 옵션에서 저장 위치를 확인하세요.")
             return False
         return True
 
@@ -1415,7 +1416,7 @@ class Window(QMainWindow):
                         self.update_export_controls()
                     self.restore_variant_region()
                     self.status.setText(
-                        "이 곡에 저장된 음원이 없습니다. 필요한 항목을 체크해 먼저 준비하세요."
+                        "이 곡에 저장된 음원이 없습니다. 분리 탭에서 필요한 반주를 준비하세요."
                     )
                 else:
                     self.load_result(self.job_result)
@@ -1439,7 +1440,9 @@ class Window(QMainWindow):
                 self.status.setText(f"저장 완료: {self.job_result['path']}")
         else:
             self.progress.setValue(0)
-            self.show_error(self.job_error or "처리에 실패했습니다. 아래 로그를 확인하세요.")
+            self.show_error(
+                self.job_error or "처리에 실패했습니다. 음원 → 처리 내역 보기를 확인하세요."
+            )
         if self.cancelled or code != 0:
             saved = self._variant_restore or self._prepare_restore
             self._pending_variant = None
@@ -1470,7 +1473,7 @@ class Window(QMainWindow):
             if self.pending_source:
                 self.source_path = self.pending_source
                 self.source_name = self.pending_source.name
-                self.current_track.setText(self.source_name)
+                self.show_active_source()
                 self.score_panel.audio = self.source_path
             self.begin_variant_switch(selected, restore=self._prepare_restore, catalog=variants)
             self._prepare_restore = None
@@ -1507,7 +1510,7 @@ class Window(QMainWindow):
         self.key.setValue(0)
         self.player.setSource(QUrl.fromLocalFile(str(self.output_path)))
         self.player.setPlaybackRate(self.speed.value() / 100)
-        self.current_track.setText(self.source_name)
+        self.show_active_source()
         mode = (
             "캐시 사용 · 재분리 없음"
             if result["cached"]
@@ -1578,7 +1581,7 @@ class Window(QMainWindow):
                 self.set_portable_practice({**bundle["practice"], **fixed})
             self.player.setSource(QUrl.fromLocalFile(str(self.output_path)))
             self.player.setPlaybackRate(self.speed.value() / 100)
-            self.current_track.setText(self.source_name)
+            self.show_active_source()
             self.refresh_variant_choices()
             self.status.setText(
                 ("캐시에서 .magic 열기 완료" if result["cached"] else ".magic 열기 완료")
@@ -1624,7 +1627,7 @@ class Window(QMainWindow):
         self.available_variants.setToolTip(origin)
         selector_help = (
             f"{self.source_name}\n{origin} {count}개만 선택할 수 있습니다. "
-            "아래 준비할 음원의 체크 상태와는 별개입니다."
+            "분리 탭의 체크 상태와는 별개입니다."
         ).strip()
         self.playback_variants.setToolTip(selector_help)
         self.playback_variants.setAccessibleDescription(selector_help)
@@ -1633,7 +1636,7 @@ class Window(QMainWindow):
             self.variant_hint.setText(
                 "사용할 수 있는 음원이 없습니다. .magic 파일을 다시 열어 주세요."
                 if self.imported_bundle else
-                "저장된 음원 불러오기로 캐시를 확인하거나, 필요한 음원을 체크해 준비하세요."
+                "음원 탭에서 저장된 음원을 불러오거나 분리 탭에서 반주를 준비하세요."
             )
             return
         base = (
@@ -1656,7 +1659,7 @@ class Window(QMainWindow):
                 if self.selected_variant not in self.prepared_variants else
                 "저장된 음원이 1개입니다. 다른 음원은 PC에서 준비해 .magic에 함께 저장하세요."
                 if count == 1 and self.imported_bundle else
-                "준비된 음원이 1개입니다. 다른 음원이 필요하면 체크해 준비하세요."
+                "준비된 음원이 1개입니다. 다른 음원은 분리 탭에서 준비하세요."
                 if count == 1 else
                 "준비된 음원만 고를 수 있습니다. 바꾸면 같은 재생 위치에서 멈춥니다. "
                 "재생을 눌러 이어서 연습하세요."
@@ -2118,7 +2121,7 @@ class Window(QMainWindow):
             update_default()
             explanation = QLabel(
                 "여러 파트를 함께 뺀 반주는 ‘(보컬 + 기타) 없는 반주’처럼 표시됩니다. "
-                "목록에 없는 결과는 창을 닫고 ‘저장된 음원 불러오기’로 확인하거나 먼저 준비하세요."
+                "목록에 없는 음원은 창을 닫고 음원 탭에서 불러오거나 분리 탭에서 준비하세요."
             )
             explanation.setWordWrap(True)
             form.addRow(explanation)
