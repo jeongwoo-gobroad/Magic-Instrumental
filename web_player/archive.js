@@ -420,14 +420,178 @@ function validateVariantAudio(audio, identifier) {
   }
   requireMagic(Object.keys(audio).length === fields.length && fields.every(key => Object.hasOwn(audio, key)), '재생 음원 정보가 올바르지 않습니다.');
 }
-function validateGpHeader(bytes, score) {
-  requireMagic(score.encoding === undefined || ['utf-8', 'cp932', 'cp949', 'cp1252'].includes(score.encoding), 'GP 문자 인코딩 정보가 올바르지 않습니다.');
+function gpHeader(bytes) {
   requireMagic(bytes.length === 31 && bytes[0] >= 1 && bytes[0] <= 30, 'GP 파일 헤더가 없거나 손상되었습니다.');
   const header = String.fromCharCode(...bytes.subarray(1, 1 + bytes[0]));
   const match = /^(?:FICHIER GUITAR PRO (?:v(3\.00|4\.00|4\.06|5\.00|5\.10)|L(4\.06))|CLIPBOARD GUITAR PRO (4\.0) \[c6\]|CLIPBOARD GP (5\.[012]))$/.exec(header);
   requireMagic(match, '지원하지 않거나 손상된 GP 파일 헤더입니다.');
-  const version = match.slice(1).find(Boolean)[0];
+  return {version: Number(match.slice(1).find(Boolean)), clipboard: header.startsWith('CLIPBOARD')};
+}
+function validateGpHeader(bytes, score) {
+  requireMagic(score.encoding === undefined || ['utf-8', 'cp932', 'cp949', 'cp1252'].includes(score.encoding), 'GP 문자 인코딩 정보가 올바르지 않습니다.');
+  const version = Math.floor(gpHeader(bytes).version);
   requireMagic(score.path.endsWith('.gp' + version), 'GP 확장자와 파일 헤더가 일치하지 않습니다.');
+}
+
+// Follow-up만 원본 GP의 발음 시점을 읽는다. 반복·이동·보정은 기존 시간표가 맡는다.
+function gpFollowNotes(bytes, track) {
+  const check = ok => { if (!ok) throw new Error('GP 음표를 읽을 수 없습니다.'); };
+  check(bytes.length <= 16 * 1024 * 1024);
+  const {version, clipboard} = gpHeader(bytes.subarray(0, 31));
+  const gp3 = version === 3, gp5 = version >= 5, newer = version > 5;
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let pos = 31;
+  const skip = n => { check(n >= 0 && pos + n <= data.byteLength); pos += n; };
+  const flag = () => data.getUint8(pos++);
+  const signed = () => data.getInt8(pos++);
+  const int = () => { const v = data.getInt32(pos, true); pos += 4; return v; };
+  const count = limit => { const n = int(); check(n >= 0 && n <= limit); return n; };
+  const strings = n => { for (let i = 0; i < n; i++) skip(int()); };
+
+  if (clipboard) skip(gp5 ? 28 : 16);
+  strings(gp5 ? 9 : 8); // 곡 정보
+  strings(count(10000));
+  if (!gp5) skip(1);
+  if (!gp3) {
+    skip(4);
+    for (let i = 0; i < 5; i++) { skip(4); strings(1); }
+  }
+  if (gp5) {
+    if (newer) skip(19); // RSE
+    skip(30);
+    strings(11); // 인쇄 설정과 템포 이름
+  }
+  skip((gp3 ? 8 : newer ? 10 : 9) + 64 * 12); // 템포, 조표, MIDI 채널
+  if (gp5) skip(42);
+  const bars = count(2000), parts = count(64);
+  check(bars && Number.isInteger(track) && track >= 1 && track <= parts);
+  let numerator = 0, denominator = 0;
+  const lengths = Array.from({length: bars}, (_, bar) => {
+    if (gp5 && bar) skip(1);
+    const bits = flag();
+    if (bits & 1) numerator = flag();
+    if (bits & 2) denominator = flag();
+    check(numerator && denominator && denominator <= 128 && !(denominator & (denominator - 1)));
+    if (bits & 8) skip(1);
+    if (!gp5 && bits & 16) skip(1);
+    if (bits & 32) { strings(1); skip(4); }
+    if (bits & 64) skip(2);
+    if (gp5) skip(bits & 3 ? 6 : 2); // 빔 묶음, 반복 기호 또는 여백, 셔플
+    return numerator * 4 / denominator;
+  });
+  const tracks = Array.from({length: parts}, (_, index) => {
+    if (gp5 && (!index || !newer)) skip(1);
+    const percussion = flag() & 1;
+    skip(41);
+    const size = count(7), tuning = Array.from({length: 7}, int).slice(0, size);
+    skip(4);
+    const channel = int();
+    skip(8);
+    const capo = int();
+    skip(4);
+    if (gp5) {
+      skip(newer ? 49 : 44); // 표시 설정과 RSE 악기
+      if (newer) strings(2);
+    }
+    return {tuning, capo, percussion: percussion || channel === 10};
+  });
+  if (tracks[track - 1].percussion) return null;
+  if (gp5) skip(newer ? 1 : 2);
+
+  function bend() {
+    skip(5);
+    skip(9 * count(4096));
+  }
+  function decorations(bits) {
+    if (bits & 2) {
+      if (flag()) skip(gp3 ? 124 : 106);
+      else { strings(1); if (int()) skip(24); }
+    }
+    if (bits & 4) strings(1);
+    if (bits & 8) {
+      const effects = flag(), extra = gp3 ? 0 : flag();
+      if (effects & 32) skip(gp3 ? 5 : 1);
+      if (extra & 4) bend();
+      if (effects & 64) skip(2);
+      if (extra & 2) skip(1);
+    }
+    if (bits & 16) {
+      skip(gp5 ? 17 : 1);
+      let changes = 0;
+      for (let i = 0; i < 6; i++) if (signed() >= 0) changes++;
+      if (gp5) strings(1);
+      if (int() >= 0) changes += newer ? 2 : 1;
+      skip(changes + (gp5 ? 2 : gp3 ? 0 : 1));
+      if (newer) strings(2);
+    }
+  }
+  function readFret() {
+    const bits = flag(), type = bits & 32 ? flag() : 0;
+    if (!gp5 && bits & 1) skip(2);
+    if (bits & 16) skip(1);
+    const fret = bits & 32 ? signed() : -1;
+    if (bits & 128) skip(2);
+    if (gp5) skip(bits & 1 ? 9 : 1);
+    if (bits & 8) {
+      const effects = flag(), extra = gp3 ? 0 : flag();
+      if (effects & 1) bend();
+      if (effects & 16) skip(gp5 ? 5 : 4);
+      if (extra & 4) skip(1);
+      if (extra & 8) skip(1);
+      if (extra & 16) {
+        const harmonic = flag();
+        if (gp5 && harmonic === 2) skip(3);
+        if (gp5 && harmonic === 3) skip(1);
+      }
+      if (extra & 32) skip(2);
+    }
+    return type === 1 && fret < 100 ? fret : -1; // 붙임줄과 뮤트는 새 발음이 아니다.
+  }
+
+  let budget = 250000, attacks = 0;
+  const score = lengths.map(length => {
+    const onsets = new Map();
+    for (let p = 0; p < parts; p++) {
+      const {tuning, capo} = tracks[p];
+      for (let v = 0; v < (gp5 ? 2 : 1); v++) {
+        const beats = count(2048);
+        budget -= beats;
+        check(budget >= 0);
+        let elapsed = 0;
+        for (let b = 0; b < beats; b++) {
+          const bits = flag(), status = bits & 64 ? flag() : 1, power = signed();
+          check(status <= 2 && power >= -2 && power <= 5);
+          let duration = (bits & 1 ? 1.5 : 1) / 2 ** power;
+          if (bits & 32) {
+            const tuplet = int();
+            check(tuplet >= 3 && tuplet <= 13 && tuplet !== 4 && tuplet !== 8);
+            duration *= (tuplet === 3 ? 2 : tuplet <= 7 ? 4 : 8) / tuplet;
+          }
+          decorations(bits);
+          const mask = flag(), at = Math.round(elapsed / length * 1e9) / 1e9;
+          for (let s = 0; s < tuning.length; s++) {
+            if (!(mask & (64 >> s))) continue;
+            const fret = readFret();
+            if (p + 1 !== track || status !== 1 || fret < 0) continue;
+            const midi = tuning[s] + capo + fret;
+            check(midi >= 0 && midi <= 127 && at < 1);
+            if (!onsets.has(at)) {
+              check(++attacks <= 100000);
+              onsets.set(at, new Set());
+            }
+            onsets.get(at).add(midi);
+          }
+          if (gp5) { skip(1); if (flag() & 8) skip(1); }
+          if (status) elapsed += duration;
+        }
+      }
+      // 일부 GP5는 파일 맨 끝의 줄바꿈 표시를 생략한다.
+      if (gp5 && pos < bytes.length) skip(1);
+    }
+    return Array.from(onsets, ([at, keys]) => ({at, notes: [...keys].sort((a, b) => a - b)}))
+      .sort((a, b) => a.at - b.at);
+  });
+  return attacks ? score : null;
 }
 
 class MagicArchive {
@@ -545,6 +709,18 @@ class MagicArchive {
     this.activePart = this.parts.find(p => p.track === (score.track ?? 1)); return this;
   }
   get pages() { return this.activePart.pages; }
+  async followNotes(track = this.activePart.track) {
+    const {score} = this.manifest;
+    const part = this.parts.find(p => p.track === track);
+    if (score.kind !== 'gp' || !part || part.percussion) return null;
+    try {
+      const bytes = await this.checkedBytes(score.path, 16 * 1024 * 1024, 'GP 원본');
+      return gpFollowNotes(new Uint8Array(bytes), track);
+    } catch {
+      // 기존 파일은 악보 음표를 읽지 못해도 주파수 모드로 연습할 수 있다.
+      return null;
+    }
+  }
   get activeAudio() { return this.activeAudioVariant.audio; }
   audioVariant(identifier) {
     const variant = this.audioVariants.find(item => item.id === identifier);
