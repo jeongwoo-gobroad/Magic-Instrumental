@@ -1,6 +1,16 @@
 # AI Coder handoff — Magic-Instrumental
 
-Source version: **4.2.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+Source version: **5.0.0**. Read `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` before changes. This document intentionally contains no user recordings, score contents, personal paths, or private verification data.
+
+## v5.0.0 Opt-in guitar Follow-up
+
+Keep practice_player/playback/follow_up.py and the GuitarSpectrum / FollowUp classes in web_player/app.js consistent. Only feed them while solo playback is running after count-in or during their own hold. The transport owns seeking to the missed onset and resuming without a second count-in. Reset the gate on manual intent, seeks and loop boundaries. Keep media time and monotonic elapsed seconds separate. Do not resume from a user pause. Keep the input indicator and off control visible in score fill. Tear down on disable, source changes, capture failure, window closure and Session entry. Late permission results must not open a stale source.
+
+The GP worker and bounded browser reader in archive.js build fractional attack positions. See docs/MAGIC_FORMAT.md. FFT on about 85 ms of mono PCM uses a Hann window, 4096 points, local log-power interpolation and a broadband noise check. A4 is 440 Hz. Match within 2.6% and require two distinct pitch classes for a chord, except octave doublings. Track attack freshness separately from silence, including short energy rises for fast strums. Hold after about 400 ms of missed attacks. Resume on two matching frames at least 28 ms apart. PDF fallback arms on tonal input in 65–1400 Hz, then holds after 550 ms without it. This cannot identify the instrument or separate playback leakage. Avoid requesting permissions on load or sending samples into storage, playback, logs or Session. No changes to separation, alignment or cache signatures.
+
+For a macOS Terminal launch with undetermined permission, the isolated AVFoundation request lets macOS prompt for Terminal. Only the application's own granted permission permits capture. A denial, timeout or stale callback must never open the microphone. Use the normal Qt request for other hosts. Keep pitch compensation on when varying playback speed. Targets follow the key control, independent of playback speed.
+
+Run the tests listed under 5.0.0 in CONTRIBUTING.md, rebuild offline HTML and worker, and review the public screenshots. Verify physical microphone prompts and acoustic performance separately.
 
 ## v4.2.0 GP engraving, reset and sidebar tabs
 

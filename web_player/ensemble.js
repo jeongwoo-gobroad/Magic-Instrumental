@@ -254,6 +254,7 @@ class Ensemble {
   async connect(role) {
     if (this.busy) return;
     if (this.role) this.leave();
+    stopFollowUp();
     this.busy = true; this.update();
     const generation = ++this.generation;
     try {
@@ -541,6 +542,8 @@ class Ensemble {
   }
   update() {
     const active = !!this.role, leader = this.role === 'leader', member = this.role === 'member';
+    $('followUpControls').hidden = active;
+    $('followUp').disabled = active || this.busy || $('partSelect').disabled || loading || !ready;
     if (active) document.body.dataset.session = this.role; else delete document.body.dataset.session;
     setText($('playerControls').querySelector('.step'), leader ? '팀 전체 재생 조작' : '듣고 연습하기');
     setText($('loopControls').querySelector('.step'), leader ? '함께 반복 연습' : '어려운 구간 반복');

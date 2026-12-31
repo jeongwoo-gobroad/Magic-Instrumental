@@ -1,5 +1,9 @@
 # `.magic` formats v1–v5 and player engineering
 
+## 5.0.0 Follow-up
+
+No archive field or version changes. The selected GP part is read from the original GP3/4/5 payload when the user enables microphone input. The browser rechecks the entry hash. The desktop reads the prepared local source or imported GP. Group attacks by onset across voices, using tuning, fret and capo. Ignore ties, rests, dead notes and percussion. Expand the per-measure fractions using each performed cue's source_index, the next start or final end, and the signed offset. Apply audio transposition only for matching. Missing or unsupported note data uses the visibly labelled pitch-only mode. No microphone samples, settings or inferred notes enter the archive, Session, annotations, timing drafts or media pipeline.
+
 ## GP display in 4.2.0
 
 Desktop render version 7 includes slide strokes, legato, bends, other techniques and staff details in each prepared page. The web player and imported desktop player use the saved PNGs. The archive format and alignment XML are unchanged. Re-export the original project to update the graphics. Saving a copy of an older archive retains its original images and markup. The per-song desktop reset identifier is local and never placed in a bundle.

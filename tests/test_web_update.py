@@ -283,6 +283,10 @@ def verify_landing_layout(page):
     )
     assert page.locator('link[rel="manifest"], script').count() == 0
     assert page.locator(".hero .secondary").get_attribute("href") == player_url
+    assert page.locator('.hero a[href="#follow-up"]').inner_text() == "맞춤형 악보 Follow-up"
+    overview = page.locator("#follow-up").inner_text()
+    for topic in ("마이크", "주파수(Hz)", "PDF", "GP", "대기 취소", "Session"):
+        assert topic in overview
     assert page.locator("#session .button").get_attribute("href") == player_url + "#ensemble"
     assert install.locator(".actions a").get_attribute("href") == player_url
     assert "적용 후에는 .magic 파일을 다시 선택" in install.inner_text()

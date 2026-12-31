@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="4.2.0"><meta name="magic-build" content="/*BUILD*/">
+<meta name="magic-version" content="5.0.0"><meta name="magic-build" content="/*BUILD*/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f9">
 <meta name="color-scheme" content="light dark">
@@ -117,6 +117,12 @@
 </div>
 </div>
 <div role="tabpanel" id="practicePanel" aria-labelledby="tabPractice" hidden>
+<section class="card" id="followUpControls">
+  <label class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>맞춤형 악보 Follow-up<input id="followUp" type="checkbox" disabled autocomplete="off" aria-describedby="followUpHelp followUpStatus"></label>
+  <p class="small" id="followUpHelp">기타 연주를 멈추면 반주와 악보도 멈추고, 다시 치면 이어집니다. 헤드폰을 착용하고 마이크를 허용하세요. 소리는 이 기기에서만 분석하며 저장하지 않습니다.</p>
+  <p class="small" id="followUpStatus" role="status"></p>
+</section>
+
 <section class="card" id="playerControls">
   <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-4a8 8 0 1 1 16 0v4M4 13h4v8H6a2 2 0 0 1-2-2zm16 0h-4v8h2a2 2 0 0 0 2-2z"/></svg><span class="step">듣고 연습하기</span></div>
   <div class="row"><label for="speed">재생 속도</label><strong id="speedText">1.00×</strong><button id="speedReset"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>원래 속도</button></div>
@@ -155,6 +161,11 @@
 <div id="floatingTransport" role="group" aria-label="악보 재생 조절" hidden></div>
 <div id="focusControls" class="focus-controls" aria-label="빠른 재생" hidden></div>
 <div class="score-toolbar">
+  <div id="followUpLive" class="small" hidden>
+    <span id="followUpState" role="status"></span>
+    <span id="followUpHz"></span>
+    <button id="followUpStop" type="button">마이크 끄기</button>
+  </div>
   <div class="score-heading">
     <div class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5c-3-1-7-1-10 1v14M5 9h4M5 13h4m6-4h4m-4 4h4"/></svg><span class="step">나의 악보</span><strong id="measure">—</strong></div>
     <label id="partChoice" hidden>연주할 파트 <select id="partSelect"></select></label>

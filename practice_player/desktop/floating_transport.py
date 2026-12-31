@@ -21,6 +21,9 @@ CORNERS = {
     "top-left": "왼쪽 위", "top-right": "오른쪽 위",
     "bottom-left": "왼쪽 아래", "bottom-right": "오른쪽 아래",
 }
+PLAY_ICONS = {
+    "재생": "play", "일시정지": "pause", "카운트 취소": "cancel", "대기 취소": "cancel",
+}
 
 
 class FloatingTransport(QFrame):
@@ -35,6 +38,7 @@ class FloatingTransport(QFrame):
                 border: 1px solid rgba(255, 255, 255, 100);
                 border-radius: 27px; }
             QPushButton { background: transparent; padding: 0; border: 2px solid transparent;
+                min-height: 40px; max-height: 40px;
                 border-radius: 22px; }
             QPushButton#floatPlay { background: #0969da; }
             QPushButton:hover:enabled, QPushButton:focus { border-color: white; }
@@ -77,8 +81,7 @@ class FloatingTransport(QFrame):
         return False
 
     def set_play_state(self, name):
-        icon = {"재생": "play", "일시정지": "pause", "카운트 취소": "cancel"}[name]
-        self.play.setIcon(header_icon(icon, "white"))
+        self.play.setIcon(header_icon(PLAY_ICONS[name], "white"))
         self.play.setAccessibleName(name)
         self.play.setToolTip(name)
 

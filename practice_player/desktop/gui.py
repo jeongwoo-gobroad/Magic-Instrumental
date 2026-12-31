@@ -68,7 +68,8 @@ from ..separation.variants import (
     removal_targets,
     variant_label,
 )
-from .floating_transport import FloatingTransport
+from .floating_transport import PLAY_ICONS, FloatingTransport
+from .follow_up import FollowControls
 from .icons import header_icon, label_icon, set_icon
 from .score_gui import ScorePanel
 from .theme import STYLE, saved_colors, stylesheet
@@ -644,6 +645,9 @@ class Window(QMainWindow):
         controls.addWidget(self.loop)
         controls.addStretch()
         right.addLayout(controls)
+        self.follow_up = FollowControls(self)
+        right.addWidget(self.follow_up.toggle)
+        right.addWidget(self.follow_up.hint)
         self.count_in = CountIn(self.metronome, self.preferences)
         self.count_in.active_changed.connect(self.update_play_button)
         self.count_in.finished.connect(self.play_after_count)
@@ -778,7 +782,8 @@ class Window(QMainWindow):
         )
         self.controller.add_section("분리", "wave", "파트 선택과 반주 만들기 설정", prepare)
         self.controller.add_section(
-            "연습", "play", "마디 이동 · 카운트 · 반복 · 속도와 음정", practice, repeat, audio,
+            "연습", "play", "Follow-up · 마디 이동 · 카운트 · 반복 · 속도와 음정",
+            practice, repeat, audio,
         )
         self.controller.add_section("저장", "export", "오디오와 .magic 저장 · 합주", export)
         self.controller.layout().addLayout(self.status_slot)
@@ -789,6 +794,7 @@ class Window(QMainWindow):
         self.score_panel.analysis_requested.connect(self.analyze_score)
         self.score_panel.gp_prepare_requested.connect(self.prepare_gp)
         self.score_panel.seek_requested.connect(self.seek_to)
+        self.score_panel.timeline_changed.connect(self.follow_up.stop)
         self.score_panel.timeline_changed.connect(self.update_measure_controls)
         self.score_panel.timeline_changed.connect(self.refresh_region)
         self.score_panel.timeline_changed.connect(self.update_export_controls)
@@ -915,6 +921,7 @@ class Window(QMainWindow):
         transport.addWidget(self.playback_choice, 1)
         transport.addWidget(self.score_visible)
         outer.addWidget(self.transport_bar)
+        outer.addWidget(self.follow_up.banner)
         self.feedback_bar = QWidget()
         self.feedback_row = QHBoxLayout(self.feedback_bar)
         self.feedback_row.setContentsMargins(0, 0, 0, 0)
@@ -1104,6 +1111,8 @@ class Window(QMainWindow):
         self.player.playbackStateChanged.connect(self.update_play_button)
         self.player.playbackStateChanged.connect(self.region_transport_changed)
         self.player.mediaStatusChanged.connect(self.region_media_status_changed)
+        self.player.sourceChanged.connect(self.follow_up.stop)
+        self.player.errorOccurred.connect(self.follow_up.stop)
         self.player.sourceChanged.connect(self.region_source_changed)
         self.player.durationChanged.connect(lambda _: self.refresh_region())
         self.player.seekableChanged.connect(lambda _: self.refresh_region())
@@ -2204,6 +2213,10 @@ class Window(QMainWindow):
 
     def toggle_play(self):
         self._region_generation += 1
+        held = self.follow_up.held
+        self.follow_up.reset()
+        if held:
+            return
         if self.count_in.active:
             self.count_in.cancel()
             self._region_playing = False
@@ -2230,12 +2243,17 @@ class Window(QMainWindow):
         self.play_button.setText(
             "카운트 취소"
             if self.count_in.active
+            else "대기 취소"
+            if self.follow_up.held
             else "일시정지"
             if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
             else "재생"
         )
-        glyph = {"재생": "play", "일시정지": "pause", "카운트 취소": "cancel"}
-        set_icon(self.play_button, glyph[self.play_button.text()], 19)
+        self.play_button.setToolTip(
+            "대기를 취소하고 일시정지를 유지합니다."
+            if self.follow_up.held else "음원을 재생하거나 일시정지합니다."
+        )
+        set_icon(self.play_button, PLAY_ICONS[self.play_button.text()], 19)
         self.floating.set_play_state(self.play_button.text())
 
     def duration_changed(self, duration):
@@ -2255,6 +2273,7 @@ class Window(QMainWindow):
         duration = self.player.duration() / 1000
         limits = timeline.playable_measures(duration) if timeline else None
         enabled = bool(not busy and self.output_path and limits and self.player.isSeekable())
+        self.follow_up.available(enabled)
         self.previous_measure.setEnabled(enabled)
         self.next_measure.setEnabled(enabled)
         if timeline is None:
@@ -2288,7 +2307,9 @@ class Window(QMainWindow):
         if target is not None:
             self.seek_to(target[1])
 
-    def seek_to(self, milliseconds):
+    def seek_to(self, milliseconds, *, automatic=False):
+        if not automatic:
+            self.follow_up.reset()
         self._region_generation += 1
         self.count_in.cancel()
         self._region_playing = self.player.isPlaying()
@@ -2330,6 +2351,7 @@ class Window(QMainWindow):
         self.player.setLoops(-1 if on else 1)
 
     def region_changed(self, reason):
+        self.follow_up.reset()
         previous = self._region_bounds
         self._region_generation += 1
         self.count_in.cancel()
@@ -2362,6 +2384,8 @@ class Window(QMainWindow):
             if self._region_bounds and self._region_playing:
                 generation = self._region_generation
                 QTimer.singleShot(0, lambda: self.region_eof(generation))
+            elif not self.loop.isChecked():
+                self.follow_up.stop()
         elif status in {
             QMediaPlayer.MediaStatus.NoMedia,
             QMediaPlayer.MediaStatus.InvalidMedia,
@@ -2478,6 +2502,7 @@ class Window(QMainWindow):
         self.close()
 
     def closeEvent(self, event):
+        self.follow_up.shutdown()
         self._region_closed = True
         self._region_generation += 1
         self.region_timer.stop()

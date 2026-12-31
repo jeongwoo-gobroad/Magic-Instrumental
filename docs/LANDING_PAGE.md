@@ -1,13 +1,17 @@
 # Landing page and GitHub Pages publication
 
-## 4.2.0 version and downloads
+## Follow-up
+
+Keep the hero link to #follow-up, solo activation steps, headphone advice, note versus pitch-only behavior, local processing and Session limits. Preserve the separate install and upgrade routes. Verify 320, 390, 820 and 1280 px widths in both themes.
+
+## 5.0.0 version and downloads
 
 For 3.6.1 and earlier, place the standalone updater link before ordinary update
 instructions. The previous path policy rejects Python subpackages. Keep the app
 folder and external environment in place. For older straight-through archives,
 point to a fresh analysis of the original PDF/GP, then a new export.
 
-The landing version and immutable download URLs use 4.2.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action.
+The landing version and immutable download URLs use 5.0.0. Follow the operating system appearance on the guide. Explain the system preference in the app and player, and keep both upgrade routes visible near the download. 3.6.2 and later can use the ordinary update action.
 
 Lead with the redesigned PC app. Generate `docs/images/desktop-light.png` and `desktop-dark.png`
 with `tools/capture_v2_screenshots.py` using the project-authored Practice Study.

@@ -1,5 +1,196 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
+
+// Keep the spectral tests and the transport decisions in sync with playback/follow_up.py.
+class GuitarSpectrum {
+  constructor() {
+    this.re = new Float64Array(4096);
+    this.im = new Float64Array(4096);
+    this.reverse = new Uint16Array(4096);
+    this.cos = new Float64Array(2048);
+    this.sin = new Float64Array(2048);
+    for (let i = 0; i < 4096; i++) {
+      this.reverse[i] = (this.reverse[i >> 1] >> 1) | ((i & 1) << 11);
+      if (i < 2048) {
+        this.cos[i] = Math.cos(-2 * Math.PI * i / 4096);
+        this.sin[i] = Math.sin(-2 * Math.PI * i / 4096);
+      }
+    }
+  }
+
+  analyse(samples, sampleRate, exact) {
+    if (sampleRate < 8000 || samples.length < sampleRate * .045) return [0, []];
+    const stride = Math.max(1, Math.round(sampleRate / 12000));
+    const n = Math.min(2048, Math.floor(Math.min(samples.length, sampleRate * .1) / stride));
+    const {re, im, sin, cos, reverse} = this;
+    re.fill(0); im.fill(0);
+    let mean = 0, sum = 0, p = samples.length - n * stride;
+    for (let i = 0; i < n; i++) {
+      let v = 0;
+      for (let j = 0; j < stride; j++) v += samples[p++];
+      re[reverse[i]] = v / stride;
+      mean += v / stride;
+    }
+    mean /= n;
+    for (let i = 0; i < n; i++) {
+      const v = re[reverse[i]] - mean;
+      sum += v * v;
+      re[reverse[i]] = v * (.5 - .5 * Math.cos(2 * Math.PI * i / (n - 1)));
+    }
+    const level = Math.sqrt(sum / n);
+    if (!(level >= .001)) return [0, []];
+
+    // Radix-2 FFT. Input is already in bit-reversed order.
+    for (let half = 1; half < 4096; half *= 2) {
+      const jump = 2048 / half;
+      for (let block = 0; block < 4096; block += 2 * half) {
+        for (let j = 0, k = 0; j < half; j++, k += jump) {
+          const a = block + j, b = a + half;
+          const x = re[b] * cos[k] - im[b] * sin[k], y = re[b] * sin[k] + im[b] * cos[k];
+          re[b] = re[a] - x; im[b] = im[a] - y;
+          re[a] += x; im[a] += y;
+        }
+      }
+    }
+    let total = 0;
+    for (let i = 0; i <= 2048; i++) {
+      re[i] = re[i] ** 2 + im[i] ** 2;
+      total += re[i];
+    }
+    const step = sampleRate / (stride * 4096), bins = [];
+    const lo = exact ? 38 : 65, hi = exact ? 2450 : 1400;
+    for (let i = Math.floor(lo / step); i <= hi / step; i++) {
+      if (re[i] > re[i - 1] && re[i] >= re[i + 1]) bins.push(i);
+    }
+    bins.sort((a, b) => re[b] - re[a]);
+    const top = re[bins[0]];
+    if (!bins.length || top * (4096 / n) < total * .04) return [level, []];
+    const log = i => Math.log(Math.max(1e-24, re[i]));
+    const peaks = [];
+    for (const i of bins.slice(0, 12)) {
+      if (re[i] < top * .04) break;
+      const a = log(i - 1), b = log(i), c = log(i + 1);
+      const hz = (i + .5 * (a - c) / (a - 2 * b + c)) * step;
+      if (hz >= lo && hz <= hi) peaks.push(hz);
+    }
+    return [level, peaks];
+  }
+}
+
+class FollowUp {
+  constructor(timing, measures = null) {
+    this.spectrum = new GuitarSpectrum();
+    const {cues, offset = 0, end} = timing;
+    this.start = cues[0].start + offset;
+    this.end = end + offset;
+    this.times = []; this.notes = [];
+    if (measures) {
+      for (const [i, cue] of cues.entries()) {
+        const bar = measures[cue.source_index];
+        if (!bar || this.times.length + bar.length > 100000) {
+          this.times = []; this.notes = []; break;
+        }
+        const span = (cues[i + 1]?.start ?? end) - cue.start;
+        for (const event of bar) {
+          this.times.push(cue.start + offset + event.at * span);
+          this.notes.push(event.notes);
+        }
+      }
+    }
+    this.exact = Boolean(this.times.length);
+    this.reset();
+  }
+
+  reset() {
+    this.held = false; this.expected = [];
+    this.hz = this.target = this.level = 0;
+    this.next = this.missed = this.heard = this.candidate = this.lastPosition = this.attack = null;
+  }
+
+  bound(position, inclusive) {
+    let lo = 0, hi = this.times.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1, t = this.times[mid];
+      if (t < position || (inclusive && t === position)) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  restruck(samples, sampleRate) {
+    const n = Math.floor(sampleRate * .02);
+    if (samples.length < n * 3) return false;
+    let previous = Infinity, pos = samples.length - n * 3;
+    for (let part = 0; part < 3; part++) {
+      let power = 0;
+      for (let i = 0; i < n; i++) power += samples[pos++] ** 2;
+      if (power > previous * 2.56) return true;
+      previous = power;
+    }
+    return false;
+  }
+
+  matches(notes, peaks) {
+    const hits = new Set();
+    for (const note of notes) {
+      const hz = 440 * 2 ** ((note - 69) / 12);
+      if (peaks.some((f, i) => Math.abs(f / hz - 1) <= .026 && !peaks.some((low, j) =>
+        j < i && low < f * .55 && Math.abs(f / low - Math.round(f / low)) < .035))) hits.add(note % 12);
+    }
+    return hits.size >= Math.min(2, new Set(notes.map(n => n % 12)).size);
+  }
+
+  confirmed(now, ok) {
+    if (!ok) this.candidate = null;
+    else if (this.candidate === null || now - this.candidate > .20) this.candidate = now;
+    else if (now - this.candidate >= .028) { this.candidate = null; return true; }
+    return false;
+  }
+
+  step(samples, sampleRate, position, now, rate = 1, transpose = 0) {
+    if (!this.held && this.lastPosition !== null && position < this.lastPosition - .1) this.reset();
+    this.lastPosition = position;
+    const [level, peaks] = this.spectrum.analyse(samples, sampleRate, this.exact), hz = peaks[0] || 0;
+    if (hz && (level > this.level * 1.16 || Math.abs(hz - this.hz) > hz * .04 ||
+               this.restruck(samples, sampleRate))) this.attack = now;
+    this.hz = hz; this.level = level;
+    const fresh = this.attack !== null && now - this.attack <= .65;
+    if (this.held) {
+      const ok = peaks.length && (!this.exact || (fresh && this.matches(this.expected, peaks)));
+      if (this.confirmed(now, ok)) {
+        this.held = false; this.heard = now; this.missed = null;
+        if (this.exact) this.next++;
+        this.expected = [];
+        return 'resume';
+      }
+      return null;
+    }
+    if (!this.exact) {
+      if (position < this.start || position >= this.end) {
+        this.heard = this.candidate = null; return null;
+      }
+      if (this.confirmed(now, peaks.length)) { this.heard = now; this.target = position; }
+      if (this.heard === null || now - this.heard < .55) return null;
+    } else {
+      const stop = this.bound(position, true);
+      if (this.next === null) this.next = Math.max(stop - 1, this.bound(position - .12 * rate, false));
+      if (this.next >= stop) return null;
+      if (this.missed === null) this.missed = now;
+      if (peaks.length && fresh) {
+        for (let i = stop - 1; i >= Math.max(this.next, stop - 12); i--) {
+          if (this.matches(this.notes[i].map(n => n + transpose), peaks)) {
+            this.next = i + 1; this.missed = null; return null;
+          }
+        }
+      }
+      if (now - this.missed < .40) return null;
+      this.target = this.times[this.next];
+      this.expected = this.notes[this.next].map(n => n + transpose);
+    }
+    this.candidate = null; this.held = true;
+    return 'pause';
+  }
+}
 const $ = id => document.getElementById(id);
 function setText(element, text) {
   // Keep the pressed label's text node until WebKit can dispatch its click.
@@ -21,6 +212,7 @@ let paperViewHeight = 0;
 let followCue = -1, followTime = 0, followStamp = 0, followMotion = null;
 let token = 0, timer = null, wakeLock = null, seeking = false;
 let ensemble = null;
+let microphone = null;
 function setStatus(text, error = false) {
   for (const id of ['status', 'sessionFileStatus']) {
     $(id).textContent = text;
@@ -39,6 +231,10 @@ function deadline(promise, milliseconds, message) {
     timeout = setTimeout(() => reject(new Error(message)), milliseconds);
   })]).finally(() => clearTimeout(timeout));
 }
+function audioSessionMode() {
+  // iPad의 무음 스위치와 마이크 권한을 함께 고려한다.
+  try { if (navigator.audioSession) navigator.audioSession.type = microphone ? 'play-and-record' : 'playback'; } catch (_) {}
+}
 function audioContext() {
   if (!ctx) {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -47,6 +243,7 @@ function audioContext() {
     musicGain = ctx.createGain(); musicGain.connect(ctx.destination);
     clickGain = ctx.createGain(); clickGain.connect(ctx.destination);
     ctx.onstatechange = () => {
+      if (ctx.state !== 'running' && microphone?.detector) stopFollowUp('소리 입력이 중단되었습니다. 마이크를 다시 켜 주세요.');
       if (ctx.state !== 'running' && (playing || metro || ensemble?.prepared)) {
         ensemble?.unready(); pause(); metro = false; updateMetro(); setStatus('소리가 일시정지되었습니다. 재생을 다시 눌러 주세요.');
       }
@@ -59,8 +256,7 @@ function audioContext() {
 async function audioReady() {
   if (document.hidden) return false;
   const generation = audioGeneration;
-  // Web Audio defaults to ambient sound on iPad, which can obey the silent switch.
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+  audioSessionMode();
   const context = audioContext();
   const current = () => generation === audioGeneration && !document.hidden;
   audioPending++;
@@ -190,20 +386,27 @@ function nowPosition(time = ctx?.currentTime) {
   return clamp(segment.input + Math.max(0, time - segment.out) * segment.rate, 0, segment.end);
 }
 function setPlayLabel(preparing = false) {
-  const name = preparing ? '소리 준비 중…' : playing ? '일시정지' : '재생';
+  const held = microphone?.detector?.held;
+  const name = preparing ? '소리 준비 중…' : held ? '대기 취소' : playing ? '일시정지' : '재생';
   setText($('playLabel'), name);
-  $('play').classList.toggle('playing', playing);
+  $('play').classList.toggle('playing', playing || !!held);
+  $('play').classList.toggle('waiting', !!held);
   $('play').setAttribute('aria-label', name);
   $('play').title = name;
 }
-function pause() {
+function pause(automatic = false) {
   position = nowPosition(); playing = false; segment = upcoming = null; token++;
+  if (!automatic && microphone?.detector) {
+    resetMicrophone();
+    setStatus('일시정지했습니다. 재생을 눌러 이어서 연습하세요.');
+  }
   if (stretch && ctx) scheduleNode(false, ctx.currentTime, position);
   silenceClicks(); setPlayLabel();
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 async function play(count = $('count').checked || ($('loop').checked && $('loopCount').checked)) {
   if (!ready || loading) return;
+  resetMicrophone();
   const generation = ++token;
   setPlayLabel(true);
   try {
@@ -215,12 +418,16 @@ async function play(count = $('count').checked || ($('loop').checked && $('loopC
     if (generation === token) setPlayLabel();
   }
   if (generation !== token) return;
+  startPlayback(count);
+}
+function startPlayback(count) {
   requireMagic(ctx.state === 'running', '소리가 일시정지되었습니다. 재생을 다시 눌러 주세요.');
   const [lo, hi] = loopBounds();
   if (position < lo || position >= hi - .001) position = lo;
   silenceClicks();
   segment = createSegment(position, ctx.currentTime + Math.max(.12, latency + .03), count);
   upcoming = null; playing = true; tick(); setPlayLabel();
+  if (microphone?.detector) microphone.segment = segment;
   setStatus(archive.timing.reviewed ? '재생 중입니다.' : '재생 중 · 자동 추정한 마디입니다. 반주와 맞는지 확인해 주세요.');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(lock => {
     if (playing) wakeLock = lock; else lock.release();
@@ -230,6 +437,126 @@ async function seek(target, resume = playing) {
   pause(); const [lo, hi] = loopBounds(); position = clamp(target, lo, Math.max(lo, hi - .001));
   resetFollow(); showPosition(); if (resume) await play(false);
 }
+function resetMicrophone() {
+  if (!microphone?.detector) return;
+  microphone.detector.reset();
+  setText($('followUpState'), '마이크 켜짐 · 재생 대기');
+  setText($('followUpHz'), '');
+}
+function stopFollowUp(message = '') {
+  const mic = microphone;
+  microphone = null;
+  $('followUp').checked = false;
+  const warn = message && (mic?.detector || scoreExpanded || $('practicePanel').hidden || $('optionsSidebar').hidden);
+  $('followUpLive').hidden = !warn;
+  setText($('followUpStop'), warn ? '닫기' : '마이크 끄기');
+  setText($('followUpState'), warn ? message : '');
+  setText($('followUpHz'), '');
+  setText($('followUpStatus'), message);
+  if (!mic) return;
+  clearInterval(mic.timer);
+  mic.stream?.getTracks().forEach(track => track.stop());
+  mic.source?.disconnect();
+  audioSessionMode();
+  if (mic.detector?.held) {
+    setPlayLabel();
+    setStatus('일시정지했습니다. 재생을 눌러 이어서 연습하세요.');
+  }
+}
+function followUpNote(midi) {
+  const names = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  return names[(midi % 12 + 12) % 12] + (Math.floor(midi / 12) - 1);
+}
+function followUpInput(mic) {
+  if (microphone !== mic || seeking || document.hidden) return;
+  const detector = mic.detector;
+  if (!playing && !detector.held) return;
+  const current = nowPosition();
+  // 반복 카운트가 끝나기 전에는 드럼 소리를 기타 입력으로 판단하지 않는다.
+  if (playing && (ctx.currentTime < segment.out || ctx.currentTime >= segment.until)) {
+    setText($('followUpState'), '마이크 켜짐 · 반주 대기');
+    setText($('followUpHz'), '');
+    return;
+  }
+  if (playing && mic.segment !== segment) {
+    detector.reset();
+    mic.segment = segment;
+  }
+  mic.analyser.getFloatTimeDomainData(mic.samples);
+  const transpose = (archive.activeAudio.pitch_semitones || 0) + Number($('key').value);
+  const action = detector.step(mic.samples, ctx.sampleRate, current, performance.now() / 1000,
+    segment?.rate ?? mic.segment.rate, transpose);
+  if (action === 'pause') {
+    const [lo, hi] = loopBounds();
+    pause(true);
+    position = clamp(detector.target, lo, Math.max(lo, hi - .002));
+    resetFollow(); showPosition();
+    setStatus('자동 일시정지 · 다시 연주하면 이어집니다. 대기 취소를 누르면 멈춘 채로 유지됩니다.');
+  } else if (action === 'resume') {
+    // 같은 오디오 그래프에서 이어야 재개할 때 카운트와 준비 지연이 붙지 않는다.
+    startPlayback(false);
+  }
+  const expected = detector.held && detector.expected.length ? detector.expected.map(followUpNote).join(' · ') : '기타 연주';
+  setText($('followUpState'), detector.held ? '자동 정지 · ' + expected + ' 대기' :
+    detector.exact ? '마이크 켜짐 · 악보 음 대조' : '마이크 켜짐 · 음높이 감지');
+  setText($('followUpHz'), detector.hz ? Math.round(detector.hz) + ' Hz' : '');
+}
+async function startFollowUp() {
+  if ($('followUp').disabled || document.hidden) return stopFollowUp();
+  if (microphone) return;
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    stopFollowUp('마이크를 지원하는 브라우저에서 HTTPS 재생기를 열어 주세요.');
+    return;
+  }
+  $('followUpLive').hidden = true;
+  setText($('followUpStop'), '마이크 끄기');
+  const mic = microphone = {};
+  const interrupted = () => {
+    if (mic === microphone) stopFollowUp('마이크 입력이 끊겼습니다. 장치를 확인하고 다시 켜 주세요.');
+  };
+  setText($('followUpStatus'), '마이크 사용 권한을 기다리고 있습니다.');
+  try {
+    audioSessionMode();
+    const resumed = deadline(ctx.resume(), 4000, '소리를 시작하지 못했습니다.').catch(() => false);
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}
+    });
+    // 허용 창이 열린 사이에 사용자가 껐거나 파일을 바꿨을 수 있다.
+    if (mic !== microphone) { stream.getTracks().forEach(track => track.stop()); return; }
+    mic.stream = stream;
+    const track = stream.getAudioTracks()[0];
+    if (!track || track.readyState !== 'live') return interrupted();
+    track.addEventListener('ended', interrupted);
+    track.addEventListener('mute', interrupted);
+    const measures = await archive.followNotes();
+    await resumed;
+    if (mic !== microphone) return;
+    if (ctx.state !== 'running' || track.muted || document.hidden) return interrupted();
+    mic.detector = new FollowUp(archive.timing, measures);
+    mic.segment = segment;
+    mic.source = ctx.createMediaStreamSource(stream);
+    mic.analyser = ctx.createAnalyser();
+    mic.analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * .085));
+    mic.samples = new Float32Array(mic.analyser.fftSize);
+    mic.source.connect(mic.analyser);
+    setText($('followUpStatus'), mic.detector.exact ?
+      '선택한 파트의 음·코드와 마이크 주파수를 대조합니다. 악보의 쉼표는 그대로 지나갑니다.' :
+      '음표 정보가 없어 기타 음높이와 연주 간격으로 판단합니다. 긴 쉼표에서도 멈출 수 있습니다.');
+    setText($('followUpState'), '마이크 켜짐 · 재생 대기');
+    setText($('followUpHz'), '');
+    $('followUpLive').hidden = false;
+    mic.timer = setInterval(() => {
+      try { followUpInput(mic); }
+      catch (_) { interrupted(); }
+    }, 40);
+  } catch (error) {
+    if (mic !== microphone) return;
+    stopFollowUp(error.name === 'NotAllowedError' ? '브라우저와 기기 설정에서 마이크 접근을 허용해 주세요.' :
+      '마이크를 시작하지 못했습니다. 입력 장치와 브라우저 권한을 확인해 주세요.');
+  }
+}
+$('followUp').onchange = () => $('followUp').checked ? startFollowUp() : stopFollowUp();
+$('followUpStop').onclick = () => stopFollowUp();
 function cueAt(time) {
   if (!archive) return -1;
   // 시작 싱크를 뺄 때 생긴 반올림 오차로 직전 마디에 머물지 않게 한다.
@@ -266,7 +593,10 @@ function tick() {
       upcoming = createSegment(start, Math.max(segment.until, now + latency + .03), $('loopCount').checked);
     }
     // 끝난 구간은 이미 정지 예약돼 있다. 지금 멈추면 직후 합주 이동의 소리까지 지워진다.
-    if (!upcoming && now >= segment.until && !ensemble?.pending?.next) pause();
+    if (!upcoming && now >= segment.until && !ensemble?.pending?.next) {
+      pause();
+      if (microphone) stopFollowUp();
+    }
   }
   ensemble?.arm();
   const from = Math.max(now, clickUntil), to = now + .18;
@@ -631,6 +961,7 @@ async function selectAudioVariant(identifier) {
   if (!archive || !ready || loading || archive.activeAudioVariant.id === identifier) return;
   const selected = archive, variant = selected.audioVariant(identifier), generation = ++selectionGeneration;
   const previous = selected.activeAudioVariant;
+  stopFollowUp();
   audioGeneration++; ensemble?.unready(); pause(); cancelAudioTask();
   const saved = position;
   loading = true; setAvailable(false); setStatus(`${audioChoiceLabel(variant)} 음원을 준비하고 있습니다…`);
@@ -657,6 +988,7 @@ async function openFile(file) {
   if (!file || loading || Ink.saving) return;
   Ink.finish();
   if (Ink.dirty && !confirm('저장하지 않은 필기가 있습니다. 저장하지 않고 다른 파일을 열까요?')) return;
+  stopFollowUp();
   ensemble?.unready();
   selectionGeneration++; loading = true; pause(); ready = false; setAvailable(false);
   setStatus('연습 파일을 확인하고 있습니다…');
@@ -739,7 +1071,7 @@ $('key').value = 0;
 for (const id of ['file', 'sessionFile']) $(id).onchange = event => openFile(event.target.files[0]);
 $('audioVariant').onchange = () => selectAudioVariant($('audioVariant').value).catch(fail);
 $('audioOriginal').onclick = () => selectAudioVariant('original').catch(fail);
-$('play').onclick = () => playing ? pause() : play().catch(fail);
+$('play').onclick = () => playing || microphone?.detector?.held ? pause() : play().catch(fail);
 $('home').onclick = () => seek(0).catch(fail);
 $('seek').oninput = () => { seeking = true; };
 $('seek').onchange = () => { const target = Number($('seek').value); seeking = false; seek(target).catch(fail); };
@@ -772,7 +1104,8 @@ for (const id of ['loop','loopStart','loopEnd']) $(id).onchange = () => {
 };
 $('partSelect').onchange = async () => {
   const selected = archive, track = Number($('partSelect').value);
-  $('partSelect').disabled = true;
+  stopFollowUp();
+  $('followUp').disabled = $('partSelect').disabled = true;
   try {
     Ink.finish();
     await selected.selectPart(track);
@@ -782,7 +1115,7 @@ $('partSelect').onchange = async () => {
     await showPage(selected.timing.cues[clamp(cueAt(nowPosition()), 0, selected.timing.cues.length - 1)].page);
     setStatus('파트를 바꿨습니다. 반주 재생 위치는 그대로 유지됩니다.');
   } catch (error) { $('partSelect').value = selected.activePart.track; fail(error); }
-  finally { $('partSelect').disabled = loading || !ready; }
+  finally { $('partSelect').disabled = loading || !ready; ensemble?.update(); }
 };
 $('zoom').onchange = resizePaper;
 // Use the document's layout origin: scrolling must not resize its own scroll range.
@@ -1224,6 +1557,7 @@ requestAnimationFrame(() => {
   if (!seen) showHeaderGuide();
 });
 function suspendAudio() {
+  stopFollowUp();
   audioGeneration++; ensemble?.unready(); pause(); metro = false; updateMetro();
   if (ctx && ctx.state !== 'closed') ctx.suspend().catch(() => {});
 }
@@ -1377,6 +1711,7 @@ updateMetro(); timer = setInterval(() => { try { tick(); } catch (error) { fail(
     if (loading || audioPending || audioTask || ensemble?.preparing || ensemble?.uploading || ensemble?.downloadTask)
       return '파일과 소리 준비가 끝난 뒤 업데이트를 적용해 주세요.';
     if (playing || metro) return '재생을 멈추고 메트로놈을 끈 뒤 업데이트를 적용해 주세요.';
+    if (microphone?.detector?.held) return '자동 재개 대기를 취소한 뒤 업데이트를 적용해 주세요.';
     return '';
   }
 

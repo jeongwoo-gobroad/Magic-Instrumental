@@ -2,6 +2,12 @@
 
 버그 수정, 문서 개선, Windows 실기기 검증을 환영합니다. 큰 동작 변경은 이슈에서 사용 사례를 먼저 설명해 주세요. 기여하는 자체 코드와 문서는 프로젝트와 동일한 **GPL-3.0-only**로 제공되어야 합니다. 제3자 코드·모델의 라이선스와 출처를 보존하세요.
 
+## 5.0.0 마이크 연주 감지 검증
+
+외부 가상환경에서 `python -m pytest -q tests/test_follow_up.py tests/test_desktop_follow_up.py`로 주파수, 반복, 쉼표, 조옮김, 입력 해제와 Qt 재생을 검사하세요. `python tools/build_web.py`로 생성한 후 `RUN_WEB_TESTS=1`을 설정하고 `tests/test_web_follow_notation.py`, `tests/test_web_follow_up.py`, `tests/test_web_update.py`를 검사합니다. 웹 플레이어는 Chromium과 WebKit을 사용합니다. Windows의 일부 WebKit 빌드는 Web Audio 입력을 지원하지 않습니다.
+
+배포 전에는 사용 권한이 있는 파일의 기타 파트를 MIDI로 렌더링해 정상 진행과 중간 정지, 다른 음, 잡음, 재개를 구별하세요. PDF는 별도 연습 패턴으로 감지 동작만 확인합니다. 실제 마이크와 이어폰으로 확인한 결과는 모의 입력 결과와 구분하고 개인 파일, 추출한 음과 테스트 녹음은 배포 대상에서 제외합니다.
+
 ## 4.2.0 악보와 탭 검증
 
 `tests/test_gp_engraving.py`에서 합성 GP5의 양방향 슬라이드와 기호를 확인하고, `RUN_WEB_TESTS=1`에서 `tests/test_web_player.py -k slides`로 WAV·MP3 파일의 실제 브라우저 표시와 파트 전환을 검사하세요. `test_score_start_sync.py`는 기존 보정본과 새 페이지의 대응을 검증합니다. `test_score_reset.py`는 확인·취소, 캐시 분리, 재연결과 원본 보호를 확인합니다. `test_desktop_workspace.py`에서 각 탭의 표시와 스크롤을 따로 검사합니다. 기존 바로가기 테스트는 실제 탭을 선택한 뒤 기능을 조작하세요. 웹은 `tests/test_web_tabs.py`로 기능별 탭, 키보드 이동, 작은 화면에서 긴 메뉴를 전환한 뒤의 위치와 입력값 복원을 확인합니다. 합주 초대와 멤버 조작 제한은 `tests/test_session_player.py`에서 확인합니다.

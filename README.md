@@ -1,5 +1,19 @@
 # Magic-Instrumental
 
+## 5.0.0 · 맞춤형 악보 Follow-up
+
+기타를 멈추면 반주와 악보가 기다립니다. 화면에 나온 음이나 코드를 다시 치면 같은 속도로 이어집니다.
+
+1. 이어폰을 연결하고 마디 시간표가 있는 곡을 엽니다. 기타 파트와 시작 시각이 맞는지 확인하세요.
+2. **연습 → 맞춤형 악보 Follow-up**을 켜고 마이크 사용을 허용합니다. **재생**을 누르면 카운트가 끝난 뒤부터 연주를 감지합니다.
+3. 자동으로 멈췄을 때 기다리던 음을 치거나 **대기 취소**로 일시정지를 유지하세요. 직접 일시정지했을 때도 다시 **재생**을 눌러야 합니다. **마이크 끄기**로 입력을 종료합니다.
+
+**GP3·4·5**에서는 선택한 파트의 음표와 마이크 주파수를 비교합니다. 코드의 구성음, 튜닝, 카포와 재생 키를 반영합니다. 쉼표와 붙임줄은 새로 칠 음이 나올 때까지 진행합니다. 약 0.4초 동안 연주가 맞지 않으면 놓친 음의 시작점으로 돌아갑니다. 연속해서 틀린 음을 쳐도 멈출 수 있습니다.
+
+**PDF 등 음표를 읽을 수 없는 악보**에서는 마디 시간표 안에서 처음 연주를 감지한 뒤, 기타 음역의 소리가 약 0.55초 끊기면 멈춥니다. 악보에 맞는 음인지 판별할 수 없으며 긴 쉼표에서도 멈출 수 있습니다.
+
+마이크는 기본적으로 꺼져 있습니다. 켜 둔 동안에만 기기에서 처리하며 마이크 소리를 저장하거나 전송하지 않습니다. 스피커 반주, 주변 악기, 약한 신호, 벤딩이나 특수 주법 때문에 오인식할 수 있습니다. 웹 Session 합주에서는 마이크로 반주를 제어할 수 없습니다.
+
 ## 4.2.0 · 기타 주법 표시와 곡별 악보 초기화
 
 - PC의 **음원 · 분리 · 연습 · 저장**에서 탭 하나를 선택하면 그 도구만 보입니다. 처음에는 **음원**이 열립니다. 탭에 초점이 있으면 좌우 방향키로 이동하며, 탭마다 입력값과 스크롤 위치가 유지됩니다.
@@ -13,7 +27,7 @@
 - 악보에서 **필기 수정**을 열면 펜을 쓰는 동안 손 터치를 자동으로 무시합니다. 손가락 필기를 항상 끄려면 **펜 전용**을 켜세요. [펜과 손 터치 구분하기](#펜과-손-터치-구분하기)
 - **Session**에 참여할 사람은 모두 웹 재생기를 4.1.0 이상으로 업데이트하세요. 리더는 새 방을 만들고 새 초대 코드나 QR을 보내세요. [합주 시작하기](#session-모드로-함께-연습하기)
 
-**PC 앱 3.6.1 이하에서는 반드시 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.2.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 3.6.2 이상에서는 앱에서 **종료하고 업데이트**를 누르면 됩니다. [업데이트 순서](docs/UPDATING.md)
+**PC 앱 3.6.1 이하에서는 반드시 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v5.0.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 3.6.2 이상에서는 앱에서 **종료하고 업데이트**를 누르면 됩니다. [업데이트 순서](docs/UPDATING.md)
 
 ## 4.0.0 · 연습 화면과 시스템 테마
 
@@ -39,7 +53,7 @@
 - **PDF 마디선·반복 기호와 입력 박자 사용**은 음표 인식을 건너뛰고 PDF에서 읽을 수 있는 기호를 적용합니다. 스캔이나 복잡한 엔딩에서 순서가 맞지 않으면 MusicXML을 연결하거나 **연주 순서 직접 보정**에 위 예시처럼 `1-4,2-3,5-6`을 입력하세요.
 - 기존 `.magic`의 **고정 BPM**은 저장된 순서와 건너뛰기를 유지합니다. 누락된 반복을 반영하려면 원본 악보에서 다시 분석한 뒤 새 `.magic`으로 저장하세요. 웹 재생기는 이 파일의 시간표를 따릅니다.
 
-**3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.2.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.
+**3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v5.0.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.
 
 ## 3.6.1 · .magic에서 바로 고정 BPM 설정
 
@@ -162,7 +176,7 @@ PDF 음표 인식 결과와 실제 마디 배치가 맞지 않고 별도 GP·Mus
 
 Mac·Windows에서 보컬·기타·드럼·베이스·키보드를 분리하고, 속도와 키를 바꾸며 연습하는 무료 오픈소스 프로그램입니다. PDF 악보 또는 Guitar Pro의 원하는 파트를 함께 볼 수 있습니다. **원곡과 원하는 분리 음원 여러 개, 악보를 `.magic` 파일 하나로 저장**해 컴퓨터·휴대폰·태블릿에서 골라 재생할 수 있습니다.
 
-현재 버전: **4.2.0** · Mac / Windows / 웹 재생기
+현재 버전: **5.0.0** · Mac / Windows / 웹 재생기
 
 [공식 소개·설치 안내](https://jeongwoo-gobroad.github.io/Magic-Instrumental-Web/) · [Magic Player 열기](https://jeongwoo-gobroad.github.io/Magic-Instrumental/) · [English](README.en.md) · [자세한 사용법](docs/USER_GUIDE.md) · [웹 재생기 사용법](web_player/README.md) · [업데이트 내역](CHANGELOG.md) · [개발자 문서](CONTRIBUTING.md)
 
@@ -181,7 +195,7 @@ Mac·Windows에서 보컬·기타·드럼·베이스·키보드를 분리하고,
 
 Python·Java를 따로 설치하거나 명령어를 입력할 필요가 없습니다. 처음에는 인터넷 연결과 수 GB의 빈 공간이 필요합니다.
 
-1. [4.2.0 설치 파일 받기](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.2.0/Magic-Instrumental-4.2.0.zip)를 눌러 설치 ZIP을 받습니다.
+1. [5.0.0 설치 파일 받기](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v5.0.0/Magic-Instrumental-5.0.0.zip)를 눌러 설치 ZIP을 받습니다.
 2. 받은 ZIP 파일을 **완전히 압축 해제**합니다.
 3. 아래 표의 **처음 한 번** 파일을 더블클릭합니다. **설치 완료**가 나올 때까지 기다립니다.
 4. 이후에는 **평소 실행** 파일을 더블클릭합니다.
@@ -199,7 +213,7 @@ Windows에서는 ZIP 안의 파일을 바로 실행하지 말고 먼저 압축�
 
 ## 기존 자료를 유지하며 업데이트하기
 
-**3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v4.2.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.
+**3.6.1 이하에서 올릴 때는 [새 업데이트 도구 ZIP](https://github.com/jeongwoo-gobroad/Magic-Instrumental/releases/download/v5.0.0/Magic-Instrumental-Updater.zip)을 한 번 사용하세요.** 앱을 닫고 ZIP을 별도 폴더에 푼 뒤 그 안의 Windows `update.bat` 또는 Mac `update.command`를 실행합니다. `start` 파일과 `targets`가 있는 **기존 앱 폴더**를 선택하세요. 이전 업데이트 도구는 새 하위 폴더를 인식하지 못합니다. 3.6.2부터는 다시 앱 안에서 업데이트할 수 있습니다.
 
 **3.6.2 이상에서 업데이트하기**
 
