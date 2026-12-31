@@ -23,24 +23,29 @@ function speakerPower(x) {
   return sum;
 }
 
-function removeSpeaker(mic, ref) {
+function removeSpeaker(mic, ref, lag) {
   const n = mic.length - mic.length % 4;
-  if (n < 540 || ref.length < n) return mic;
+  if (n < 540 || ref.length < n) return [mic, null];
   const y = mic.subarray(mic.length - n), energy = speakerPower(y);
-  if (energy < n * 1e-6) return y;
+  if (energy < n * 1e-6) return [y, null];
   // 저음의 주기보다 타격 위치가 두드러지도록 차분한 뒤 지연을 찾는다.
   const a = new Float64Array(ref.length - 1), b = new Float64Array(n - 1);
   for (let j = 0; j < a.length; j++) a[j] = ref[j + 1] - ref[j];
   for (let j = 0; j < b.length; j++) b[j] = y[j + 1] - y[j];
   let best = 0, top = 0, norm = speakerPower(a.subarray(0, b.length));
+  const previous = lag == null ? -1 : ref.length - n - lag;
+  let previousScore = 0;
   for (let i = 0; i + b.length <= a.length; i++) {
     if (i) norm += a[i + b.length - 1] ** 2 - a[i - 1] ** 2;
     let dot = 0;
     for (let j = 0; j < b.length; j++) dot += a[i + j] * b[j];
     const score = dot * dot / Math.max(1e-9, norm);
+    if (i === previous) previousScore = score;
     if (score > top) { top = score; best = i; }
   }
-  if (top < .028 * speakerPower(b)) return y;
+  if (top < .028 * speakerPower(b)) return [y, null];
+  // 반복음에 지연 추정이 흔들리면 반주만 들렸던 직전 프레임의 지연을 우선한다.
+  if (previousScore > .75 * top) best = previous;
   const start = Math.max(0, best - 43), count = Math.min(52, ref.length - n - start + 1);
   const x = ref.subarray(start), gram = new Float64Array(count * count);
   const weights = new Float64Array(count);
@@ -75,7 +80,9 @@ function removeSpeaker(mic, ref) {
     weights[i] /= gram[i * count + i];
     for (let k = 0; k < n; k++) y[k] -= weights[i] * x[k + i];
   }
-  return speakerPower(y) < (energy < n * .0004 ? .25 : .15) * energy ? y.fill(0) : y;
+  if (speakerPower(y) < (energy < n * .0004 ? .25 : .15) * energy)
+    return [y.fill(0), ref.length - n - best];
+  return [y, null];
 }
 
 // Keep the spectral tests and the transport decisions in sync with playback/follow_up.py.
@@ -186,6 +193,7 @@ class FollowUp {
     this.hz = this.target = this.level = 0;
     this.next = this.missed = this.heard = this.candidate = this.lastPosition = this.attack = null;
     this.tailUntil = this.speakerAt = -Infinity;
+    this.speakerLag = null;
   }
 
   bound(position, inclusive) {
@@ -230,13 +238,15 @@ class FollowUp {
   step(samples, sampleRate, position, now, rate = 1, transpose = 0, reference = null) {
     if (!this.held && this.lastPosition !== null && position < this.lastPosition - .1) this.reset();
     this.lastPosition = position;
+    const lag = this.speakerLag;
+    this.speakerLag = null;
     if (this.held && now < this.tailUntil) return null;
     let hasOutput = false;
     if (!this.held && reference?.length) {
       const ref = speakerFrame(reference, sampleRate, 7200);
       if (speakerPower(ref) > ref.length * 1e-9) {
         this.speakerAt = now; hasOutput = true;
-        samples = removeSpeaker(speakerFrame(samples, sampleRate, 1024), ref);
+        [samples, this.speakerLag] = removeSpeaker(speakerFrame(samples, sampleRate, 1024), ref, lag);
         sampleRate = 12000;
       }
     }

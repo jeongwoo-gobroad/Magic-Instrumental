@@ -131,10 +131,12 @@ def test_speaker_tap_removes_colored_delayed_playback_but_keeps_new_guitar(delay
     room = 0.35 * echo[-1024:] + rng.normal(0, 0.0007, 1024)
     ref = convert(backing, sr, 7200)
     before = backing.copy()
-    backing_only = subtract(convert(room, sr, 1024), ref)
+    backing_only, lag = subtract(convert(room, sr, 1024), ref)
+    assert abs(lag - delay_ms * 12) <= 4
     assert not spectrum(backing_only, sr)[1]
     live = signal(62, rate=sr)
-    residual = subtract(convert(room + live, sr, 1024), ref)
+    residual, next_lag = subtract(convert(room + live, sr, 1024), ref, lag)
+    assert next_lag is None
     assert matches([62], spectrum(residual, sr)[1])
     np.testing.assert_array_equal(backing, before)
 

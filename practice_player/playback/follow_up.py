@@ -142,6 +142,7 @@ class FollowUp:
         self._next = self._missed = self._heard = self._candidate = None
         self._last_position = self._attack = None
         self._tail_until = self._speaker_at = -float("inf")
+        self._speaker_lag = None
 
     def _confirmed(self, now, ok, minimum=0.028):
         if not ok:
@@ -172,6 +173,7 @@ class FollowUp:
         ):
             self.reset()
         self._last_position = position
+        lag, self._speaker_lag = self._speaker_lag, None
         if self.held and now < self._tail_until:
             return None
         ref = None
@@ -181,7 +183,9 @@ class FollowUp:
                 self._speaker_at = now
                 ref = out
                 if not spectral_only:
-                    samples = speaker.subtract(speaker.convert(samples, sample_rate, 1024), ref)
+                    samples, self._speaker_lag = speaker.subtract(
+                        speaker.convert(samples, sample_rate, 1024), ref, lag
+                    )
                     sample_rate = speaker.RATE
         level, peaks = spectrum(samples, sample_rate, self.exact)
         if ref is not None and spectral_only:

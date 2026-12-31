@@ -24,15 +24,15 @@ def convert(pcm, rate, limit):
     return out - out.mean()
 
 
-def subtract(mic, ref):
-    """Fit a delayed short impulse response to a 12 kHz microphone frame."""
+def subtract(mic, ref, lag=None):
+    """Return the 12 kHz residual and a delay hint only for backing-only frames."""
     n = len(mic) // 4 * 4
     if n < 540 or len(ref) < n:
-        return mic
+        return mic, None
     y = mic[-n:].copy()
     energy = y @ y
     if energy < n * 1e-6:
-        return y
+        return y, None
     # 저역이 강한 반주에서도 지연을 찾기 위해 먼저 중고역을 강조한다.
     a = np.diff(ref)
     b = np.diff(y)
@@ -42,7 +42,12 @@ def subtract(mic, ref):
     score = corr**2 / norm
     best = int(score.argmax())
     if score[best] < 0.028 * (b @ b):
-        return y
+        return y, None
+    # 반복음이 비슷한 후보를 만들면 직전 프레임에서 반주를 지웠던 지연을 우선한다.
+    if lag is not None:
+        previous = len(ref) - n - lag
+        if 0 <= previous < len(score) and score[previous] > 0.75 * score[best]:
+            best = previous
     # 직접음 주위에서 짧은 필터를 맞추면 스피커와 방에 따라 변한 음색도 뺄 수 있다.
     start = max(0, best - 43)
     count = min(52, len(ref) - n - start + 1)
@@ -53,8 +58,8 @@ def subtract(mic, ref):
     y -= weights @ bank
     ratio = (y @ y) / energy
     if ratio < (0.25 if energy < n * 0.0004 else 0.15):
-        return np.zeros_like(y)
-    return y
+        return np.zeros_like(y), len(ref) - n - best
+    return y, None
 
 
 def filter_stretched(peaks, mic, ref):
