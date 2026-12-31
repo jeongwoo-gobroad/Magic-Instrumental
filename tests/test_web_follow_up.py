@@ -25,7 +25,7 @@ def prepare(page, path):
     # 마이크 권한만 모의 처리하고 주파수 분석과 재생 예약은 실제 경로를 거친다.
     page.evaluate("""() => {
       const context = MagicPlayer.context();
-      const out = context.createMediaStreamDestination();
+      const out = window.virtualInput = context.createMediaStreamDestination();
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       gain.gain.value = 0;
@@ -41,11 +41,94 @@ def prepare(page, path):
       Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
         configurable: true, value: async options => {
           window.requests++;
+          window.micConstraints = options.audio;
           if (!options.audio || options.video) throw new Error('Expected audio only');
           return out.stream;
         }
       });
     }""")
+
+
+def test_speaker_reference_uses_both_post_volume_outputs_and_disconnects(page, study_files):
+    prepare(page, study_files["wav_pdf"])
+    page.evaluate("""() => {
+      window.speakerEdges = 0;
+      window.released = [];
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function(target, ...args) {
+        if (target === ctx.destination) speakerEdges++;
+        return connect.call(this, target, ...args);
+      };
+      for (const gain of [musicGain, clickGain]) {
+        const disconnect = gain.disconnect.bind(gain);
+        gain.disconnect = (...args) => {
+          if (args[0] === window.tap?.output) released.push(gain);
+          return disconnect(...args);
+        };
+      }
+    }""")
+    page.locator("#followUp").check()
+    page.wait_for_selector("#followUpLive", timeout=6000)
+    assert page.evaluate("""() => {
+      window.tap = microphone;
+      window.power = () => {
+        const tail = tap.reference.subarray(-2048);
+        return Math.sqrt(tail.reduce((s, v) => s + v * v, 0) / tail.length);
+      };
+      return micConstraints.echoCancellation.ideal && !micConstraints.noiseSuppression &&
+        !micConstraints.autoGainControl && tap.reference.length > ctx.sampleRate * .5;
+    }""")
+    page.locator("#play").click()
+    page.wait_for_function("MagicPlayer.state().position > .9 && power() > .03")
+    page.evaluate("musicGain.gain.value = 0")
+    page.wait_for_function("tap.reference.every(v => Math.abs(v) < 1e-5)", timeout=3000)
+    page.evaluate("""() => {
+      const tick = ctx.createOscillator();
+      tick.frequency.value = 900;
+      clickGain.gain.value = .1;
+      tick.connect(clickGain); tick.start();
+    }""")
+    page.wait_for_function("power() > .06 && power() < .08")
+    page.evaluate("clickGain.gain.value = 0")
+    page.wait_for_function("power() < .0001")
+    page.evaluate("MagicPlayer.seek(5, false)")
+    assert page.evaluate("tap.reference.every(sample => sample === 0)")
+    page.locator("#followUpStop").click()
+    assert page.evaluate("""!microphone && !speakerEdges &&
+      released.length === 2 && released.includes(musicGain) && released.includes(clickGain) &&
+      tap.samples.every(sample => sample === 0) && tap.reference.every(sample => sample === 0)
+    """)
+
+
+def test_delayed_backing_alone_does_not_count_as_guitar(page, study_files):
+    prepare(page, study_files["wav_pdf"])
+    # 스피커의 음색과 두 번의 반사를 모의하고 기타 소리만 따로 켜고 끈다.
+    page.evaluate("""() => {
+      const speaker = ctx.createBiquadFilter();
+      speaker.frequency.value = 2500;
+      musicGain.connect(speaker);
+      for (const [seconds, gain] of [[.073,.45], [.091,.14], [.127,.08]]) {
+        const delay = ctx.createDelay(), room = ctx.createGain();
+        delay.delayTime.value = seconds;
+        room.gain.value = gain;
+        speaker.connect(delay); delay.connect(room); room.connect(virtualInput);
+      }
+    }""")
+    page.locator("#followUp").check()
+    page.wait_for_selector("#followUpLive", timeout=6000)
+    page.locator("#play").click()
+    page.wait_for_function("MagicPlayer.state().position > 1.3", timeout=5000)
+    assert page.evaluate("microphone.detector.heard === null && !microphone.detector.held")
+    page.evaluate("tone(62)")
+    page.wait_for_function("microphone.detector.heard !== null", timeout=3000)
+    page.evaluate("tone(0)")
+    page.wait_for_function("microphone.detector.held", timeout=3000)
+    page.wait_for_timeout(600)
+    assert not page.evaluate("MagicPlayer.state().playing")
+    page.evaluate("tone(62)")
+    page.wait_for_function("MagicPlayer.state().playing", timeout=3000)
+    page.locator("#followUpStop").click()
+    assert page.evaluate("MagicPlayer.state().playing && micTrack.readyState === 'ended'")
 
 
 def test_gp_missed_note_holds_and_resumes_without_counting_twice(page, study_files):

@@ -2,11 +2,11 @@
 
 ## 5.0.0 · Microphone Follow-up for guitar
 
-Connect headphones, open a timed score and choose your guitar part. Turn on **연습 → 맞춤형 악보 Follow-up** and allow microphone access. Press **재생** to start. If the backing pauses, play the displayed note or chord to continue at the same speed. **대기 취소** cancels automatic resumption. A manual pause always needs a manual restart. **마이크 끄기** releases the microphone.
+Open a timed score and choose your guitar part. You can use speakers. Turn on **연습 → 맞춤형 악보 Follow-up** and allow microphone access. Press **재생** to start. If the backing pauses, play the displayed note or chord to continue at the same speed. **대기 취소** cancels automatic resumption. A manual pause always needs a manual restart. **마이크 끄기** releases the microphone.
 
-For GP3/4/5, the player compares measured frequencies with the part's sounding notes, including tuning, capo and key changes. It waits through rests and tied notes. After about 0.4 seconds of missed attacks it returns to the missed onset. For PDF and other scores without usable notes, the first detected pitch arms a 0.55-second gap detector. This mode can stop at written rests and cannot check the written pitch.
+For GP3/4/5, the player compares measured frequencies with the part's sounding notes, including tuning, capo and key changes. It waits through rests and tied notes. After about 0.4 seconds of missed attacks it returns to the missed onset. For PDF and other scores without usable notes, the first detected pitch arms a 0.55-second gap detector at normal speed. Slower practice allows a longer gap. This mode can stop at written rests and cannot check the written pitch.
 
-Follow-up starts off. Microphone input is analyzed locally, never saved or uploaded. Speaker bleed, other instruments, weak signals and bends can cause errors. Use the HTTPS player for browser practice. Follow-up is unavailable in Session.
+Follow-up starts off. Microphone input is analyzed locally, never saved or uploaded. The detector estimates and removes speaker leakage using local playback as a reference. Very loud or reverberant playback, overlapping notes, other instruments and bends can still cause errors. Reduce the backing volume or move the guitar closer to the microphone. Use the HTTPS player for browser practice. Follow-up is unavailable in Session.
 
 ## 4.2.0 · Guitar techniques and per-song score reset
 

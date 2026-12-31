@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Real Qt transport and pitch detector. Substitute only the capture device and permission."""
+"""Exercise the actual Qt player and detector without physical microphone or speaker use."""
 
+import time
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from PySide6.QtCore import QProcess, Qt
-from PySide6.QtMultimedia import QAudioFormat, QtAudio
+from PySide6.QtMultimedia import QAudioBuffer, QAudioBufferOutput, QAudioFormat, QtAudio
 from PySide6.QtTest import QTest
 
 from practice_player.desktop import follow_up
@@ -22,6 +23,7 @@ class Input:
     failed = False
     notes = ()
     frame = 0
+    overtone = 0.25
 
     def checkPermission(self, _):
         return self.permission
@@ -56,7 +58,7 @@ class Input:
         for note in self.notes:
             hz = 440 * 2 ** ((note - 69) / 12)
             phase = 2 * np.pi * t * hz
-            signal += 2400 * np.sin(phase) + 600 * np.sin(2 * phase)
+            signal += 2400 * (np.sin(phase) + self.overtone * np.sin(2 * phase))
         return np.repeat(signal.astype(np.int16), 2).tobytes()
 
     def stop(self):
@@ -177,9 +179,108 @@ def test_permission_denial_late_callback_and_disconnected_mic(practice):
     mic.failed = True
     wait_until(app, lambda: mic.closed)
     assert not controls.timer.isActive() and not controls.toggle.isChecked()
+    assert window.player.audioBufferOutput() is None
     assert "마이크" in controls.status.text() and controls.banner.isVisible()
     controls.off.click()
     assert not controls.banner.isVisible()
+
+
+def test_reference_tap_during_play_does_not_replace_or_interrupt_output(practice):
+    app, window, controls, mic = practice
+    player, output = window.player, window.audio_output
+    assert player.audioBufferOutput() is None and output.volume() == 0
+    window.toggle_play()
+    wait_until(app, lambda: player.position() > 100)
+    controls.toggle.click()
+    wait_until(app, lambda: mic.opened)
+    tap = controls.reference
+    assert player.audioBufferOutput() is tap and player.audioOutput() is output
+    wait_until(app, lambda: tap.ready(time.monotonic()), timeout=1)
+    assert tap.rate == 12000 and not tap.recent(time.monotonic()).any()
+    assert tap.recent(time.monotonic() + 1) is None
+    assert player.isPlaying() and not controls.held
+    window.seek_to(1250)
+    assert not tap.ready(time.monotonic())
+    wait_until(app, lambda: tap.end_us and tap.end_us > 1250000, timeout=1)
+    before = player.position()
+    controls.stop()
+    wait_until(app, lambda: player.position() > before)
+    assert player.isPlaying() and player.audioBufferOutput() is None
+    assert output is player.audioOutput() and not tap.samples.size
+
+
+def test_external_buffer_output_is_never_replaced(practice):
+    app, window, controls, mic = practice
+    player = window.player
+    external = QAudioBufferOutput(player)
+    player.setAudioBufferOutput(external)
+    controls.toggle.click()
+    wait_until(app, lambda: mic.opened)
+    window.toggle_play()
+    wait_until(app, lambda: "보정 불가" in controls.status.text())
+    assert player.audioBufferOutput() is external
+    controls.stop()
+    assert player.audioBufferOutput() is external
+    player.setAudioBufferOutput(None)
+
+
+def test_reference_forgets_previous_section_and_honors_output_gain(practice, monkeypatch):
+    app, window, controls, mic = practice
+    output = SimpleNamespace(volume=lambda: 0.5, isMuted=lambda: False)
+    monkeypatch.setattr(window.player, "audioOutput", lambda: output)
+    controls.toggle.click()
+    wait_until(app, lambda: mic.opened)
+    window.toggle_play()
+    tap = controls.reference
+    data = np.full(600, 0.4, dtype=np.float32).tobytes()
+    for i in range(16):
+        tap.receive(QAudioBuffer(data, tap.format(), i * 50000))
+    assert tap.samples.size == 7200
+    np.testing.assert_allclose(tap.recent(time.monotonic()), 0.2)
+    tap.receive(QAudioBuffer(data, tap.format(), 1500000))
+    assert tap.samples.size == 600
+    output.isMuted = lambda: True
+    assert not tap.recent(time.monotonic()).any()
+    window.close()
+    assert not tap.samples.size and window.player.audioBufferOutput() is None
+
+
+@pytest.mark.parametrize(
+    "speed,compensate,leak", [(100, True, 69), (75, True, 69), (75, False, 64)],
+)
+def test_qt_decoded_backing_does_not_keep_the_song_playing(
+    practice, monkeypatch, speed, compensate, leak,
+):
+    app, window, controls, mic = practice
+    player = window.player
+    # 실제 출력은 계속 무음이다. 검출기에만 스피커 음량과 누설음을 흉내 낸다.
+    assert window.audio_output.volume() == 0
+    output = SimpleNamespace(volume=lambda: 0.6, isMuted=lambda: False)
+    monkeypatch.setattr(player, "audioOutput", lambda: output)
+    window.speed.setValue(speed)
+    window.pitch.setChecked(compensate)
+    assert player.pitchCompensation() == compensate
+    controls.toggle.click()
+    wait_until(app, lambda: mic.opened)
+    mic.overtone = 0
+    mic.notes = (leak, 55)
+    window.toggle_play()
+    tap = controls.reference
+    wait_until(app, lambda: player.position() > 440)
+    samples = tap.recent(time.monotonic())
+    assert 1024 < len(samples) <= tap.size and np.max(abs(samples)) > 0.01
+    frequency = np.argmax(abs(np.fft.rfft(samples, n=tap.rate)))
+    assert frequency == pytest.approx(440 if compensate else 330, abs=2)
+    mic.notes = (leak,)
+    wait_until(app, lambda: controls.held, timeout=1.8)
+    mic.notes = ()
+    QTest.qWait(370)
+    assert not player.isPlaying() and controls.held
+    assert not tap.ready(time.monotonic())
+    mic.notes = (55,)
+    wait_until(app, player.isPlaying, timeout=1)
+    controls.stop()
+    assert not player.audioBufferOutput() and mic.closed == 1
 
 
 def test_terminal_prompt_never_grants_access_on_its_own(practice, monkeypatch):

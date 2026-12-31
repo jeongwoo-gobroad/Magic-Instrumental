@@ -9,8 +9,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QMicrophonePermission, QObject, QProcess, Qt, QTimer
-from PySide6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices, QMediaPlayer, QtAudio
+from PySide6.QtCore import QMicrophonePermission, QObject, QProcess, Qt, QTimer, Slot
+from PySide6.QtMultimedia import (
+    QAudioBuffer,
+    QAudioBufferOutput,
+    QAudioFormat,
+    QAudioSource,
+    QMediaDevices,
+    QMediaPlayer,
+    QtAudio,
+)
 from PySide6.QtWidgets import QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton
 
 from .icons import label_icon
@@ -26,7 +34,8 @@ _FORMATS = {
 _DENIED = "마이크를 열 수 없습니다. 시스템 설정에서 마이크 권한과 입력 장치를 확인하세요."
 _HELP = (
     "기타 연주를 멈추면 반주와 악보도 멈추고, 다시 치면 이어집니다. "
-    "이어폰을 사용하세요. 마이크 소리는 이 기기에서만 분석하며 저장하지 않습니다."
+    "마이크에 섞인 스피커 반주를 줄여 기타 소리를 감지합니다. "
+    "마이크 소리는 이 기기에서만 분석하며 저장하지 않습니다."
 )
 # Terminal로 실행하면 Qt가 검사하는 Python 번들과 macOS가 권한을 묻는 앱이 다르다.
 # 입력 객체만 만들어 시스템 확인창을 띄운다. 캡처 세션을 시작하지 않는다.
@@ -48,6 +57,78 @@ def mono(data, fmt):
     dtype, bias, scale = _FORMATS[fmt.sampleFormat()]
     values = np.frombuffer(data, dtype=dtype).reshape(-1, fmt.channelCount())
     return (values.mean(axis=1, dtype=np.float32) - bias) / scale
+
+
+class PlaybackReference(QAudioBufferOutput):
+    """Listen to this player's decoded audio without creating another playback device."""
+
+    rate = 12000
+    size = 7200
+
+    def __init__(self, player, parent):
+        fmt = QAudioFormat()
+        fmt.setChannelCount(1)
+        fmt.setSampleRate(self.rate)
+        fmt.setSampleFormat(QAudioFormat.SampleFormat.Float)
+        super().__init__(fmt, parent)
+        self.player = player
+        self.reset()
+        if player.audioBufferOutput() is None:
+            self.audioBufferReceived.connect(self.receive, Qt.ConnectionType.QueuedConnection)
+            player.setAudioBufferOutput(self)
+
+    def reset(self):
+        self.samples = np.empty(0, dtype=np.float32)
+        self.end_us = self.updated = self.mode = None
+
+    def close(self):
+        player, self.player = self.player, None
+        if player.audioBufferOutput() is self:
+            player.setAudioBufferOutput(None)
+        self.reset()
+        self.deleteLater()
+
+    @Slot(QAudioBuffer)
+    def receive(self, buffer):
+        if not self.player or not self.player.isPlaying() or not buffer.isValid():
+            return
+        fmt = buffer.format()
+        if fmt.sampleRate() != self.rate or fmt.sampleFormat() not in _FORMATS:
+            self.reset()
+            return
+        speed = self.player.playbackRate()
+        mode = speed, self.player.pitchCompensation()
+        start = buffer.startTime()
+        if self.mode != mode or (self.end_us is not None and abs(start - self.end_us) > 20000):
+            self.reset()
+        self.mode = mode
+        self.end_us = start + buffer.duration() if start >= 0 else None
+        self.updated = time.monotonic()
+        output = self.player.audioOutput()
+        gain = output.volume() if output and not output.isMuted() else 0
+        chunk = mono(buffer.constData(), fmt) * gain
+        # Qt는 배속을 적용하기 전 음원을 준다. 음정 유지를 끈 경우에만 파형을 재표본화한다.
+        limit = self.size if mode[1] else math.ceil(self.size * speed)
+        self.samples = np.concatenate((self.samples, chunk))[-limit:]
+
+    def ready(self, now):
+        return (
+            self.player is not None and self.player.audioBufferOutput() is self
+            and self.updated is not None and now - self.updated <= 0.6
+            and self.mode == (self.player.playbackRate(), self.player.pitchCompensation())
+        )
+
+    def recent(self, now):
+        if not self.ready(now):
+            return None
+        output = self.player.audioOutput()
+        if not output or output.isMuted() or not output.volume():
+            return np.zeros(self.size, dtype=np.float32)
+        speed, compensated = self.mode
+        if speed == 1 or compensated:
+            return self.samples
+        indices = np.arange(0, self.samples.size, speed)
+        return np.interp(indices, np.arange(self.samples.size), self.samples).astype(np.float32)
 
 
 class Microphone:
@@ -123,6 +204,7 @@ class FollowControls(QObject):
         super().__init__(window)
         self.window = window
         self.engine = self.microphone = self.pending = self.prompt = None
+        self.reference = None
         self.generation = 0
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.timer = QTimer(self)
@@ -184,6 +266,9 @@ class FollowControls(QObject):
             if self.microphone is not None:
                 self.microphone.close()
                 self.microphone = None
+            if self.reference is not None:
+                self.reference.close()
+                self.reference = None
             self.engine = None
             self.window.update_play_button()
             return
@@ -239,6 +324,8 @@ class FollowControls(QObject):
 
     def reset(self):
         if self.engine is not None:
+            if self.window.player.isPlaying() or self.held:
+                self.reference.reset()
             self.engine.reset()
             self.microphone.buffer = b""
             self.window.update_play_button()
@@ -251,6 +338,7 @@ class FollowControls(QObject):
                 self.engine = self.pending.result()
                 self.pending = None
                 self.microphone = Microphone(self)
+                self.reference = PlaybackReference(self.window.player, self)
                 self.off.setText("마이크 끄기")
             if self.microphone is None:
                 return
@@ -272,12 +360,16 @@ class FollowControls(QObject):
             or window.worker or window.close_pending or not (player.isPlaying() or self.held)
         ):
             return
+        reference = self.reference.recent(now) if player.isPlaying() and not self.held else None
         action = self.engine.step(
             samples, self.microphone.rate, window.metronome.media_seconds(now), now,
             rate=player.playbackRate(),
             transpose=window.base_pitch_semitones + window.pitch_semitones,
+            reference=reference, reference_rate=self.reference.rate,
+            spectral_only=player.playbackRate() != 1 and player.pitchCompensation(),
         )
         if action == "pause":
+            self.reference.reset()
             player.pause()
             window.seek_to(math.ceil(self.engine.target * 1000), automatic=True)
         elif (action == "resume"
@@ -294,6 +386,8 @@ class FollowControls(QObject):
             state = "카운트 중"
         elif self.window.player.isPlaying():
             state = f"입력 {self.engine.hz:.0f} Hz" if self.engine.hz else "연주 감지 중"
+            if not self.reference.ready(time.monotonic()):
+                state += " · 반주 보정 불가"
         else:
             state = "재생을 눌러 시작하세요"
         message = f"마이크 켜짐 · {mode} · {state}"

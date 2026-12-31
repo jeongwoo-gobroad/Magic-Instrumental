@@ -2,7 +2,7 @@
 
 ## Follow-up
 
-Keep the hero link to #follow-up, solo activation steps, headphone advice, note versus pitch-only behavior, local processing and Session limits. Preserve the separate install and upgrade routes. Verify 320, 390, 820 and 1280 px widths in both themes.
+Keep the hero link to #follow-up, solo activation steps, speaker guidance, note versus pitch-only behavior, local processing and Session limits. Preserve the separate install and upgrade routes. Verify 320, 390, 820 and 1280 px widths in both themes.
 
 ## 5.0.0 version and downloads
 

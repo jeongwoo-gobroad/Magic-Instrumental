@@ -7,6 +7,7 @@ from functools import lru_cache
 import numpy as np
 
 from practice_player.guitar.gp_encoding import read_source
+from practice_player.playback import speaker
 
 
 def measures_from_song(song, track):
@@ -72,7 +73,18 @@ def spectrum(samples, sample_rate, exact=False):
     peaks = peaks[power[peaks] >= top * 0.04]
     a, b, c = np.log(np.maximum(power[[peaks - 1, peaks, peaks + 1]], 1e-24))
     hz = (peaks + 0.5 * (a - c) / (a - 2 * b + c)) * step
-    return level, [float(f) for f in hz if lo <= f <= hi]
+    # 약한 정수배 피크는 배음일 수 있다. 겹친 코드에서 강한 상성부는 남긴다.
+    return level, [
+        float(f)
+        for i, f in enumerate(hz)
+        if lo <= f <= hi
+        and not any(
+            low < 0.55 * f
+            and abs(f / low - round(f / low)) < 0.035
+            and power[peaks[i]] < 0.26 * power[peaks[j]]
+            for j, low in enumerate(hz[:i])
+        )
+    ]
 
 
 def restruck(samples, sample_rate):
@@ -90,15 +102,8 @@ def matches(notes, peaks):
     hits = set()
     for midi in notes:
         hz = 440 * 2 ** ((midi - 69) / 12)
-        for i, f in enumerate(peaks):
-            if abs(f / hz - 1) <= 0.026 and (
-                i == 0
-                or not any(
-                    abs(f / low - round(f / low)) < 0.035 for low in peaks[:i] if low < f * 0.55
-                )
-            ):
-                hits.add(midi % 12)
-                break
+        if any(abs(f / hz - 1) <= 0.026 for f in peaks):
+            hits.add(midi % 12)
     return len(hits) >= min(2, len({n % 12 for n in notes}))
 
 
@@ -136,18 +141,30 @@ class FollowUp:
         self.hz = self.target = self._level = 0.0
         self._next = self._missed = self._heard = self._candidate = None
         self._last_position = self._attack = None
+        self._tail_until = self._speaker_at = -float("inf")
 
-    def _confirmed(self, now, ok):
+    def _confirmed(self, now, ok, minimum=0.028):
         if not ok:
             self._candidate = None
         elif self._candidate is None or now - self._candidate > 0.20:
             self._candidate = now
-        elif now - self._candidate >= 0.028:
+        elif now - self._candidate >= minimum:
             self._candidate = None
             return True
         return False
 
-    def step(self, samples, sample_rate, position, now, rate=1.0, transpose=0):
+    def step(
+        self,
+        samples,
+        sample_rate,
+        position,
+        now,
+        rate=1.0,
+        transpose=0,
+        reference=None,
+        reference_rate=None,
+        spectral_only=False,
+    ):
         if (
             not self.held
             and self._last_position is not None
@@ -155,7 +172,22 @@ class FollowUp:
         ):
             self.reset()
         self._last_position = position
+        if self.held and now < self._tail_until:
+            return None
+        ref = None
+        if not self.held and reference is not None and len(reference):
+            out = speaker.convert(reference, reference_rate or sample_rate, 7200)
+            if len(out) and out @ out > len(out) * 1e-9:
+                self._speaker_at = now
+                ref = out
+                if not spectral_only:
+                    samples = speaker.subtract(speaker.convert(samples, sample_rate, 1024), ref)
+                    sample_rate = speaker.RATE
         level, peaks = spectrum(samples, sample_rate, self.exact)
+        if ref is not None and spectral_only:
+            peaks = speaker.filter_stretched(
+                peaks, speaker.convert(samples, sample_rate, 1024), ref
+            )
         hz = peaks[0] if peaks else 0.0
         if hz and (
             level > self._level * 1.16
@@ -163,6 +195,7 @@ class FollowUp:
             or restruck(samples, sample_rate)
         ):
             self._attack = now
+        previous = self.hz
         self.hz, self._level = hz, level
         fresh = self._attack is not None and now - self._attack <= 0.65
         if self.held:
@@ -179,10 +212,14 @@ class FollowUp:
             if not self.start <= position < self.end:
                 self._heard = self._candidate = None
                 return None
-            if self._confirmed(now, bool(peaks)):
+            # 반주만 남은 순간의 짧고 불규칙한 피크로 PDF 대기를 시작하지 않는다.
+            arming = ref is not None and self._heard is None
+            if arming and previous and not any(abs(f / previous - 1) < 0.03 for f in peaks):
+                self._candidate = None
+            if self._confirmed(now, bool(peaks), 0.075 if arming else 0.028):
                 self._heard = now
                 self.target = position
-            if self._heard is None or now - self._heard < 0.55:
+            if self._heard is None or now - self._heard < 0.55 / max(0.6, min(1, rate)):
                 return None
         else:
             stop = bisect_right(self.times, position)
@@ -194,6 +231,8 @@ class FollowUp:
                 self._missed = now
             if peaks and fresh:
                 for i in range(stop - 1, max(self._next, stop - 12) - 1, -1):
+                    if ref is not None and position - self.times[i] < 0.055 * rate:
+                        continue
                     if matches([n + transpose for n in self.notes[i]], peaks):
                         self._next = i + 1
                         self._missed = None
@@ -204,4 +243,6 @@ class FollowUp:
             self.expected = [n + transpose for n in self.notes[self._next]]
         self._candidate = None
         self.held = True
+        if now - self._speaker_at < 0.2:
+            self._tail_until = now + 0.44
         return "pause"

@@ -112,3 +112,44 @@ def test_very_fast_octaves_do_not_rewind_to_the_previous_attack():
         if follow.step(signal(59), 48000, 1.2 + 0.04 * i, 2.1 + 0.04 * i):
             break
     assert follow.held
+
+
+@pytest.mark.parametrize("delay_ms", [37, 112, 194])
+def test_speaker_tap_removes_colored_delayed_playback_but_keeps_new_guitar(delay_ms):
+    from scipy.signal import butter, sosfilt
+
+    from practice_player.playback.speaker import convert, subtract
+
+    sr = 12000
+    rng = np.random.default_rng(825)
+    t = np.arange(7200) / sr
+    backing = 0.13 * np.sin(2 * np.pi * 220 * t) + rng.normal(0, 0.08, t.size)
+    # 방에서 돌아오는 소리에 음색 변화와 반사를 더한다.
+    path = butter(2, (110, 3900), fs=sr, btype="bandpass", output="sos")
+    echo = np.roll(sosfilt(path, backing), delay_ms * 12)
+    echo += 0.15 * np.roll(echo, 84) - 0.08 * np.roll(echo, 276)
+    room = 0.35 * echo[-1024:] + rng.normal(0, 0.0007, 1024)
+    ref = convert(backing, sr, 7200)
+    before = backing.copy()
+    backing_only = subtract(convert(room, sr, 1024), ref)
+    assert not spectrum(backing_only, sr)[1]
+    live = signal(62, rate=sr)
+    residual = subtract(convert(room + live, sr, 1024), ref)
+    assert matches([62], spectrum(residual, sr)[1])
+    np.testing.assert_array_equal(backing, before)
+
+
+def test_auto_pause_ignores_the_speaker_tail_then_listens_again():
+    follow = FollowUp({"cues": [{"start": 0, "source_index": 0}], "end": 4},
+                      [[{"at": 0, "notes": [57]}]])
+    t = np.arange(7200) / 12000
+    ref = 0.2 * np.sin(2 * np.pi * 220 * t)
+    for i in range(16):
+        stamp = i * .04
+        if follow.step(ref[-1024:] * .4, 12000, stamp, stamp, reference=ref):
+            break
+    assert follow.held and follow.target == 0
+    for i in range(1, 11):
+        assert follow.step(ref[-1024:] * .1, 12000, 0, stamp + i * .04) is None
+    assert follow.step(signal(57), 48000, 0, stamp + .6) is None
+    assert follow.step(signal(57), 48000, 0, stamp + .64) == "resume"

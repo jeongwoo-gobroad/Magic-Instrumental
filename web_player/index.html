@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="magic-version" content="5.0.0"><meta name="magic-build" content="49f79839e99c40ed278ea3c069dffb4206e5f0187074a2d687da9f10200a8662">
+<meta name="magic-version" content="5.0.0"><meta name="magic-build" content="bbfc1585f89ce780065322f7baebc08ba844f60ad2d844c182115837d4b29bf1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f5f9">
 <meta name="color-scheme" content="light dark">
@@ -707,7 +707,7 @@ body.options-hidden:not(.score-expanded) .scroll-controls {
 <div role="tabpanel" id="practicePanel" aria-labelledby="tabPractice" hidden>
 <section class="card" id="followUpControls">
   <label class="section-title"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>맞춤형 악보 Follow-up<input id="followUp" type="checkbox" disabled autocomplete="off" aria-describedby="followUpHelp followUpStatus"></label>
-  <p class="small" id="followUpHelp">기타 연주를 멈추면 반주와 악보도 멈추고, 다시 치면 이어집니다. 헤드폰을 착용하고 마이크를 허용하세요. 소리는 이 기기에서만 분석하며 저장하지 않습니다.</p>
+  <p class="small" id="followUpHelp">기타를 멈추면 반주와 악보도 멈추고, 다시 치면 이어집니다. 마이크 입력에서 스피커로 재생한 반주와 메트로놈 소리를 줄입니다. 소리는 이 기기에서만 분석하며 저장하지 않습니다.</p>
   <p class="small" id="followUpStatus" role="status"></p>
 </section>
 
@@ -2083,6 +2083,83 @@ class MagicArchive {
 </script><script>/* SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 
+// Compare the outgoing mix and microphone in the same 12 kHz time base.
+function speakerFrame(pcm, rate, limit) {
+  const n = Math.min(limit, Math.floor(pcm.length * 12000 / rate));
+  const x = new Float64Array(n), width = Math.max(1, Math.floor(rate / 12000));
+  let mean = 0;
+  for (let i = 0; i < n; i++) {
+    const k = Math.max(0, Math.floor(pcm.length - (n - i) * (rate / 12000)));
+    for (let j = 0; j < width; j++) x[i] += pcm[k + j];
+    x[i] /= width;
+    mean += x[i];
+  }
+  mean /= n;
+  for (let i = 0; i < n; i++) x[i] -= mean;
+  return x;
+}
+
+function speakerPower(x) {
+  let sum = 0;
+  for (let i = 0; i < x.length; i++) sum += x[i] * x[i];
+  return sum;
+}
+
+function removeSpeaker(mic, ref) {
+  const n = mic.length - mic.length % 4;
+  if (n < 540 || ref.length < n) return mic;
+  const y = mic.subarray(mic.length - n), energy = speakerPower(y);
+  if (energy < n * 1e-6) return y;
+  // 저음의 주기보다 타격 위치가 두드러지도록 차분한 뒤 지연을 찾는다.
+  const a = new Float64Array(ref.length - 1), b = new Float64Array(n - 1);
+  for (let j = 0; j < a.length; j++) a[j] = ref[j + 1] - ref[j];
+  for (let j = 0; j < b.length; j++) b[j] = y[j + 1] - y[j];
+  let best = 0, top = 0, norm = speakerPower(a.subarray(0, b.length));
+  for (let i = 0; i + b.length <= a.length; i++) {
+    if (i) norm += a[i + b.length - 1] ** 2 - a[i - 1] ** 2;
+    let dot = 0;
+    for (let j = 0; j < b.length; j++) dot += a[i + j] * b[j];
+    const score = dot * dot / Math.max(1e-9, norm);
+    if (score > top) { top = score; best = i; }
+  }
+  if (top < .028 * speakerPower(b)) return y;
+  const start = Math.max(0, best - 43), count = Math.min(52, ref.length - n - start + 1);
+  const x = ref.subarray(start), gram = new Float64Array(count * count);
+  const weights = new Float64Array(count);
+
+  // 인접한 필터 탭은 한 샘플씩 겹치므로 내적에서 양쪽 끝만 갱신한다.
+  for (let i = 0; i < count; i++) {
+    let dot = 0, rhs = 0;
+    for (let k = 0; k < n; k++) {
+      dot += x[k] * x[k + i];
+      rhs += y[k] * x[k + i];
+    }
+    weights[i] = rhs;
+    for (let j = 0; j + i < count; j++) {
+      if (j) dot += x[j + n - 1] * x[j + n - 1 + i] - x[j - 1] * x[j - 1 + i];
+      gram[(i + j) * count + j] = dot;
+    }
+  }
+  // Regularized least squares for the short speaker response, via Cholesky.
+  const ridge = Math.max(1e-10, gram[0] * .006);
+  for (let i = 0; i < count; i++) {
+    const row = i * count;
+    for (let j = 0; j <= i; j++) {
+      let d = gram[row + j];
+      for (let k = 0; k < j; k++) d -= gram[row + k] * gram[j * count + k];
+      gram[row + j] = i === j ? Math.sqrt(Math.max(1e-12, d + ridge)) : d / gram[j * count + j];
+    }
+    for (let j = 0; j < i; j++) weights[i] -= weights[j] * gram[row + j];
+    weights[i] /= gram[row + i];
+  }
+  for (let i = count - 1; i >= 0; i--) {
+    for (let j = i + 1; j < count; j++) weights[i] -= weights[j] * gram[j * count + i];
+    weights[i] /= gram[i * count + i];
+    for (let k = 0; k < n; k++) y[k] -= weights[i] * x[k + i];
+  }
+  return speakerPower(y) < (energy < n * .0004 ? .25 : .15) * energy ? y.fill(0) : y;
+}
+
 // Keep the spectral tests and the transport decisions in sync with playback/follow_up.py.
 class GuitarSpectrum {
   constructor() {
@@ -2148,12 +2225,15 @@ class GuitarSpectrum {
     const top = re[bins[0]];
     if (!bins.length || top * (4096 / n) < total * .04) return [level, []];
     const log = i => Math.log(Math.max(1e-24, re[i]));
-    const peaks = [];
+    const peaks = [], stronger = [];
     for (const i of bins.slice(0, 12)) {
       if (re[i] < top * .04) break;
       const a = log(i - 1), b = log(i), c = log(i + 1);
       const hz = (i + .5 * (a - c) / (a - 2 * b + c)) * step;
-      if (hz >= lo && hz <= hi) peaks.push(hz);
+      const harmonic = stronger.some(([low, power]) => low < hz * .55 &&
+        Math.abs(hz / low - Math.round(hz / low)) < .035 && re[i] < .26 * power);
+      if (hz >= lo && hz <= hi && !harmonic) peaks.push(hz);
+      stronger.push([hz, re[i]]);
     }
     return [level, peaks];
   }
@@ -2187,6 +2267,7 @@ class FollowUp {
     this.held = false; this.expected = [];
     this.hz = this.target = this.level = 0;
     this.next = this.missed = this.heard = this.candidate = this.lastPosition = this.attack = null;
+    this.tailUntil = this.speakerAt = -Infinity;
   }
 
   bound(position, inclusive) {
@@ -2216,25 +2297,35 @@ class FollowUp {
     const hits = new Set();
     for (const note of notes) {
       const hz = 440 * 2 ** ((note - 69) / 12);
-      if (peaks.some((f, i) => Math.abs(f / hz - 1) <= .026 && !peaks.some((low, j) =>
-        j < i && low < f * .55 && Math.abs(f / low - Math.round(f / low)) < .035))) hits.add(note % 12);
+      if (peaks.some(f => Math.abs(f / hz - 1) <= .026)) hits.add(note % 12);
     }
     return hits.size >= Math.min(2, new Set(notes.map(n => n % 12)).size);
   }
 
-  confirmed(now, ok) {
+  confirmed(now, ok, minimum = .028) {
     if (!ok) this.candidate = null;
     else if (this.candidate === null || now - this.candidate > .20) this.candidate = now;
-    else if (now - this.candidate >= .028) { this.candidate = null; return true; }
+    else if (now - this.candidate >= minimum) { this.candidate = null; return true; }
     return false;
   }
 
-  step(samples, sampleRate, position, now, rate = 1, transpose = 0) {
+  step(samples, sampleRate, position, now, rate = 1, transpose = 0, reference = null) {
     if (!this.held && this.lastPosition !== null && position < this.lastPosition - .1) this.reset();
     this.lastPosition = position;
+    if (this.held && now < this.tailUntil) return null;
+    let hasOutput = false;
+    if (!this.held && reference?.length) {
+      const ref = speakerFrame(reference, sampleRate, 7200);
+      if (speakerPower(ref) > ref.length * 1e-9) {
+        this.speakerAt = now; hasOutput = true;
+        samples = removeSpeaker(speakerFrame(samples, sampleRate, 1024), ref);
+        sampleRate = 12000;
+      }
+    }
     const [level, peaks] = this.spectrum.analyse(samples, sampleRate, this.exact), hz = peaks[0] || 0;
     if (hz && (level > this.level * 1.16 || Math.abs(hz - this.hz) > hz * .04 ||
                this.restruck(samples, sampleRate))) this.attack = now;
+    const previous = this.hz;
     this.hz = hz; this.level = level;
     const fresh = this.attack !== null && now - this.attack <= .65;
     if (this.held) {
@@ -2251,8 +2342,12 @@ class FollowUp {
       if (position < this.start || position >= this.end) {
         this.heard = this.candidate = null; return null;
       }
-      if (this.confirmed(now, peaks.length)) { this.heard = now; this.target = position; }
-      if (this.heard === null || now - this.heard < .55) return null;
+      const arming = hasOutput && this.heard === null;
+      if (arming && previous && !peaks.some(f => Math.abs(f / previous - 1) < .03)) this.candidate = null;
+      if (this.confirmed(now, peaks.length, arming ? .075 : .028)) {
+        this.heard = now; this.target = position;
+      }
+      if (this.heard === null || now - this.heard < .55 / Math.max(.6, Math.min(1, rate))) return null;
     } else {
       const stop = this.bound(position, true);
       if (this.next === null) this.next = Math.max(stop - 1, this.bound(position - .12 * rate, false));
@@ -2260,6 +2355,7 @@ class FollowUp {
       if (this.missed === null) this.missed = now;
       if (peaks.length && fresh) {
         for (let i = stop - 1; i >= Math.max(this.next, stop - 12); i--) {
+          if (hasOutput && position - this.times[i] < .055 * rate) continue;
           if (this.matches(this.notes[i].map(n => n + transpose), peaks)) {
             this.next = i + 1; this.missed = null; return null;
           }
@@ -2270,6 +2366,7 @@ class FollowUp {
       this.expected = this.notes[this.next].map(n => n + transpose);
     }
     this.candidate = null; this.held = true;
+    if (now - this.speakerAt < .2) this.tailUntil = now + .44;
     return 'pause';
   }
 }
@@ -2522,6 +2619,8 @@ async function seek(target, resume = playing) {
 function resetMicrophone() {
   if (!microphone?.detector) return;
   microphone.detector.reset();
+  microphone.referenceStart = ctx.currentTime;
+  microphone.reference.fill(0);
   setText($('followUpState'), '마이크 켜짐 · 재생 대기');
   setText($('followUpHz'), '');
 }
@@ -2539,6 +2638,9 @@ function stopFollowUp(message = '') {
   clearInterval(mic.timer);
   mic.stream?.getTracks().forEach(track => track.stop());
   mic.source?.disconnect();
+  for (const gain of mic.taps) gain.disconnect(mic.output);
+  mic.samples?.fill(0);
+  mic.reference?.fill(0);
   audioSessionMode();
   if (mic.detector?.held) {
     setPlayLabel();
@@ -2563,11 +2665,18 @@ function followUpInput(mic) {
   if (playing && mic.segment !== segment) {
     detector.reset();
     mic.segment = segment;
+    mic.referenceStart = segment.countStart;
   }
   mic.analyser.getFloatTimeDomainData(mic.samples);
+  if (playing) {
+    mic.output.getFloatTimeDomainData(mic.reference);
+    // 이동·반복 전의 소리는 새 구간의 반주가 아니다.
+    const elapsed = Math.round((ctx.currentTime - mic.referenceStart) * ctx.sampleRate);
+    mic.reference.fill(0, 0, Math.max(0, mic.reference.length - elapsed));
+  }
   const transpose = (archive.activeAudio.pitch_semitones || 0) + Number($('key').value);
   const action = detector.step(mic.samples, ctx.sampleRate, current, performance.now() / 1000,
-    segment?.rate ?? mic.segment.rate, transpose);
+    segment?.rate ?? mic.segment.rate, transpose, playing ? mic.reference : null);
   if (action === 'pause') {
     const [lo, hi] = loopBounds();
     pause(true);
@@ -2592,7 +2701,7 @@ async function startFollowUp() {
   }
   $('followUpLive').hidden = true;
   setText($('followUpStop'), '마이크 끄기');
-  const mic = microphone = {};
+  const mic = microphone = {taps: []};
   const interrupted = () => {
     if (mic === microphone) stopFollowUp('마이크 입력이 끊겼습니다. 장치를 확인하고 다시 켜 주세요.');
   };
@@ -2601,7 +2710,7 @@ async function startFollowUp() {
     audioSessionMode();
     const resumed = deadline(ctx.resume(), 4000, '소리를 시작하지 못했습니다.').catch(() => false);
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}
+      audio: {channelCount: 1, echoCancellation: {ideal: true}, noiseSuppression: false, autoGainControl: false}
     });
     // 허용 창이 열린 사이에 사용자가 껐거나 파일을 바꿨을 수 있다.
     if (mic !== microphone) { stream.getTracks().forEach(track => track.stop()); return; }
@@ -2621,6 +2730,15 @@ async function startFollowUp() {
     mic.analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * .085));
     mic.samples = new Float32Array(mic.analyser.fftSize);
     mic.source.connect(mic.analyser);
+    // 음량을 거친 두 출력을 한 번만 섞는다. 분석기는 스피커에 연결하지 않는다.
+    mic.output = ctx.createAnalyser();
+    mic.output.fftSize = 32768;
+    mic.reference = new Float32Array(mic.output.fftSize);
+    mic.referenceStart = ctx.currentTime;
+    for (const gain of [musicGain, clickGain]) {
+      gain.connect(mic.output);
+      mic.taps.push(gain);
+    }
     setText($('followUpStatus'), mic.detector.exact ?
       '선택한 파트의 음·코드와 마이크 주파수를 대조합니다. 악보의 쉼표는 그대로 지나갑니다.' :
       '음표 정보가 없어 기타 음높이와 연주 간격으로 판단합니다. 긴 쉼표에서도 멈출 수 있습니다.');

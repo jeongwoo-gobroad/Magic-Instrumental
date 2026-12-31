@@ -6,7 +6,7 @@
 
 외부 가상환경에서 `python -m pytest -q tests/test_follow_up.py tests/test_desktop_follow_up.py`로 주파수, 반복, 쉼표, 조옮김, 입력 해제와 Qt 재생을 검사하세요. `python tools/build_web.py`로 생성한 후 `RUN_WEB_TESTS=1`을 설정하고 `tests/test_web_follow_notation.py`, `tests/test_web_follow_up.py`, `tests/test_web_update.py`를 검사합니다. 웹 플레이어는 Chromium과 WebKit을 사용합니다. Windows의 일부 WebKit 빌드는 Web Audio 입력을 지원하지 않습니다.
 
-배포 전에는 사용 권한이 있는 파일의 기타 파트를 MIDI로 렌더링해 정상 진행과 중간 정지, 다른 음, 잡음, 재개를 구별하세요. PDF는 별도 연습 패턴으로 감지 동작만 확인합니다. 실제 마이크와 이어폰으로 확인한 결과는 모의 입력 결과와 구분하고 개인 파일, 추출한 음과 테스트 녹음은 배포 대상에서 제외합니다.
+스피커 시험에는 반주만 입력한 경우와 기타를 섞은 경우를 모두 포함하고 지연·반사음·잔향을 바꿔 보세요. 배포 전에는 사용 권한이 있는 파일의 기타 파트를 MIDI로 렌더링해 정상 진행과 중간 정지, 다른 음, 잡음, 재개를 구별하세요. PDF는 별도 연습 패턴으로 감지 동작만 확인합니다. 실제 마이크와 이어폰으로 확인한 결과는 모의 입력 결과와 구분하고 개인 파일, 추출한 음과 테스트 녹음은 배포 대상에서 제외합니다.
 
 ## 4.2.0 악보와 탭 검증
 
